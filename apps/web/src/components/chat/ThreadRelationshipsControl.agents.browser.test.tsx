@@ -90,6 +90,7 @@ vi.mock(import("../../state/orchestration"), async (original) => {
 vi.mock(import("../ui/tooltip"), async () => {
   const { cloneElement } = await import("react");
   return {
+    TooltipProvider: (({ children }: { children: ReactNode }) => children) as never,
     useTooltipScrollTracker: () => null,
     Tooltip: (({ children }: { children: ReactNode }) => children) as never,
     TooltipTrigger: (({ render, children }: { render: ReactElement; children: ReactNode }) =>
@@ -1057,8 +1058,14 @@ it("shows readable models and only differing workspace details in agent tooltips
       subagents: [{ ...projection.subagents[0], model }],
     };
     await update();
-    expect(text()).toContain(expected);
     if (model === "gpt-5.5" || model === "custom/model-v1") {
+      expect(text()).toContain("My GPT · high");
+      state.projection = {
+        ...nativeProjection,
+        subagents: [{ ...nativeProjection.subagents[0], model }],
+      };
+      await update();
+      expect(text()).toContain(expected);
       expect(text()).not.toContain(" · high");
     } else {
       expect(text()).toContain(`${expected} · high`);
@@ -1219,12 +1226,13 @@ it("shows readable models and only differing workspace details in agent tooltips
   await update();
   expect(text()).not.toMatch(/Fast|Ultrafast|Normal|Standard|Flex| · high/);
   state.projection = projection;
-  for (const modelSelection of [
-    { ...child.modelSelection, instanceId: "other" },
-    { ...child.modelSelection, model: "gpt-5.5" },
-  ]) {
+  for (const [modelSelection, expected] of [
+    [{ ...child.modelSelection, instanceId: "other" }, "GPT-5.4"],
+    [{ ...child.modelSelection, model: "gpt-5.5" }, "GPT-5.5 · Work account"],
+  ] as const) {
     await rerender({ ...child, modelSelection });
-    expect(text()).not.toMatch(/Fast|Ultrafast|Normal|Standard|Flex| · high/);
+    expect(text()).toContain(`${expected} · high`);
+    expect(text()).not.toMatch(/Fast|Ultrafast|Normal|Standard|Flex/);
   }
   state.shells = [];
   for (const status of ["running", "completed", "failed"] as const) {
@@ -1262,8 +1270,7 @@ it("shows readable models and only differing workspace details in agent tooltips
   const config = state.configs.get("test");
   state.configs.clear();
   await update();
-  expect(text()).toContain("GPT-5.4");
-  expect(text()).not.toContain("GPT-5.4 ·");
+  expect(text()).toContain("GPT-5.4 · high");
   await rerender();
   expect(text()).toContain("GPT-5.4 · high");
   state.configs.set("test", config);
@@ -1276,7 +1283,8 @@ it("shows readable models and only differing workspace details in agent tooltips
       ...child,
       modelSelection: { ...child.modelSelection, model: "custom/model-v1" },
     });
-    expect(text().includes(`${model} · high`)).toBe(model === "custom/model-v1");
+    expect(text()).toContain("custom/model-v1 · high");
+    expect(text()).not.toContain("custom/model-v2");
   }
 
   state.projection = {

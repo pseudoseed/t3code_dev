@@ -462,9 +462,12 @@ it("names a duplicated theme in the UI language", async () => {
     </GTProvider>,
   );
 
-  await page.getByRole("button", { name: "T3 Code duplizieren" }).click();
+  await page
+    .elementLocator(document.querySelector('[data-theme-library-card="default"]')!)
+    .getByRole("button", { name: "PseudoCode duplizieren" })
+    .click();
 
-  expect(useThemeEditorStore.getState().session?.seedName).toBe("T3 Code Kopie");
+  expect(useThemeEditorStore.getState().session?.seedName).toBe("PseudoCode Kopie");
 });
 
 it.each(["failed read", "batch install"])(
