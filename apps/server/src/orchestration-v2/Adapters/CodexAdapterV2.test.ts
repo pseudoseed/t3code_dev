@@ -3338,6 +3338,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
   it.effect("keeps a loaded thread usable after a stdio MCP server is removed", () =>
     Effect.gen(function* () {
       const scenario = "removed-stdio-mcp";
+      const subagentModel = "gpt-6-sol";
       const nativeThreadId = `native-${scenario}`;
       const threadId = ThreadId.make(`thread-${scenario}`);
       const input = yield* Queue.unbounded<Uint8Array, Cause.Done>();
@@ -3473,20 +3474,22 @@ describe("CodexAdapterV2 post-settle continuation", () => {
       });
       const providerThread = yield* runtime.ensureThread({
         threadId,
+        subagentModel,
         modelSelection: CODEX_TEST_MODEL_SELECTION,
         runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
       });
       const turn = (attempt: string) =>
         Effect.gen(function* () {
-          return yield* runtime.startTurn(
-            makeCodexTestTurnInput({
+          return yield* runtime.startTurn({
+            ...makeCodexTestTurnInput({
               threadId,
               providerThread,
               now: yield* DateTime.now,
               attemptId: RunAttemptId.make(attempt),
               text: attempt,
             }),
-          );
+            subagentModel,
+          });
         });
 
       yield* turn("attempt-1");
@@ -3495,6 +3498,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
 
       assert.equal(turnSeq, 2);
       assert.equal(loadedConfig["mcp_servers.alpha.env.T3CODE_THREAD_ID"], threadId);
+      assert.equal(loadedConfig["subagent_model"], subagentModel);
     }).pipe(
       Effect.scoped,
       Effect.provide(

@@ -8445,8 +8445,10 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                   threadId: turnInput.threadId,
                   mcpSession,
                   stdioMcpServers,
+                  subagentModel: turnInput.subagentModel,
                 }),
               }).pipe(withAppServerDeadline("thread/resume"));
+              subagentModelByThread.set(threadId, turnInput.subagentModel);
             }
             const turnStartParams = yield* buildCodexTurnStartParams({
               cyberAccess: codexCyberAccess(models, turnInput.modelSelection.model),
@@ -8706,6 +8708,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                       threadId: providerThread.appThreadId,
                       mcpSession,
                       stdioMcpServers,
+                      subagentModel: subagentModelByThread.get(threadId),
                     }),
                   }),
                 ),
