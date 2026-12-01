@@ -51,6 +51,11 @@ import { AssetSigner } from "../../../assets/AssetSigner.ts";
 import { ProjectCloneTracker } from "../../../project/ProjectCloneTracker.ts";
 import { MilestoneHub } from "../../../milestones/MilestoneHub.ts";
 import { TaskFolders } from "../../../workspace/TaskFolders.ts";
+import * as HandoffImport from "../../../peer/handoff/HandoffImport.ts";
+import * as HostResources from "../../../resourceTelemetry/HostResources.ts";
+import * as ThreadHandoff from "../../../peer/handoff/ThreadHandoff.ts";
+import * as ThreadImportService from "../../../orchestration-v2/ThreadImportService.ts";
+import * as ThreadViewers from "../../../orchestration-v2/ThreadViewers.ts";
 import * as Workflows from "../../../workflows/Workflows.ts";
 
 const layerStubServices = Layer.mergeAll(
@@ -90,6 +95,11 @@ const layerStubServices = Layer.mergeAll(
   Layer.mock(ProjectCloneTracker)({}),
   Layer.mock(MilestoneHub)({}),
   Layer.mock(TaskFolders)({}),
+  Layer.mock(HandoffImport.HandoffImport)({}),
+  Layer.mock(HostResources.HostResources)({}),
+  Layer.mock(ThreadHandoff.ThreadHandoff)({}),
+  Layer.mock(ThreadImportService.ThreadImportService)({}),
+  ThreadViewers.layer,
   Workflows.layerDisabled,
 );
 
