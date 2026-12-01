@@ -37,12 +37,14 @@ import {
 } from "./thread-context-divider";
 import {
   ThreadHandoffDivider,
+  ThreadMovedDivider,
   ThreadHandoffRow,
   ThreadModelSwitchDivider,
 } from "./thread-handoff-row";
 import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle";
 import { ThreadGuestPendingMessage, useThreadGuestShare } from "./ThreadGuestShareBar";
 import { LinkRequestCard } from "./LinkRequestCard";
+import { HandoffRequestCard } from "./HandoffRequestCard";
 import { SecretRequestCard } from "./SecretRequestCard";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import {
@@ -75,6 +77,7 @@ import {
   type ChatFileAttachment,
   type ChatImageAttachment,
   type EnvironmentId,
+  isThreadMoveMessage,
   type MessageId,
   type OrchestrationV2ProjectedTurnItem,
   type RunId,
@@ -89,13 +92,14 @@ import {
   shareableThreadLink,
   threadLinkRefs,
 } from "@t3tools/shared/threadLinks";
-import { PROMPT_LINK_MAX_PROMPT_LENGTH } from "@t3tools/shared/promptLinks";
+import { PROMPT_LINK_MAX_PROMPT_LENGTH, sanitizeLinkedPrompt } from "@t3tools/shared/promptLinks";
 import {
   parseComposerContextHref,
   collectComposerContextReferences,
   replaceComposerContextReferences,
   formatComposerContextReference,
 } from "@t3tools/shared/composerContextReferences";
+import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { ComposerContextSheet } from "../../components/ComposerContextSheet";
 import { writeComposerContextClipboard } from "../../lib/composerContextClipboard";
 import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
@@ -152,6 +156,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
+  Share,
   StyleSheet,
   type ColorValue,
   useWindowDimensions,
@@ -216,7 +221,10 @@ import { Menu } from "../../components/ui/Menu";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { useBarInset, useContentTopInset } from "../../components/ui/useBarInset";
 import { copyPromptLink } from "../prompt-links/prompt-link-actions";
-import { parseReviewCommentMessageSegments } from "../review/reviewCommentSelection";
+import {
+  parseReviewCommentMessageSegments,
+  reviewCommentChipLabel,
+} from "../review/reviewCommentSelection";
 import {
   ReviewCommentCard,
   useReviewCommentColors,
@@ -238,6 +246,7 @@ import {
 } from "../../lib/markdownLinks";
 import {
   createThreadFeedCache,
+  feedEntryHistoryEndOrdinal,
   threadFeedCompactionLabels,
   failedFeedRunIds,
   deriveThreadFeedPresentation,
@@ -245,11 +254,16 @@ import {
   isContextCompactionActivityGroup,
   isContextHandoffActivityGroup,
   isLinkRequestActivityGroup,
+  isHandoffRequestActivityGroup,
   isSecretRequestActivityGroup,
   type ThreadFeedEntry,
   type ThreadFeedLatestRun,
   messageFoldRunId,
 } from "../../lib/threadActivity";
+import {
+  historyGapSeamsByRow,
+  type ThreadHistoryGapSeam,
+} from "@t3tools/client-runtime/state/threads";
 import type { ThreadContentPresentation } from "./threadContentPresentation";
 import { type ThreadWorkGroupScrollPosition } from "./thread-feed-scroll-position";
 import {
@@ -372,8 +386,10 @@ export interface ThreadFeedHistoryControls {
   readonly loading: boolean;
   readonly error: string | null;
   readonly onLoadEarlier: () => void;
-  /** Loads earlier history down to the entry, in one request. */
+  /** Loads the entry: the history down to it, or the page around it when it is far back. */
   readonly onLoadThrough: (entryId: string) => void;
+  readonly gaps: ReadonlyArray<ThreadHistoryGapSeam>;
+  readonly onLoadGap: (seamItemId: string) => Promise<unknown>;
 }
 
 export interface ThreadFeedProps {
@@ -442,7 +458,12 @@ function UserMessageCopyButton(props: {
     />
   );
   const linkText = replaceComposerContextReferences(props.text, (reference) => reference.label);
-  if (linkText.length > PROMPT_LINK_MAX_PROMPT_LENGTH) return button;
+  if (
+    linkText.length > PROMPT_LINK_MAX_PROMPT_LENGTH ||
+    sanitizeLinkedPrompt(linkText).text.length === 0
+  ) {
+    return button;
+  }
   return (
     <Menu
       actions={USER_MESSAGE_COPY_MENU_ACTIONS.map((action) => ({
@@ -548,6 +569,42 @@ function AssistantForkButton(props: {
           type="monochrome"
         />
       )}
+    </Pressable>
+  );
+}
+
+function AssistantShareButton(props: {
+  readonly text: string;
+  readonly iconColor: ColorValue;
+  readonly buttonSize: number;
+  readonly iconSize: number;
+}) {
+  const gt = useGT();
+  if (props.text.trim().length === 0) return null;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={gt("Share response")}
+      onPress={() => {
+        void Haptics.selectionAsync();
+        Share.share({ message: props.text }).catch((cause: unknown) =>
+          console.error("Failed to share response.", cause),
+        );
+      }}
+      className="h-7 w-7 items-center justify-center"
+      style={
+        Platform.OS === "android"
+          ? { width: props.buttonSize, height: props.buttonSize }
+          : undefined
+      }
+    >
+      <SymbolView
+        name="square.and.arrow.up"
+        size={props.iconSize}
+        tintColor={props.iconColor}
+        type="monochrome"
+      />
     </Pressable>
   );
 }
@@ -1990,8 +2047,9 @@ function renderFeedEntry(
     readonly compactionLabelsByEntryId: ReadonlyMap<string, { title: string; compacting: string }>;
     readonly failedRunIds: ReadonlySet<RunId>;
     readonly onCopyWorkRow: (rowId: string, value: string) => void;
-    readonly onToggleWorkGroup: (groupId: string, anchorKey?: string) => void;
-    readonly onToggleWorkRow: (rowId: string, anchorKey?: string, groupId?: string) => void;
+    readonly onToggleWorkGroup: (groupId: string, anchorKey: string) => void;
+    readonly onToggleWorkRow: (rowId: string, anchorKey: string) => void;
+    readonly onToggleToolRow: (rowId: string, anchorKey: string, groupId?: string) => void;
     readonly onToggleUserMessage: (rowId: string, anchorKey: string) => void;
     readonly onToggleTurnFold: (runId: RunId) => void;
     readonly onPressPreview: (source: FilePreviewSource) => void;
@@ -2216,6 +2274,16 @@ function renderFeedEntry(
     );
   }
 
+  if (entry.type === "activity-group" && isHandoffRequestActivityGroup(entry)) {
+    return (
+      <HandoffRequestCard
+        environmentId={props.environmentId}
+        projectedItem={entry.activities[0]!.projectedItem}
+        iconColor={iconSubtleColor}
+      />
+    );
+  }
+
   if (entry.type === "activity-group" && isLinkRequestActivityGroup(entry)) {
     return (
       <LinkRequestCard
@@ -2261,7 +2329,6 @@ function renderFeedEntry(
     const presentation = resolveUserMessagePresentation(message);
     const renderedText = presentation.text;
     const styles = isUser ? markdownStyles.user : markdownStyles.assistant;
-    const timestampLabel = props.formatMessageTime(isUser ? message.createdAt : message.updatedAt);
     const attachments = message.attachments ?? [];
     const hasReviewCommentContext = presentation.text.includes("<review_comment");
     // Android does not reposition children after maxWidth clamps bubbles; definite width prevents wide-block overlap.
@@ -2282,6 +2349,15 @@ function renderFeedEntry(
           environmentId={props.environmentId}
           threadId={props.threadId}
           opening={props.workflowOpening}
+        />
+      );
+    }
+    if (isUser && isThreadMoveMessage(message)) {
+      return (
+        <ThreadMovedDivider
+          fromEnvironmentId={message.linkedSender?.environmentId}
+          toEnvironmentId={props.environmentId}
+          iconColor={iconSubtleColor}
         />
       );
     }
@@ -2312,7 +2388,7 @@ function renderFeedEntry(
           text={presentation.text}
           context={message.context}
           scheduledTaskId={presentation.scheduledTaskId}
-          timestampLabel={timestampLabel}
+          timestampLabel={props.formatMessageTime(message.createdAt)}
           expanded={props.expandedWorkRows[rowId] ?? false}
           onToggle={() => props.onToggleWorkRow(rowId, entry.id)}
           bubbleColor={userBubbleColor}
@@ -2462,12 +2538,12 @@ function renderFeedEntry(
                   environmentId={senderRef?.environmentId ?? props.environmentId}
                   senderThreadId={senderRef?.threadId}
                   {...(message.linkedSender ? { senderTitle: message.linkedSender.title } : {})}
-                  summary={
+                  summary={composerFileLinksToPlainText(
                     replaceComposerContextReferences(presentation.text, (ref) => ref.label)
                       .split(/\r?\n/)
                       .find((line) => line.trim().length > 0)
-                      ?.trim() ?? ""
-                  }
+                      ?.trim() ?? "",
+                  ).trim()}
                   expanded={foldExpanded}
                   onToggle={() => props.onToggleWorkRow(foldRowId, entry.id)}
                   iconSubtleColor={iconSubtleColor}
@@ -2611,7 +2687,7 @@ function renderFeedEntry(
                 !entry.acknowledged &&
                 entry.id !== props.pendingFoldMessageId
                   ? m(msg("Pending", { $context: "message not yet sent" }))
-                  : timestampLabel}
+                  : props.formatMessageTime(message.createdAt)}
               </Text>
               {props.onEditPendingMessage !== null &&
               entry.pendingMessage &&
@@ -2700,6 +2776,12 @@ function renderFeedEntry(
               buttonSize={props.replyActionSize.button}
               iconSize={props.replyActionSize.icon}
             />
+            <AssistantShareButton
+              text={renderedText}
+              iconColor={iconSubtleColor}
+              buttonSize={props.replyActionSize.button}
+              iconSize={props.replyActionSize.icon}
+            />
             {message.projectedItem ? (
               <AssistantForkButton
                 environmentId={props.environmentId}
@@ -2711,7 +2793,7 @@ function renderFeedEntry(
               />
             ) : null}
             <Text className="font-t3-medium text-xs tabular-nums text-foreground-secondary">
-              {timestampLabel}
+              {props.formatMessageTime(message.updatedAt)}
             </Text>
           </View>
         ) : null}
@@ -2734,7 +2816,7 @@ function renderFeedEntry(
       edgeFadeColor={props.screenColor}
       themeAppearance={props.themeAppearance}
       onCopyRow={props.onCopyWorkRow}
-      onToggleRow={props.onToggleWorkRow}
+      onToggleRow={props.onToggleToolRow}
       renderImage={props.renderViewedImage}
       renderReasoning={props.renderReasoning}
       onPressPreview={props.onPressPreview}
@@ -2755,6 +2837,7 @@ type UserMessageContentProps = {
 
 function UserMessageContent(props: UserMessageContentProps) {
   const gt = useGT();
+  const messages = useMessages();
   const [selected, setSelected] = useState<{ contextId: string; label: string } | null>(null);
   const navigation = useNavigation();
   const openThreadLink = useOpenThreadLink(props.environmentId);
@@ -2768,9 +2851,17 @@ function UserMessageContent(props: UserMessageContentProps) {
     ),
   );
   const threadIcons = useThreadChipIcons(props.environmentId, liveText, props.context?.records);
+  const displayLabel = (label: string, contextId: string) => {
+    const record = props.context?.records.find((item) => item.contextId === contextId);
+    return record?.kind === "review-comment" && "rangeLabel" in record
+      ? reviewCommentChipLabel(label, record.rangeLabel, messages)
+      : label;
+  };
   const text = replaceComposerContextReferences(liveText, (ref) => {
     const available = props.context?.records.some((record) => record.contextId === ref.contextId);
-    const label = available ? ref.label : gt("{label} (unavailable)", { label: ref.label });
+    const label = available
+      ? displayLabel(ref.label, ref.contextId)
+      : gt("{label} (unavailable)", { label: ref.label });
     return `[${label}](t3-context://v1/${ref.kind}/${ref.contextId})`;
   });
   const onLinkPress = (href: string) => {
@@ -2801,7 +2892,7 @@ function UserMessageContent(props: UserMessageContentProps) {
     }
     setSelected({
       contextId: reference.contextId,
-      label: record?.label ?? gt("Context unavailable"),
+      label: record ? displayLabel(record.label, record.contextId) : gt("Context unavailable"),
     });
   };
   return (
@@ -2853,7 +2944,7 @@ function UserMessageContent(props: UserMessageContentProps) {
           },
           linkCustomization: (href) =>
             withChipIcon(
-              enrichedContextLinkCustomization(href, props.context?.records ?? []) ??
+              enrichedContextLinkCustomization(href, props.context?.records ?? [], messages) ??
                 props.linkHandlers.linkCustomization?.(href),
               threadIcons.get(href),
             ),
@@ -3878,6 +3969,20 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     workflowOpeningMessageId: workflowOpening?.messageId,
     setupAnchorIndex: props.worktreeSetup || props.preparingWorktree ? setupAnchorIndex : undefined,
   });
+  const gapSeamsByRow = historyGapSeamsByRow(props.historyControls?.gaps, groupedFeed, (row) =>
+    row.type === "guest-pending" || row.type === "pending-fold"
+      ? undefined
+      : feedEntryHistoryEndOrdinal(row),
+  );
+  const gapRowsKey = gapSeamsByRow.size === 0 ? "" : JSON.stringify([...gapSeamsByRow]);
+  const listExtraData = { appearance: listAppearanceData, gapRowsKey };
+  const onLoadGap = props.historyControls?.onLoadGap;
+  const gapControls = (rowId: string | null) =>
+    onLoadGap
+      ? gapSeamsByRow
+          .get(rowId)
+          ?.map((seam) => <ThreadFeedGapControl key={seam} onLoad={() => onLoadGap(seam)} />)
+      : null;
   const { contentInsetEndAdjustment } = props;
   const attachList = (list: LegendListRef | null) => {
     listRef.current = list;
@@ -3999,15 +4104,14 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     });
   };
 
-  const preserveDisclosurePosition = (anchorKey: string | null) => {
+  const preserveDisclosurePosition = (anchorKey: string, pauseLiveFollow = false) => {
     const list = listRef.current;
     const working = props.activeWorkStartedAt !== null || props.runlessWorkActive === true;
-    // An anchor ends end-follow until the reader scrolls, so a streaming turn keeps the live end.
-    if (anchorKey !== null && list && !(working && list.getState().isFollowingEnd)) {
+    if (list && (pauseLiveFollow || !(working && list.getState().isFollowingEnd))) {
       list.cancelScroll();
       list.anchorVisibleContent({ key: anchorKey });
     }
-    if (list && anchorKey && !reduceMotion) {
+    if (list && !reduceMotion) {
       const state = list.getState();
       const anchorIndex = state.indexByKey(anchorKey);
       if (anchorIndex !== undefined) {
@@ -4065,8 +4169,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     }, 1200);
   };
 
-  const onToggleWorkGroup = (groupId: string, anchorKey?: string) => {
-    preserveDisclosurePosition(anchorKey ?? `work-toggle:${groupId}`);
+  const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
+    preserveDisclosurePosition(anchorKey, true);
     setInteractionState((current) => ({
       ...current,
       expandedWorkGroups: {
@@ -4077,8 +4181,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   };
 
   // Lone rows share their group's disclosure state so opened details survive a second call joining.
-  const onToggleWorkRow = (rowId: string, anchorKey?: string, groupId?: string) => {
-    preserveDisclosurePosition(anchorKey ?? null);
+  const toggleWorkRow = (rowId: string, groupId?: string) => {
     setInteractionState((current) => {
       const expanded = !(current.expandedWorkRows[rowId] ?? false);
       return {
@@ -4089,6 +4192,16 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           : { expandedWorkGroups: { ...current.expandedWorkGroups, [groupId]: expanded } }),
       };
     });
+  };
+
+  const onToggleWorkRow = (rowId: string, anchorKey: string) => {
+    preserveDisclosurePosition(anchorKey);
+    toggleWorkRow(rowId);
+  };
+
+  const onToggleToolRow = (rowId: string, anchorKey: string, groupId?: string) => {
+    preserveDisclosurePosition(anchorKey, true);
+    toggleWorkRow(rowId, groupId);
   };
 
   const onToggleUserMessage = (rowId: string, anchorKey: string) => {
@@ -4127,6 +4240,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   // estimatedItemSize tall, and scrolling up through unmeasured content
   // corrects each row's height as it mounts — the feed visibly jumps.
   const getFixedItemSize = (entry: ThreadFeedRow) => {
+    if (gapSeamsByRow.has(entry.id)) return undefined;
     if (entry.type === "guest-pending") return undefined;
     if (entry.type === "pending-fold") {
       return workRowSizing.fixedRowHeight === undefined
@@ -4174,16 +4288,25 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   // re-caches old sizes.
   const { textSizeKey } = workRowSizing;
   const hasHtmlRenders = presentedFeed.some((entry) => entry.type === "html-render");
-  const previousRowGeometry = useRef({ textSizeKey, contentWidth });
+  const previousRowGeometry = useRef({ textSizeKey, contentWidth, gapRowsKey });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears LegendList size caches after the commit that brings new row geometry
   useLayoutEffect(() => {
     const previous = previousRowGeometry.current;
-    if (previous.textSizeKey === textSizeKey && previous.contentWidth === contentWidth) return;
-    previousRowGeometry.current = { textSizeKey, contentWidth };
-    if (previous.textSizeKey !== textSizeKey || hasHtmlRenders) {
+    if (
+      previous.textSizeKey === textSizeKey &&
+      previous.contentWidth === contentWidth &&
+      previous.gapRowsKey === gapRowsKey
+    )
+      return;
+    previousRowGeometry.current = { textSizeKey, contentWidth, gapRowsKey };
+    if (
+      previous.textSizeKey !== textSizeKey ||
+      previous.gapRowsKey !== gapRowsKey ||
+      hasHtmlRenders
+    ) {
       listRef.current?.clearCaches({ mode: "sizes" });
     }
-  }, [textSizeKey, contentWidth, hasHtmlRenders, listRef]);
+  }, [textSizeKey, contentWidth, hasHtmlRenders, gapRowsKey, listRef, previousRowGeometry]);
 
   const renderItem = (info: { item: GroupedThreadFeedRow; index: number }) => (
     <DisclosureRow
@@ -4199,6 +4322,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         workspaceRoot={props.workspaceRoot}
       >
         <ThreadMediaVisibility rowId={info.item.id} setRetainedRowId={setRetainedMediaRowId}>
+          {gapControls(info.item.id)}
           {info.item.type === "message" &&
           info.item.message.projectedItem?.item.type === "user_message" &&
           info.item.message.projectedItem.item.freshContext ? (
@@ -4244,6 +4368,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             onCopyWorkRow,
             onToggleWorkGroup,
             onToggleWorkRow,
+            onToggleToolRow,
             onToggleUserMessage,
             onToggleTurnFold,
             onPressPreview,
@@ -4331,7 +4456,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             maintainScrollAtEndThreshold={THREAD_FEED_MAINTAIN_SCROLL_AT_END_THRESHOLD}
             maintainVisibleContentPosition
             data={groupedFeed}
-            extraData={listAppearanceData}
+            extraData={listExtraData}
             renderItem={renderItem}
             viewabilityConfig={THREAD_MEDIA_VIEWABILITY_CONFIG}
             keyExtractor={(entry) => entry.id}
@@ -4397,8 +4522,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
               </>
             }
             ListFooterComponent={
-              props.pendingHandoff || props.statusLines?.length ? (
+              props.pendingHandoff || props.statusLines?.length || gapSeamsByRow.has(null) ? (
                 <>
+                  {gapControls(null)}
                   {props.pendingHandoff ? (
                     <ThreadHandoffDivider
                       environmentId={props.environmentId}
@@ -4453,6 +4579,27 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     </PresentationSource>
   );
 });
+
+function ThreadFeedGapControl(props: { onLoad: () => Promise<unknown> }) {
+  const gt = useGT();
+  const [loading, setLoading] = useState(false);
+  return (
+    <View className="mb-3 items-center px-2">
+      <Button
+        label={loading ? gt("Loading skipped activity…") : gt("Load skipped activity")}
+        tone="secondary"
+        accessibilityLabel={gt("Load skipped activity")}
+        disabled={loading}
+        onPress={() => {
+          setLoading(true);
+          void props.onLoad().finally(() => setLoading(false));
+        }}
+        icon="ellipsis"
+        loading={loading}
+      />
+    </View>
+  );
+}
 
 function ThreadFeedLoadEarlierControl(props: ThreadFeedHistoryControls) {
   const gt = useGT();
