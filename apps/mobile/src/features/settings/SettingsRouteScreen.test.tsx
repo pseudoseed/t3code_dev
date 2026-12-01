@@ -46,7 +46,10 @@ vi.mock("../layout/workspace/navigation-tab-order", () => ({
 vi.mock("../layout/workspace/workspace-selection-store", () => ({}));
 vi.mock("../layout/workspace/workspace-tab-navigation", () => ({}));
 vi.mock("../layout/workspace/useSelectWorkspaceTab", () => ({ useSelectWorkspaceTab: () => null }));
-vi.mock("../layout/workspace/WorkspaceTabsContext", () => ({ useWorkspaceTabs: () => null }));
+vi.mock("../layout/workspace/WorkspaceTabsContext", () => ({
+  useWorkspaceTabControls: () => null,
+  useWorkspaceTabsSelector: () => undefined,
+}));
 vi.mock("../../native/native-layout-metrics", () => ({ useNativeColumnLayoutMetrics: () => null }));
 vi.mock("../../state/use-remote-environment-registry", () => ({
   useSavedRemoteConnections: () => ({ savedConnectionsById: {} }),
