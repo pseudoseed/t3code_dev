@@ -622,23 +622,23 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
         });
         if (
           request.url ===
-          "https://api.github.com/repos/pingdotgg/t3code/releases?per_page=100&page=1"
+          "https://api.github.com/repos/pseudoseed/t3code_dev/releases?per_page=100&page=1"
         ) {
           return Effect.succeed(
             HttpClientResponse.fromWeb(
               request,
               Response.json([
                 {
-                  tag_name: `v${previewVersion}`,
+                  tag_name: `pseudocode-v${previewVersion}`,
                   draft: true,
                   assets: [
                     {
                       name: "SHA256SUMS",
-                      url: "https://api.github.com/repos/pingdotgg/t3code/releases/assets/101",
+                      url: "https://api.github.com/repos/pseudoseed/t3code_dev/releases/assets/101",
                     },
                     {
                       name: previewArchive,
-                      url: "https://api.github.com/repos/pingdotgg/t3code/releases/assets/102",
+                      url: "https://api.github.com/repos/pseudoseed/t3code_dev/releases/assets/102",
                     },
                   ],
                 },
@@ -646,10 +646,14 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
             ),
           );
         }
-        if (request.url === "https://api.github.com/repos/pingdotgg/t3code/releases/assets/101") {
+        if (
+          request.url === "https://api.github.com/repos/pseudoseed/t3code_dev/releases/assets/101"
+        ) {
           return Effect.succeed(HttpClientResponse.fromWeb(request, new Response(checksums)));
         }
-        if (request.url === "https://api.github.com/repos/pingdotgg/t3code/releases/assets/102") {
+        if (
+          request.url === "https://api.github.com/repos/pseudoseed/t3code_dev/releases/assets/102"
+        ) {
           return Effect.succeed(HttpClientResponse.fromWeb(request, new Response(archiveBytes)));
         }
         return Effect.die(`unexpected url ${request.url}`);
@@ -671,17 +675,17 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       assert.equal(paths.entryPath, path.join(paths.versionDir, "t3"));
       assert.deepEqual(requests, [
         {
-          url: "https://api.github.com/repos/pingdotgg/t3code/releases?per_page=100&page=1",
+          url: "https://api.github.com/repos/pseudoseed/t3code_dev/releases?per_page=100&page=1",
           accept: "application/vnd.github+json",
           authorization: "Bearer gh-secret",
         },
         {
-          url: "https://api.github.com/repos/pingdotgg/t3code/releases/assets/101",
+          url: "https://api.github.com/repos/pseudoseed/t3code_dev/releases/assets/101",
           accept: "application/octet-stream",
           authorization: "Bearer gh-secret",
         },
         {
-          url: "https://api.github.com/repos/pingdotgg/t3code/releases/assets/102",
+          url: "https://api.github.com/repos/pseudoseed/t3code_dev/releases/assets/102",
           accept: "application/octet-stream",
           authorization: "Bearer gh-secret",
         },
