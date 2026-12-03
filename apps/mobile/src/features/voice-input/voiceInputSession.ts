@@ -99,6 +99,11 @@ export class VoiceInputSession {
   private releaseKeepAwake: (() => void) | null = null;
   private meteringInterval: ReturnType<typeof setInterval> | null = null;
   private capturing = false;
+  private pendingSubmission: {
+    readonly ownerKey: string;
+    readonly submit: () => void;
+    committed: boolean;
+  } | null = null;
 
   constructor(dependencies: VoiceInputSessionDependencies) {
     this.dependencies = dependencies;
@@ -107,7 +112,12 @@ export class VoiceInputSession {
       ...dependencies,
       onStateChange: (state) => this.handleStateChange(state),
       readDraft: () => this.target?.readDraft() ?? null,
-      commitDraft: (text, selection) => this.target?.commitDraft(text, selection),
+      commitDraft: (text, selection) => {
+        this.target?.commitDraft(text, selection);
+        if (this.pendingSubmission?.ownerKey === this.ownerKey) {
+          this.pendingSubmission.committed = true;
+        }
+      },
     });
   }
 
@@ -146,14 +156,32 @@ export class VoiceInputSession {
     return this.target ? this.start(this.target) : Promise.resolve();
   }
 
+  /** Finishes `ownerKey`'s dictation and runs `submit` once its words are in the draft. */
+  queueSubmission(ownerKey: string, submit: () => void): boolean {
+    const state = this.controller.currentState;
+    if (
+      this.ownerKey !== ownerKey ||
+      state.phase === "preparing" ||
+      !voiceInputBlocksSubmission(state) ||
+      this.pendingSubmission !== null
+    ) {
+      return false;
+    }
+    this.pendingSubmission = { ownerKey, submit, committed: false };
+    if (state.phase === "recording") void this.controller.stop();
+    return true;
+  }
+
   start(target: VoiceInputTarget): Promise<void> {
     if (voiceInputBlocksSubmission(this.controller.currentState)) return Promise.resolve();
+    this.pendingSubmission = null;
     this.target = target;
     this.unsubscribe = target.subscribe?.();
     return this.controller.start();
   }
 
   dispose(): void {
+    this.pendingSubmission = null;
     this.controller.dispose();
     this.stopRecordingActivity();
     this.unsubscribe?.();
@@ -184,6 +212,12 @@ export class VoiceInputSession {
     });
     if (state.phase === "recording" && previousPhase !== "recording") {
       this.startRecordingActivity();
+    }
+    if (state.phase === "idle" || state.phase === "error") {
+      const pending = this.pendingSubmission;
+      this.pendingSubmission = null;
+      // A cancel, an error or no speech leaves the answer as it was, so nothing is sent.
+      if (state.phase === "idle" && pending?.committed) pending.submit();
     }
   }
 

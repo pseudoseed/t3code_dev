@@ -231,56 +231,54 @@ export function useSelectedThreadRequests() {
   );
   const preparationCounts = useAtomValue(questionAttachmentPreparationAtom);
   const uploadStates = useAtomValue(composerAttachmentUploadsAtom);
-  // Suggested answers are shown until the user edits them; only edits are stored.
-  const activePendingUserInputAnswerDrafts =
-    activePendingUserInput && selectedThreadShell
-      ? seedUserInputDraftAnswers(
-          activePendingUserInput.questions,
-          userInputDraftsByRequestKey[
-            userInputDraftKey(
-              selectedThreadShell.environmentId,
-              selectedThreadShell.id,
-              activePendingUserInput.requestId,
-            )
-          ] ?? {},
+  const pendingUserInputDraftsFrom = (draftsByRequestKey: typeof userInputDraftsByRequestKey) => {
+    if (!activePendingUserInput || !selectedThreadShell) return {};
+    // Suggested answers are shown until the user edits them; only edits are stored.
+    const answerDrafts = seedUserInputDraftAnswers(
+      activePendingUserInput.questions,
+      draftsByRequestKey[
+        userInputDraftKey(
+          selectedThreadShell.environmentId,
+          selectedThreadShell.id,
+          activePendingUserInput.requestId,
         )
-      : {};
-  const activePendingUserInputDrafts =
-    activePendingUserInput && selectedThreadShell
-      ? Object.fromEntries(
-          activePendingUserInput.questions.map((question) => {
-            const key = questionAttachmentDraftKey(
-              selectedThreadShell.environmentId,
-              selectedThreadShell.id,
-              activePendingUserInput.requestId,
-              question.id,
-            );
-            const attachments = attachmentDrafts[key]?.attachments ?? [];
-            const uploadInput = {
-              environmentId: selectedThreadShell.environmentId,
-              attachments,
-              serverConfig: questionServerConfigs.get(selectedThreadShell.environmentId) ?? null,
-              states: uploadStates,
-            };
-            return [
-              question.id,
-              {
-                ...activePendingUserInputAnswerDrafts[question.id],
-                attachmentCount: attachments.length,
-                attachmentsBlocked:
-                  (attachments.length > 0 &&
-                    questionServerConfigs.get(selectedThreadShell.environmentId) === undefined) ||
-                  (preparationCounts[key] ?? 0) > 0 ||
-                  composerAttachmentsStillUploading(uploadInput) ||
-                  composerAttachmentUploadBlockReason({
-                    ...uploadInput,
-                    connected: true,
-                  }) !== null,
-              },
-            ];
-          }),
-        )
-      : {};
+      ] ?? {},
+    );
+    return Object.fromEntries(
+      activePendingUserInput.questions.map((question) => {
+        const key = questionAttachmentDraftKey(
+          selectedThreadShell.environmentId,
+          selectedThreadShell.id,
+          activePendingUserInput.requestId,
+          question.id,
+        );
+        const attachments = attachmentDrafts[key]?.attachments ?? [];
+        const uploadInput = {
+          environmentId: selectedThreadShell.environmentId,
+          attachments,
+          serverConfig: questionServerConfigs.get(selectedThreadShell.environmentId) ?? null,
+          states: uploadStates,
+        };
+        return [
+          question.id,
+          {
+            ...answerDrafts[question.id],
+            attachmentCount: attachments.length,
+            attachmentsBlocked:
+              (attachments.length > 0 &&
+                questionServerConfigs.get(selectedThreadShell.environmentId) === undefined) ||
+              (preparationCounts[key] ?? 0) > 0 ||
+              composerAttachmentsStillUploading(uploadInput) ||
+              composerAttachmentUploadBlockReason({
+                ...uploadInput,
+                connected: true,
+              }) !== null,
+          },
+        ];
+      }),
+    );
+  };
+  const activePendingUserInputDrafts = pendingUserInputDraftsFrom(userInputDraftsByRequestKey);
   const activePendingUserInputAnswers = activePendingUserInput
     ? buildPendingUserInputAnswers(activePendingUserInput.questions, activePendingUserInputDrafts)
     : null;
@@ -355,11 +353,18 @@ export function useSelectedThreadRequests() {
   };
 
   const onSubmitUserInput = async () => {
+    // Read the store: a dictation finishing right before submit wrote its words after this render.
+    const answers = activePendingUserInput
+      ? buildPendingUserInputAnswers(
+          activePendingUserInput.questions,
+          pendingUserInputDraftsFrom(appAtomRegistry.get(userInputDraftsByRequestKeyAtom)),
+        )
+      : null;
     if (
       !selectedThreadShell ||
       !activePendingUserInput ||
       activePendingUserInput.responseCapability === "not_resumable" ||
-      !activePendingUserInputAnswers ||
+      !answers ||
       !readEnvironmentScope(selectedThreadShell.environmentId, AuthOrchestrationOperateScope)
     ) {
       return;
@@ -417,7 +422,7 @@ export function useSelectedThreadRequests() {
       input: {
         threadId: selectedThreadShell.id,
         requestId: activePendingUserInput.requestId,
-        answers: activePendingUserInputAnswers,
+        answers,
         ...(attachmentsByQuestionId.size > 0
           ? { attachmentsByQuestionId: Object.fromEntries(attachmentsByQuestionId) }
           : {}),

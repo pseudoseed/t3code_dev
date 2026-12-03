@@ -489,6 +489,55 @@ describe("global voice input", () => {
     },
   );
 
+  it("submit while dictating stops the recording and sends once its words are in the draft", async () => {
+    const { session, recorder } = createSession();
+    const stop = vi.spyOn(session.controller, "stop");
+    let draft = "typed";
+    const sent: string[] = [];
+    await session.start(
+      createVoiceInputTarget(
+        "question",
+        () => draft,
+        (text) => (draft = text),
+        {
+          start: 5,
+          end: 5,
+        },
+      ),
+    );
+
+    expect(session.queueSubmission("question", () => sent.push(draft))).toBe(true);
+    expect(session.queueSubmission("question", () => sent.push("again"))).toBe(false);
+    expect(sent).toEqual([]);
+    await stop.mock.results[0]!.value;
+
+    expect(recorder.stop).toHaveBeenCalledOnce();
+    expect(sent).toEqual(["typed spoken text"]);
+    expect(session.controller.currentState.phase).toBe("idle");
+  });
+
+  it.each(["cancel", "no speech"] as const)(
+    "a queued submit is dropped after %s",
+    async (outcome) => {
+      const { session, prepare } = createSession();
+      if (outcome === "no speech") {
+        prepare.mockResolvedValueOnce({ locale: "en-US", transcribe: async () => "" });
+      }
+      const stop = vi.spyOn(session.controller, "stop");
+      const submit = vi.fn();
+      await session.start(
+        createVoiceInputTarget("question", () => "", vi.fn(), { start: 0, end: 0 }),
+      );
+      expect(session.queueSubmission("other", submit)).toBe(false);
+
+      expect(session.queueSubmission("question", submit)).toBe(true);
+      if (outcome === "cancel") session.controller.cancel();
+      await stop.mock.results[0]!.value;
+
+      expect(submit).not.toHaveBeenCalled();
+    },
+  );
+
   it("publishes which owners are focused", () => {
     const { session } = createSession();
     const listener = vi.fn();

@@ -37,6 +37,8 @@ import {
   type PendingUserInputDraftAnswer,
 } from "@t3tools/client-runtime/state/pending-user-input";
 import type { PendingUserInput } from "../../lib/threadActivity";
+import { questionAttachmentDraftKey } from "../../state/question-attachments";
+import { useDictationSubmission } from "../voice-input/VoiceInputProvider";
 
 export interface PendingUserInputCardProps {
   readonly environmentId: EnvironmentId;
@@ -127,6 +129,21 @@ export function PendingUserInputCard(props: PendingUserInputCardProps) {
   const canRespond = props.pendingUserInput.responseCapability !== "not_resumable";
   const isResponding = props.respondingUserInputId === props.pendingUserInput.requestId;
   const responseDisabled = !canRespond || isResponding;
+  const dictation = useDictationSubmission(
+    props.pendingUserInput.questions.map((question) =>
+      questionAttachmentDraftKey(
+        props.environmentId,
+        props.threadId,
+        props.pendingUserInput.requestId,
+        question.id,
+      ),
+    ),
+  );
+  // Submit while dictating finishes the recording and sends once its words are in the answer.
+  const submit = () => {
+    if (dictation.active) dictation.submitAfterDictation(() => void props.onSubmit());
+    else void props.onSubmit();
+  };
   const setDirection = markdownProseDirection(
     props.pendingUserInput.questions
       .flatMap((question) => [
@@ -382,9 +399,14 @@ export function PendingUserInputCard(props: PendingUserInputCardProps) {
       <Button
         label={gt("Submit answers")}
         fullWidth
-        tone={props.answers ? "primary" : "secondary"}
-        disabled={!props.canOperateThread || responseDisabled || props.answers === null}
-        onPress={() => void props.onSubmit()}
+        tone={props.answers || dictation.active ? "primary" : "secondary"}
+        disabled={
+          !props.canOperateThread ||
+          responseDisabled ||
+          dictation.preparing ||
+          (props.answers === null && !dictation.active)
+        }
+        onPress={submit}
       />
       {props.pendingUserInput.dismissible ? (
         <Button

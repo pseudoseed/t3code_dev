@@ -639,6 +639,31 @@ describe("mobile task permissions", () => {
       input: { threadId: "thread", requestId: "input", answers: { language: "TypeScript" } },
     });
   });
+
+  it("submits an answer written after the render that submits it", async () => {
+    state.pendingRequests = {
+      approvals: [],
+      userInputs: [
+        {
+          requestId: RuntimeRequestId.make("input"),
+          createdAt: "2026-09-05T00:00:00.000Z",
+          responseCapability: "live",
+          dismissible: false,
+          questions: [state.question],
+        },
+      ],
+    };
+    state.grantedEnvironments.add("secondary");
+    const requests = useSelectedThreadRequests();
+    expect(requests.activePendingUserInputAnswers).toBeNull();
+    // A finished dictation writes its words, then submits through the card's earlier render.
+    requests.onSelectUserInputOption(RuntimeRequestId.make("input"), state.question, "TypeScript");
+    await requests.onSubmitUserInput();
+    expect(state.answer).toHaveBeenCalledWith({
+      environmentId: "secondary",
+      input: { threadId: "thread", requestId: "input", answers: { language: "TypeScript" } },
+    });
+  });
 });
 
 it.each(["cancelled", "expired"] as const)(
