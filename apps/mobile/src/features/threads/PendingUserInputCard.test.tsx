@@ -9,6 +9,8 @@ import type { PendingUserInput } from "../../lib/threadActivity";
 const harness = vi.hoisted(() => ({
   navigate: [] as Array<[string, object | undefined]>,
   openedUrls: [] as string[],
+  dictating: false,
+  queuedSubmit: null as (() => void) | null,
 }));
 
 type Children = { children?: ReactNode };
@@ -37,7 +39,25 @@ vi.mock("../../components/ui/AppText", () => ({
   AppText: ({ children }: Children) => <span>{children}</span>,
 }));
 vi.mock("../../components/ui/ControlPill", () => ({ ControlPill: () => null }));
-vi.mock("../../components/ui/Button", () => ({ Button: () => null }));
+vi.mock("../../components/ui/Button", () => ({
+  Button: (props: { label: string; disabled?: boolean; onPress?: () => void }) => (
+    <button type="button" disabled={props.disabled} onClick={props.onPress}>
+      {props.label}
+    </button>
+  ),
+}));
+vi.mock("../../state/question-attachments", () => ({
+  questionAttachmentDraftKey: (...parts: string[]) => parts.join(":"),
+}));
+vi.mock("../voice-input/VoiceInputProvider", () => ({
+  useDictationSubmission: () => ({
+    active: harness.dictating,
+    preparing: false,
+    submitAfterDictation: (submit: () => void) => {
+      harness.queuedSubmit = submit;
+    },
+  }),
+}));
 vi.mock("./QuestionAttachments", () => ({ QuestionAttachments: () => null }));
 vi.mock("../files/FileMarkdownPreview", () => ({
   useMarkdownPreviewStyles: () => ({ nativeTextStyle: {} }),
@@ -70,10 +90,15 @@ vi.mock("@react-navigation/native", () => ({
 
 import { PendingUserInputCard } from "./PendingUserInputCard";
 
-function setup(questionMarkdown: string) {
+function setup(
+  questionMarkdown: string,
+  options: { dictating?: boolean; onSubmit?: () => Promise<unknown> } = {},
+) {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   harness.navigate = [];
   harness.openedUrls = [];
+  harness.dictating = options.dictating ?? false;
+  harness.queuedSubmit = null;
 
   const pendingUserInput = {
     requestId: "request-1" as RuntimeRequestId,
@@ -108,12 +133,19 @@ function setup(questionMarkdown: string) {
         respondingUserInputId={null}
         onSelectOption={() => {}}
         onChangeCustomAnswer={() => {}}
-        onSubmit={async () => {}}
+        onSubmit={options.onSubmit ?? (async () => {})}
         onDismiss={async () => {}}
       />,
     ),
   );
   return {
+    button(label: string) {
+      const button = [...container.querySelectorAll("button")].find(
+        (candidate) => candidate.textContent === label,
+      );
+      if (!button) throw new Error(`No button labelled ${label}`);
+      return button;
+    },
     async pressLink(label: string) {
       const link = [...container.querySelectorAll("button")].find(
         (button) => button.textContent === label,
@@ -139,4 +171,17 @@ it("opens a workspace file link in a question in the thread's file viewer", asyn
       { environmentId: "env-1", threadId: "thread-1", path: ["docs", "probe.md"], line: "12" },
     ],
   ]);
+});
+
+it("Submit while dictating an empty answer finishes the recording before sending", async () => {
+  const onSubmit = vi.fn(async () => {});
+  using screen = setup("What should I call it?", { dictating: true, onSubmit });
+  const submit = screen.button("Submit answers");
+
+  expect(submit.disabled).toBe(false);
+  await act(async () => submit.click());
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  await act(async () => harness.queuedSubmit?.());
+  expect(onSubmit).toHaveBeenCalledOnce();
 });

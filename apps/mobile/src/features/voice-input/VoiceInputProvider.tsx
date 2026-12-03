@@ -189,3 +189,21 @@ export function useGlobalVoiceInput() {
     cancel: () => session.controller.cancel(),
   };
 }
+
+/** Whether one of `ownerKeys` is dictating, and a submit that first finishes it. */
+export function useDictationSubmission(ownerKeys: ReadonlyArray<string>) {
+  const { session } = useAtomValue(voiceInputAtom);
+  const owns = (ownerKey: string | null) => ownerKey !== null && ownerKeys.includes(ownerKey);
+  const phase = useSyncExternalStore(session.subscribe, () => {
+    const snapshot = session.getSnapshot();
+    return owns(snapshot.ownerKey) ? snapshot.state.phase : "idle";
+  });
+  return {
+    active: phase !== "idle" && phase !== "error",
+    preparing: phase === "preparing",
+    submitAfterDictation: (submit: () => void) => {
+      const ownerKey = session.ownerKey;
+      if (ownerKey !== null && owns(ownerKey)) session.queueSubmission(ownerKey, submit);
+    },
+  };
+}
