@@ -14,7 +14,7 @@ const seconds = (value: number) => `${value.toFixed(1)} s`;
 
 function describeFilter(filter: DictationFilterReport): string {
   if (filter.applied)
-    return m(msg("Removed {value} of other voices.", { value: seconds(filter.droppedSeconds) }));
+    return m(msg`Removed ${{ value: seconds(filter.droppedSeconds) }} of other voices.`);
   switch (filter.skipped) {
     case "onlyYou":
       return m(msg("Only your voice was heard."));
@@ -46,5 +46,5 @@ export function describeRun(run: DictationRun): string {
       : `${seconds(run.processingSeconds)} for ${seconds(run.audioSeconds)} of audio`;
   const reason = run.fallback === null ? "" : `, because ${FALLBACK_REASONS[run.fallback]}`;
   const filter = run.filter === null ? "" : ` ${describeFilter(run.filter)}`;
-  return m(msg("{engine}{reason}. Took {timing}.{filter}", { engine, reason, timing, filter }));
+  return m(msg`${{ engine }}${{ reason }}. Took ${{ timing }}.${{ filter }}`);
 }

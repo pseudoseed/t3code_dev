@@ -41,27 +41,27 @@ export function IssueWorkActions({
     if (opened === null) {
       toastManager.add({
         type: "error",
-        title: gt("Could not open a thread"),
-        description: gt("Try again from the project, or open a thread first."),
+        title: gt`Could not open a thread`,
+        description: gt`Try again from the project, or open a thread first.`,
       });
       return;
     }
     addToDraft(opened.draftId);
     toastManager.add({
       type: "success",
-      title: gt("Thread opened"),
-      description: gt("The issue is in the composer. Read it over, then send."),
+      title: gt`Thread opened`,
+      description: gt`The issue is in the composer. Read it over, then send.`,
     });
   };
 
   return (
     <>
       <Button variant="ghost" size="xs" disabled={starting} onClick={() => void startWork()}>
-        {starting ? <Loader2 className="size-3 animate-spin" /> : gt("Start work")}
+        {starting ? <Loader2 className="size-3 animate-spin" /> : gt`Start work`}
       </Button>
       {composerDraftTarget !== undefined ? (
         <Button variant="ghost" size="xs" onClick={() => addToDraft(composerDraftTarget)}>
-          {gt("Add to thread")}
+          {gt`Add to thread`}
         </Button>
       ) : null}
     </>

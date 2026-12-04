@@ -46,26 +46,26 @@ function DictationCorrections() {
 
   const review = (pair: CorrectionPair) =>
     Alert.alert(
-      gt('Replace "{heard}" with "{written}"?', { heard: pair.heard, written: pair.written }),
+      gt`Replace "${{ heard: pair.heard }}" with "${{ written: pair.written }}"?`,
       undefined,
       [
         {
-          text: gt("Always replace"),
+          text: gt`Always replace`,
           onPress: () =>
             updateDictationLearning((state) => saveRule(state, pair, "learned", Date.now())),
         },
         {
-          text: gt("Never"),
+          text: gt`Never`,
           style: "destructive",
           onPress: () => updateDictationLearning((state) => forgetPair(state, pair)),
         },
-        { text: gt("Cancel"), style: "cancel" },
+        { text: gt`Cancel`, style: "cancel" },
       ],
     );
 
   const confirmDelete = (pair: CorrectionPair) =>
-    Alert.alert(gt('Stop replacing "{heard}"?', { heard: pair.heard }), undefined, [
-      { text: gt("Cancel"), style: "cancel" },
+    Alert.alert(gt`Stop replacing "${{ heard: pair.heard }}"?`, undefined, [
+      { text: gt`Cancel`, style: "cancel" },
       {
         text: "Delete",
         style: "destructive",
@@ -78,17 +78,15 @@ function DictationCorrections() {
       <SettingsSection>
         <ListToggleRow
           icon="pencil"
-          label={gt("Learn from my corrections")}
-          description={gt(
-            "Notices the words you fix before sending. A name or a term fixed twice becomes a replacement. Everyday words are suggested first.",
-          )}
+          label={gt`Learn from my corrections`}
+          description={gt`Notices the words you fix before sending. A name or a term fixed twice becomes a replacement. Everyday words are suggested first.`}
           value={settings.learnCorrections}
           onValueChange={(learnCorrections) => updateDictationSettings({ learnCorrections })}
         />
       </SettingsSection>
 
       {suggestions.length === 0 ? null : (
-        <SettingsSection title={gt("Suggestions")}>
+        <SettingsSection title={gt`Suggestions`}>
           {suggestions.map((pair, index) => (
             <View
               key={`${pair.heard}\n${pair.written}`}
@@ -96,7 +94,7 @@ function DictationCorrections() {
             >
               <ListRow
                 label={`${pair.heard} → ${pair.written}`}
-                description={gt("Corrected {length} times", { length: pair.sightings.length })}
+                description={gt`Corrected ${{ length: pair.sightings.length }} times`}
                 onPress={() => review(pair)}
               />
             </View>
@@ -104,17 +102,17 @@ function DictationCorrections() {
         </SettingsSection>
       )}
 
-      <SettingsSection title={gt("Add a replacement")}>
+      <SettingsSection title={gt`Add a replacement`}>
         <View className="h-13 flex-row items-center gap-3 px-4">
           <Text className="w-20 text-base leading-[23px] text-foreground-muted">
             <T>Heard</T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt("Heard")}
+            accessibilityLabel={gt`Heard`}
             autoCapitalize="none"
             autoCorrect={false}
             className={FIELD_CLASS_NAME}
-            placeholder={gt("pseudo code")}
+            placeholder={gt`pseudo code`}
             value={heard}
             onChangeText={setHeard}
           />
@@ -124,7 +122,7 @@ function DictationCorrections() {
             <T>Written</T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt("Written")}
+            accessibilityLabel={gt`Written`}
             autoCapitalize="none"
             autoCorrect={false}
             className={FIELD_CLASS_NAME}
@@ -137,11 +135,11 @@ function DictationCorrections() {
           />
         </View>
         <View className="border-t border-border-subtle px-4 py-3">
-          <Button label={gt("Add")} icon="plus" size="compact" disabled={!canAdd} onPress={add} />
+          <Button label={gt`Add`} icon="plus" size="compact" disabled={!canAdd} onPress={add} />
         </View>
       </SettingsSection>
 
-      <SettingsSection title={gt("Replacements")}>
+      <SettingsSection title={gt`Replacements`}>
         {learning.rules.length === 0 ? (
           <Text className="px-4 py-4 text-base text-foreground-muted">
             <T>No replacements yet.</T>
@@ -154,7 +152,7 @@ function DictationCorrections() {
             >
               <ListRow
                 label={`${rule.heard} → ${rule.written}`}
-                detail={rule.source === "learned" ? gt("Learned") : gt("Added")}
+                detail={rule.source === "learned" ? gt`Learned` : gt`Added`}
                 onPress={() => confirmDelete(rule)}
               />
             </View>

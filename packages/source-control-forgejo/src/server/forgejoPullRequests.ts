@@ -120,9 +120,10 @@ export function toForgejoChangeRequest(raw: typeof ForgejoPullRequestSchema.Type
     ...normalizeForgejoPullRequestRecord(raw),
     provider: SourceControlProviderKind.make("forgejo"),
     isCrossRepository:
-      raw.head.repo != null &&
-      raw.base.repo != null &&
-      raw.head.repo.full_name !== raw.base.repo.full_name,
+      (raw.head.repo === null && raw.base.repo != null) ||
+      (raw.head.repo?.full_name != null &&
+        raw.base.repo?.full_name != null &&
+        raw.head.repo.full_name.toLowerCase() !== raw.base.repo.full_name.toLowerCase()),
     headRepositoryNameWithOwner: raw.head.repo?.full_name ?? null,
     headRepositoryOwnerLogin: raw.head.repo?.owner?.login ?? null,
     isDraft: raw.draft ?? /^(?:\[WIP\]|WIP:)/i.test(raw.title),

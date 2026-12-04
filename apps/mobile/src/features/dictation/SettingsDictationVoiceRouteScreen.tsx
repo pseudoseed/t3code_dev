@@ -108,8 +108,8 @@ function DictationVoice(props: {
   };
 
   const confirmDeleteProfile = () =>
-    Alert.alert(gt("Delete your voice profile?"), gt("Dictation will keep every voice it hears."), [
-      { text: gt("Cancel"), style: "cancel" },
+    Alert.alert(gt`Delete your voice profile?`, gt`Dictation will keep every voice it hears.`, [
+      { text: gt`Cancel`, style: "cancel" },
       {
         text: "Delete",
         style: "destructive",
@@ -125,8 +125,8 @@ function DictationVoice(props: {
     ]);
 
   const confirmDeleteFilter = () =>
-    Alert.alert(gt("Delete the voice filter?"), gt("Dictation will keep every voice it hears."), [
-      { text: gt("Cancel"), style: "cancel" },
+    Alert.alert(gt`Delete the voice filter?`, gt`Dictation will keep every voice it hears.`, [
+      { text: gt`Cancel`, style: "cancel" },
       {
         text: "Delete",
         style: "destructive",
@@ -143,12 +143,10 @@ function DictationVoice(props: {
   return (
     <DictationSettingsPage title={TITLE}>
       {filter.status?.installed === false ? (
-        <SettingsSection title={gt("Voice filter")}>
+        <SettingsSection title={gt`Voice filter`}>
           <DownloadRow
             name="voice filter"
-            description={gt("Tells your voice from other people's. {value}.", {
-              value: formatMegabytes(VOICE_FILTER_DOWNLOAD_BYTES),
-            })}
+            description={gt`Tells your voice from other people's. ${{ value: formatMegabytes(VOICE_FILTER_DOWNLOAD_BYTES) }}.`}
             state={filter}
             onDownload={() => void downloads.download(VOICE_FILTER_MODEL_ID)}
             onCancel={() => downloads.cancel(VOICE_FILTER_MODEL_ID)}
@@ -157,7 +155,7 @@ function DictationVoice(props: {
       ) : null}
 
       {installed && profile !== null && (!enrolled || rerecording) ? (
-        <SettingsSection title={gt("Record your voice")}>
+        <SettingsSection title={gt`Record your voice`}>
           <EnrollmentRecorder
             enrollment={enrollment}
             onCancel={
@@ -173,8 +171,8 @@ function DictationVoice(props: {
             <View className="border-t border-border-subtle">
               <ListActionRow
                 icon="doc.text"
-                label={gt("Use the built-in sample voice")}
-                description={gt("Simulator only. Enrolls the voice in the sample recording.")}
+                label={gt`Use the built-in sample voice`}
+                description={gt`Simulator only. Enrolls the voice in the sample recording.`}
                 onPress={enrollSampleVoice}
               />
             </View>
@@ -183,21 +181,21 @@ function DictationVoice(props: {
       ) : null}
 
       {installed && enrolled && !rerecording ? (
-        <SettingsSection title={gt("Voice profile")}>
+        <SettingsSection title={gt`Voice profile`}>
           <ListToggleRow
             icon="person.fill.checkmark"
-            label={gt("Only my voice")}
-            description={gt("Removes other people's speech before transcribing.")}
+            label={gt`Only my voice`}
+            description={gt`Removes other people's speech before transcribing.`}
             value={settings.onlyMyVoice}
             onValueChange={(onlyMyVoice) => updateDictationSettings({ onlyMyVoice })}
           />
           <View className="border-t border-border-subtle">
-            <ListRowLayout label={gt("Recorded")} detail={formatDay(profile?.createdAt ?? null)} />
+            <ListRowLayout label={gt`Recorded`} detail={formatDay(profile?.createdAt ?? null)} />
           </View>
           <View className="border-t border-border-subtle">
             <ListActionRow
               icon="mic"
-              label={gt("Record again")}
+              label={gt`Record again`}
               onPress={() => setRerecording(true)}
             />
           </View>
@@ -205,7 +203,7 @@ function DictationVoice(props: {
             <ListActionRow
               icon="trash"
               tone="danger"
-              label={gt("Delete voice profile")}
+              label={gt`Delete voice profile`}
               onPress={confirmDeleteProfile}
             />
           </View>
@@ -217,11 +215,11 @@ function DictationVoice(props: {
       )}
 
       {installed ? (
-        <SettingsSection title={gt("Storage")}>
+        <SettingsSection title={gt`Storage`}>
           <ListActionRow
             icon="trash"
             tone="danger"
-            label={gt("Delete voice filter")}
+            label={gt`Delete voice filter`}
             detail={formatMegabytes(filter.status?.sizeOnDiskBytes ?? 0)}
             onPress={confirmDeleteFilter}
           />
@@ -271,25 +269,22 @@ function EnrollmentRecorder(props: {
     <View className="gap-3 px-4 py-4">
       <Text className="text-sm font-t3-medium text-foreground-muted">
         {phase === "saving"
-          ? gt("Saving your voice profile")
-          : gt("Sample {value} of {ENROLLMENT_CLIP_COUNT}. Read this aloud:", {
-              value: sample + 1,
-              ENROLLMENT_CLIP_COUNT,
-            })}
+          ? gt`Saving your voice profile`
+          : gt`Sample ${{ value: sample + 1 }} of ${{ ENROLLMENT_CLIP_COUNT }}. Read this aloud:`}
       </Text>
       <Text className="text-base leading-[23px] text-foreground">{ENROLLMENT_PROMPTS[sample]}</Text>
       {message === null ? null : <Text className="text-sm text-danger-foreground">{message}</Text>}
       <View className="flex-row items-center gap-3">
         {phase === "recording" ? (
           <Button
-            label={gt("Stop")}
+            label={gt`Stop`}
             icon="stop.fill"
             tone="danger"
             onPress={() => void enrollment.stop()}
           />
         ) : (
           <Button
-            label={gt("Record")}
+            label={gt`Record`}
             icon="mic"
             tone="primary"
             loading={phase !== "idle"}
@@ -297,7 +292,7 @@ function EnrollmentRecorder(props: {
           />
         )}
         {props.onCancel === null || phase === "saving" ? null : (
-          <Button label={gt("Cancel")} tone="text" onPress={props.onCancel} />
+          <Button label={gt`Cancel`} tone="text" onPress={props.onCancel} />
         )}
       </View>
     </View>

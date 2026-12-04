@@ -29,7 +29,7 @@ export function WorkflowScriptView({
         </pre>
       ) : (
         <p className="text-xs text-muted-foreground">
-          {query.error ? gt("Could not load the script.") : gt("Loading script…")}
+          {query.error ? gt`Could not load the script.` : gt`Loading script…`}
         </p>
       )}
     </div>

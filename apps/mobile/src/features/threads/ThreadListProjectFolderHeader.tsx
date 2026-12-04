@@ -40,17 +40,14 @@ export const ThreadListProjectFolderHeader = memo(function ThreadListProjectFold
   const labelVariables = { project: item.scope.title, count: item.hiddenCount };
   const accessibilityLabel =
     item.status === null
-      ? gt("{project}, {count} hidden threads", labelVariables)
-      : gt("{project}, {count} hidden threads, {status}", {
-          ...labelVariables,
-          status: resolve(STATUS_LABEL[item.status]),
-        });
+      ? gt`${{ project: labelVariables.project }}, ${{ count: labelVariables.count }} hidden threads`
+      : gt`${{ project: labelVariables.project }}, ${{ count: labelVariables.count }} hidden threads, ${{ status: resolve(STATUS_LABEL[item.status]) }}`;
   return (
     <View className={cn("mt-2 flex-row items-center", sidebar ? "px-3" : "px-5")}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
-        accessibilityHint={item.expanded ? gt("Collapses the project") : gt("Expands the project")}
+        accessibilityHint={item.expanded ? gt`Collapses the project` : gt`Expands the project`}
         accessibilityState={{ expanded: item.expanded, disabled: item.disabled }}
         disabled={item.disabled}
         className="min-h-11 min-w-0 flex-1 flex-row items-center gap-2"
@@ -91,7 +88,7 @@ export const ThreadListProjectFolderHeader = memo(function ThreadListProjectFold
       {!item.scope.archived && canCreate ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt("New thread in {project}", { project: item.scope.title })}
+          accessibilityLabel={gt`New thread in ${{ project: item.scope.title }}`}
           disabled={item.disabled}
           className="min-h-11 min-w-11 items-center justify-center"
           onPress={() => onNewThread(project)}

@@ -120,10 +120,10 @@ function DictationModels(props: {
 
   const confirmDelete = (model: LocalDictationModel) =>
     Alert.alert(
-      gt("Delete {name}?", { name: model.name }),
-      gt("The model is removed from this device. You can download it again."),
+      gt`Delete ${{ name: model.name }}?`,
+      gt`The model is removed from this device. You can download it again.`,
       [
-        { text: gt("Cancel"), style: "cancel" },
+        { text: gt`Cancel`, style: "cancel" },
         {
           text: "Delete",
           style: "destructive",
@@ -165,7 +165,7 @@ function DictationModels(props: {
     if (uri === null || transcriber === null || transcriber === "checking") {
       setTrial({
         of: SAMPLE,
-        result: { status: "failed", message: gt("Dictation is not available right now.") },
+        result: { status: "failed", message: gt`Dictation is not available right now.` },
       });
       return;
     }
@@ -202,7 +202,7 @@ function DictationModels(props: {
       <>
         <View className="gap-1 border-t border-border-subtle px-4 py-3">
           <Text className="text-base text-foreground" selectable>
-            {heard ? result.text : gt("No speech was found in this recording.")}
+            {heard ? result.text : gt`No speech was found in this recording.`}
           </Text>
           {lastRun === null ? null : (
             <Text className="text-sm text-foreground-muted">{describeRun(lastRun)}</Text>
@@ -212,7 +212,7 @@ function DictationModels(props: {
           <View className="border-t border-border-subtle">
             <ListActionRow
               icon="doc.on.doc"
-              label={copied ? gt("Copied") : gt("Copy the text")}
+              label={copied ? gt`Copied` : gt`Copy the text`}
               onPress={() => void Clipboard.setStringAsync(result.text).then(() => setCopied(true))}
             />
           </View>
@@ -223,13 +223,13 @@ function DictationModels(props: {
 
   return (
     <DictationSettingsPage title={TITLE}>
-      <SettingsSection title={gt("Use for dictation")}>
+      <SettingsSection title={gt`Use for dictation`}>
         <ListChoiceRow
-          label={gt("Apple")}
+          label={gt`Apple`}
           description={
             appleMissing
-              ? gt("Not available on this device.")
-              : gt("Built into iOS. Nothing to download.")
+              ? gt`Not available on this device.`
+              : gt`Built into iOS. Nothing to download.`
           }
           disabled={appleMissing}
           selected={settings.modelId === "apple" && !appleMissing}
@@ -248,7 +248,7 @@ function DictationModels(props: {
       </SettingsSection>
 
       {missing.length === 0 ? null : (
-        <SettingsSection title={gt("Download")}>
+        <SettingsSection title={gt`Download`}>
           {missing.map((model, index) => (
             <View
               key={model.id}
@@ -267,9 +267,7 @@ function DictationModels(props: {
                   disabled
                   icon="arrow.down.circle"
                   label={model.name}
-                  description={gt("{summary} Needs more memory than this device has.", {
-                    summary: model.summary,
-                  })}
+                  description={gt`${{ summary: model.summary }} Needs more memory than this device has.`}
                 />
               )}
             </View>
@@ -277,11 +275,11 @@ function DictationModels(props: {
         </SettingsSection>
       )}
 
-      <SettingsSection title={gt("Try it")}>
+      <SettingsSection title={gt`Try it`}>
         <ListActionRow
           icon="play"
-          label={gt("Transcribe a sample")}
-          description={gt("Runs a built-in recording through the model in use.")}
+          label={gt`Transcribe a sample`}
+          description={gt`Runs a built-in recording through the model in use.`}
           loading={running === SAMPLE}
           disabled={running !== null}
           onPress={transcribeSample}
@@ -290,11 +288,11 @@ function DictationModels(props: {
       </SettingsSection>
 
       <SettingsSection
-        title={gt("Recent recordings")}
+        title={gt`Recent recordings`}
         footer={`Your last ${KEPT_VOICE_RECORDINGS} dictations stay on this device, canceled ones included. Tap one to transcribe it again with the model in use and without the voice filter.`}
       >
         {recordings.length === 0 ? (
-          <ListRowLayout disabled icon="mic" label={gt("No recordings yet")} />
+          <ListRowLayout disabled icon="mic" label={gt`No recordings yet`} />
         ) : (
           recordings.map((recording, index) => (
             <View
@@ -315,7 +313,7 @@ function DictationModels(props: {
       </SettingsSection>
 
       {installed.length === 0 ? null : (
-        <SettingsSection title={gt("Storage")}>
+        <SettingsSection title={gt`Storage`}>
           {installed.map((model, index) => (
             <View
               key={model.id}

@@ -51,7 +51,7 @@ export function RemoveT3ConnectEnvironmentDialog({
       <T>Cloud Connect settings</T>
     </InlineButton>
   ) : (
-    gt("Cloud Connect settings")
+    gt`Cloud Connect settings`
   );
 
   return (
@@ -79,7 +79,7 @@ export function RemoveT3ConnectEnvironmentDialog({
                   <Var>{accountPageLink}</Var> to free it.
                 </T>
               ) : shown.registration === "unregistered" ? (
-                gt("It's no longer on your Cloud Connect account.")
+                gt`It's no longer on your Cloud Connect account.`
               ) : (
                 <T>
                   This doesn't change your Cloud Connect account. To deregister it there, use{" "}

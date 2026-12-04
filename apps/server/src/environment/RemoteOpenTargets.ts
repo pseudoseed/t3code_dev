@@ -91,7 +91,7 @@ export const make = Effect.gen(function* () {
 
   // Advertised on every client connect; probing sshd and tailscaled is slow
   // on a loaded host, so serve the last result while it refreshes.
-  const resolveTargets = yield* makeStaleWhileRevalidate(
+  const { read: resolveTargets } = yield* makeStaleWhileRevalidate(
     discoverTargets,
     Duration.millis(REMOTE_OPEN_TARGETS_TTL_MS),
   );

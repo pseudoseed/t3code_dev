@@ -47,11 +47,7 @@ export function buildTerminalTailContextRecord(input: {
     kind: "terminal",
     contextId: input.contextId,
     label: m(
-      msg("{terminalLabel} · last {count} {value2}", {
-        terminalLabel: input.terminalLabel,
-        count,
-        value2: count === 1 ? "line" : "lines",
-      }),
+      msg`${{ terminalLabel: input.terminalLabel }} · last ${{ count }} ${{ value2: count === 1 ? "line" : "lines" }}`,
     ),
     terminalId: input.terminalId,
     terminalLabel: input.terminalLabel,
