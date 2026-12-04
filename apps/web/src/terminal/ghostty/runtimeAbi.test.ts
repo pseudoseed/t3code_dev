@@ -93,16 +93,11 @@ describe("vendored libghostty-vt WebAssembly", () => {
     const memory = instance.exports.memory as WebAssembly.Memory;
     const call = (name: string, ...args: number[]) =>
       (instance.exports[name] as WasmFunction)(...args);
-    const alloc = (size: number) => call("ghostty_wasm_alloc_u8_array", size);
-    const free = (pointer: number, size: number) =>
-      call("ghostty_wasm_free_u8_array", pointer, size);
+    const alloc = (size: number) => call("ghostty_wasm_alloc", size);
+    const free = (pointer: number, size: number) => call("ghostty_wasm_free", pointer, size);
 
-    const options = alloc(8);
-    const optionsView = new DataView(memory.buffer, options, 8);
-    optionsView.setUint16(0, 80, true);
-    optionsView.setUint16(2, 24, true);
     const terminalSlot = call("ghostty_wasm_alloc_opaque");
-    expect(call("ghostty_terminal_new", 0, terminalSlot, options)).toBe(0);
+    expect(call("ghostty_terminal_new", 0, terminalSlot, 80, 24)).toBe(0);
     const terminal = new DataView(memory.buffer).getUint32(terminalSlot, true);
 
     // A recognizable ramp: entry N is rgb(N, 255 - N, 128).
@@ -112,7 +107,7 @@ describe("vendored libghostty-vt WebAssembly", () => {
     for (let index = 0; index < 256; index += 1) {
       paletteBytes.set([index, 255 - index, 128], index * 3);
     }
-    expect(call("ghostty_terminal_set", terminal, 14, palette)).toBe(0);
+    expect(call("ghostty_terminal_set", terminal, 15, palette)).toBe(0);
 
     const readback = alloc(paletteSize);
     expect(call("ghostty_terminal_get", terminal, 21, readback)).toBe(0);
@@ -121,7 +116,7 @@ describe("vendored libghostty-vt WebAssembly", () => {
     ]);
 
     // NULL restores the built-in palette, which is how a theme reset would work.
-    expect(call("ghostty_terminal_set", terminal, 14, 0)).toBe(0);
+    expect(call("ghostty_terminal_set", terminal, 15, 0)).toBe(0);
     expect(call("ghostty_terminal_get", terminal, 21, readback)).toBe(0);
     expect([...new Uint8Array(memory.buffer, readback, 3)]).not.toEqual([0, 255, 128]);
 
@@ -129,7 +124,6 @@ describe("vendored libghostty-vt WebAssembly", () => {
     free(palette, paletteSize);
     call("ghostty_terminal_free", terminal);
     call("ghostty_wasm_free_opaque", terminalSlot);
-    free(options, 8);
   });
   it("records OSC 133 prompt boundaries per row", async () => {
     const result = await WebAssembly.instantiate(
@@ -140,16 +134,11 @@ describe("vendored libghostty-vt WebAssembly", () => {
     const memory = instance.exports.memory as WebAssembly.Memory;
     const call = (name: string, ...args: number[]) =>
       (instance.exports[name] as WasmFunction)(...args);
-    const alloc = (size: number) => call("ghostty_wasm_alloc_u8_array", size);
-    const free = (pointer: number, size: number) =>
-      call("ghostty_wasm_free_u8_array", pointer, size);
+    const alloc = (size: number) => call("ghostty_wasm_alloc", size);
+    const free = (pointer: number, size: number) => call("ghostty_wasm_free", pointer, size);
 
-    const options = alloc(8);
-    const optionsView = new DataView(memory.buffer, options, 8);
-    optionsView.setUint16(0, 80, true);
-    optionsView.setUint16(2, 24, true);
     const terminalSlot = call("ghostty_wasm_alloc_opaque");
-    expect(call("ghostty_terminal_new", 0, terminalSlot, options)).toBe(0);
+    expect(call("ghostty_terminal_new", 0, terminalSlot, 80, 24)).toBe(0);
     const terminal = new DataView(memory.buffer).getUint32(terminalSlot, true);
 
     // What the shell integration emits: prompt, then input, then output.
@@ -201,6 +190,5 @@ describe("vendored libghostty-vt WebAssembly", () => {
     call("ghostty_wasm_free_opaque", renderStateSlot);
     call("ghostty_terminal_free", terminal);
     call("ghostty_wasm_free_opaque", terminalSlot);
-    free(options, 8);
   });
 });

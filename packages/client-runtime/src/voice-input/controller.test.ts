@@ -140,7 +140,7 @@ describe("environment voice input", () => {
     expect(harness.controller.currentState).toMatchObject({
       phase: "error",
       error: "Google couldn’t transcribe this recording. Try again later.",
-      errorAction: "retry",
+      errorAction: "transcribe",
       errorCode: "transcription-failed",
     });
   });
