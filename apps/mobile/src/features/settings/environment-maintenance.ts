@@ -58,12 +58,10 @@ export async function findEnvironmentUpdate(currentVersion: string, signal: Abor
     headers: { Accept: "application/json" },
   });
   if (!response.ok) {
-    throw new Error(
-      m(msg("Could not check releases ({status}). Try again.", { status: response.status })),
-    );
+    throw new Error(m(msg`Could not check releases (${{ status: response.status }}). Try again.`));
   }
   const version = newestCliReleaseVersion([decodeRelease(await response.json())], "stable");
   if (version === undefined)
-    throw new Error(m(msg("No {channel} release was found.", { channel: "stable" })));
+    throw new Error(m(msg`No ${{ channel: "stable" }} release was found.`));
   return compareSemverVersions(version, currentVersion) > 0 ? version : null;
 }

@@ -45,19 +45,15 @@ export function ContextWindowMeter(props: { readonly usage: ContextWindowSnapsho
         "API-equivalent cost for this thread. Subscription plans bill separately.",
       );
     }
-    Alert.alert(gt("Context window"), lines.join("\n\n"));
+    Alert.alert(gt`Context window`, lines.join("\n\n"));
   };
 
   return (
     <Pressable
       accessibilityLabel={
         costLabel
-          ? gt("Context window {usedLabel} used, {costLabel} {costNoun}", {
-              usedLabel,
-              costLabel,
-              costNoun,
-            })
-          : gt("Context window {usedLabel} used", { usedLabel })
+          ? gt`Context window ${{ usedLabel }} used, ${{ costLabel }} ${{ costNoun }}`
+          : gt`Context window ${{ usedLabel }} used`
       }
       accessibilityRole="button"
       className="h-11 flex-row items-center gap-1.5 rounded-xl px-1.5 active:bg-subtle"

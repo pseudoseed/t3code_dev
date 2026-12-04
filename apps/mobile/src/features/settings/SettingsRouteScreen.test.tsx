@@ -10,11 +10,11 @@ const { Children, flags } = vi.hoisted(() => ({
 }));
 
 vi.mock("react-native", () => ({ Platform: { OS: "ios" }, View: Children }));
-vi.mock("gt-react-native", () => ({
-  msg: (text: string) => text,
-  useGT: () => (text: string) => text,
-  useMessages: () => (text: string) => text,
-}));
+vi.mock("gt-react-native", async (importOriginal) => {
+  const gt = await importOriginal<typeof import("gt-react-native")>();
+  const sourceGT = await gt.getGT();
+  return { ...gt, useGT: () => sourceGT, useMessages: () => gt.mFallback };
+});
 vi.mock("expo-constants", () => ({
   default: {
     get expoConfig() {

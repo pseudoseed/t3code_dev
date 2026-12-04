@@ -202,16 +202,12 @@ export async function disableDirectPush(environmentId: EnvironmentId) {
 /** Apple's answer to the server's latest send, the one thing that tells a bad token from a quiet agent. */
 export function describeDirectPushDelivery(delivery: DirectPushDelivery): string {
   if (delivery.status === 200)
-    return m(msg("Last push: delivered {value} ago", { value: relativeTime(delivery.at) }));
+    return m(msg`Last push: delivered ${{ value: relativeTime(delivery.at) }} ago`);
   if (delivery.status === null)
     return m(
-      msg("Last push: no answer from Apple{value}", {
-        value: delivery.reason ? ` (${delivery.reason})` : "",
-      }),
+      msg`Last push: no answer from Apple${{ value: delivery.reason ? ` (${delivery.reason})` : "" }}`,
     );
   return m(
-    msg("Last push: rejected by Apple ({value})", {
-      value: delivery.reason ?? `HTTP ${delivery.status}`,
-    }),
+    msg`Last push: rejected by Apple (${{ value: delivery.reason ?? `HTTP ${delivery.status}` }})`,
   );
 }

@@ -106,11 +106,11 @@ function Coordinator() {
     for (const environment of environments) {
       if (environment.connection.phase === "connected") {
         void disableDirectPush(environment.environmentId)
-          .then(() => setStatus(environment.environmentId, gt("Disabled")))
+          .then(() => setStatus(environment.environmentId, gt`Disabled`))
           .catch(() =>
             setStatus(
               environment.environmentId,
-              gt("Could not disable delivery. Reconnect to retry."),
+              gt`Could not disable delivery. Reconnect to retry.`,
             ),
           );
       }
@@ -127,7 +127,7 @@ function Coordinator() {
     for (const environment of environments) {
       if (environment.connection.phase !== "connected") continue;
       const id = environment.environmentId;
-      setStatus(id, gt("Registering…"));
+      setStatus(id, gt`Registering…`);
       void syncDirectPush(id, liveEnabled)
         .then((status) => {
           if (isCancelled()) return;
@@ -135,17 +135,15 @@ function Coordinator() {
           setStatus(
             id,
             status?.registered
-              ? gt("Registered with Apple notification delivery")
-              : gt("APNs setup needed on this server"),
+              ? gt`Registered with Apple notification delivery`
+              : gt`APNs setup needed on this server`,
           );
         })
         .catch((error: unknown) => {
           if (!isCancelled())
             setStatus(
               id,
-              error instanceof Error
-                ? error.message
-                : gt("Registration failed. Reconnect to retry."),
+              error instanceof Error ? error.message : gt`Registration failed. Reconnect to retry.`,
             );
         });
     }

@@ -35,7 +35,7 @@ export function AgentAttentionSettings() {
     setFeedback(null);
     try {
       const shown = showAgentAttentionNotification({
-        title: gt("{APP_DISPLAY_NAME}: Notification test", { APP_DISPLAY_NAME }),
+        title: gt`${{ APP_DISPLAY_NAME }}: Notification test`,
         body: "You will receive alerts when an agent needs input or approval.",
         tag: "agent-attention:test",
         onClick: () => {},
@@ -87,12 +87,10 @@ export function AgentAttentionSettings() {
   };
 
   return (
-    <SettingsSection id="agent-attention" title={gt("Agent attention")}>
+    <SettingsSection id="agent-attention" title={gt`Agent attention`}>
       <SettingsRow
         {...searchableSetting("agent-attention-sound")}
-        description={gt(
-          "Play a short chime when an agent needs input or approval. Applies to all connected environments on this device while the app is running.",
-        )}
+        description={gt`Play a short chime when an agent needs input or approval. Applies to all connected environments on this device while the app is running.`}
         control={
           <div className="flex items-center gap-3">
             <Button variant="outline" size="sm" onClick={previewSound}>
@@ -104,7 +102,7 @@ export function AgentAttentionSettings() {
                 update({ agentAttentionSound: checked });
                 if (checked) previewSound();
               }}
-              aria-label={gt("Agent attention sound")}
+              aria-label={gt`Agent attention sound`}
             />
           </div>
         }
@@ -113,16 +111,10 @@ export function AgentAttentionSettings() {
         {...searchableSetting("agent-attention-notifications")}
         description={
           permission === "unsupported"
-            ? gt(
-                "System alerts require a supported browser on HTTPS or localhost, or the desktop app.",
-              )
+            ? gt`System alerts require a supported browser on HTTPS or localhost, or the desktop app.`
             : permission === "denied"
-              ? gt(
-                  "Notifications are blocked. Allow them in your browser or system notification settings.",
-                )
-              : gt(
-                  "Show a system alert for new input and approval requests while this app or browser tab is running. Click an alert to open its thread.",
-                )
+              ? gt`Notifications are blocked. Allow them in your browser or system notification settings.`
+              : gt`Show a system alert for new input and approval requests while this app or browser tab is running. Click an alert to open its thread.`
         }
         control={
           <div className="flex items-center gap-3">
@@ -141,7 +133,7 @@ export function AgentAttentionSettings() {
                 if (checked) void enableNotifications();
                 else update({ agentAttentionNotifications: false });
               }}
-              aria-label={gt("Agent attention notifications")}
+              aria-label={gt`Agent attention notifications`}
             />
           </div>
         }

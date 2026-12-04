@@ -136,9 +136,9 @@ export function IssuesPanel(props: IssuesPanelProps) {
                 if (event.key === "Enter") submitSearch();
                 if (event.key === "Escape" && search.length > 0) clearSearch();
               }}
-              placeholder={searchesOnHost ? gt("Search issues") : gt("Filter loaded issues")}
+              placeholder={searchesOnHost ? gt`Search issues` : gt`Filter loaded issues`}
               size="compact"
-              aria-label={gt("Search issues")}
+              aria-label={gt`Search issues`}
             />
             {search.length > 0 ? (
               <InputGroupAddon align="inline-end">
@@ -146,7 +146,7 @@ export function IssuesPanel(props: IssuesPanelProps) {
                   variant="ghost-muted"
                   size="icon-micro"
                   onClick={clearSearch}
-                  aria-label={gt("Clear search")}
+                  aria-label={gt`Clear search`}
                 >
                   <X className="size-3.5" />
                 </Button>
@@ -158,7 +158,7 @@ export function IssuesPanel(props: IssuesPanelProps) {
             size="icon"
             className="size-7"
             onClick={listQuery.refresh}
-            aria-label={gt("Refresh issues")}
+            aria-label={gt`Refresh issues`}
           >
             <RefreshCw className={cn("size-3.5", listQuery.isPending && "animate-spin")} />
           </Button>
@@ -167,7 +167,7 @@ export function IssuesPanel(props: IssuesPanelProps) {
             size="icon"
             className="size-7"
             onClick={() => setComposing(true)}
-            aria-label={gt("New issue")}
+            aria-label={gt`New issue`}
             disabled={!canCreate || createScopes.length === 0}
           >
             <Plus className="size-3.5" />
@@ -210,15 +210,15 @@ export function IssuesPanel(props: IssuesPanelProps) {
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {listQuery.error !== null ? (
-          <PanelMessage title={gt("Issues could not be read.")} detail={listQuery.error} />
+          <PanelMessage title={gt`Issues could not be read.`} detail={listQuery.error} />
         ) : entries.length === 0 ? (
           <PanelMessage
             title={
               listQuery.isPending
-                ? gt("Loading issues.")
+                ? gt`Loading issues.`
                 : result?.trackers.every((tracker) => !tracker.configured)
-                  ? gt("No issue tracker here.")
-                  : gt("No issues.")
+                  ? gt`No issue tracker here.`
+                  : gt`No issues.`
             }
             detail={
               listQuery.isPending
@@ -228,8 +228,8 @@ export function IssuesPanel(props: IssuesPanelProps) {
                   (result?.errors[0]?.message ??
                   result?.trackers.find((tracker) => tracker.detail)?.detail ??
                   (submittedSearch.length > 0
-                    ? gt("Nothing matched that search.")
-                    : gt("Nothing open in {projectTitle}.", { projectTitle: props.projectTitle })))
+                    ? gt`Nothing matched that search.`
+                    : gt`Nothing open in ${{ projectTitle: props.projectTitle }}.`))
             }
           />
         ) : (
@@ -392,16 +392,16 @@ function IssueDetailView(props: {
             onClick={() => void toggleState()}
             disabled={!canSetState || pending !== null}
           >
-            {detail.state.category === "open" ? gt("Close") : gt("Reopen")}
+            {detail.state.category === "open" ? gt`Close` : gt`Reopen`}
           </Button>
         ) : null}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
         {detailQuery.error !== null ? (
-          <PanelMessage title={gt("This issue could not be read.")} detail={detailQuery.error} />
+          <PanelMessage title={gt`This issue could not be read.`} detail={detailQuery.error} />
         ) : detail === null ? (
-          <PanelMessage title={gt("Loading.")} detail={null} />
+          <PanelMessage title={gt`Loading.`} detail={null} />
         ) : (
           <div className="space-y-4">
             <div className="space-y-1.5">
@@ -453,7 +453,7 @@ function IssueDetailView(props: {
           <textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder={gt("Leave a comment")}
+            placeholder={gt`Leave a comment`}
             rows={3}
             className="w-full resize-none rounded border border-input bg-background px-2 py-1.5 text-xs outline-none focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
           />
@@ -463,7 +463,7 @@ function IssueDetailView(props: {
               onClick={() => void postComment()}
               disabled={!canComment || draft.trim().length === 0 || pending !== null}
             >
-              {pending === "comment" ? <Loader2 className="size-3 animate-spin" /> : gt("Comment")}
+              {pending === "comment" ? <Loader2 className="size-3 animate-spin" /> : gt`Comment`}
             </Button>
           </div>
         </div>
@@ -520,7 +520,7 @@ function NewIssueView(props: {
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
         {props.scopes.length > 1 ? (
           <select
-            aria-label={gt("Issue tracker")}
+            aria-label={gt`Issue tracker`}
             value={scopeIndex}
             onChange={(event) => setScopeIndex(Number(event.target.value))}
           >
@@ -534,17 +534,17 @@ function NewIssueView(props: {
         <Input
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder={gt("Title")}
+          placeholder={gt`Title`}
           size="compact"
-          aria-label={gt("Issue title")}
+          aria-label={gt`Issue title`}
         />
         <textarea
           value={body}
           onChange={(event) => setBody(event.target.value)}
-          placeholder={gt("Description (optional)")}
+          placeholder={gt`Description (optional)`}
           rows={10}
           className="w-full resize-none rounded border border-input bg-background px-2 py-1.5 text-xs outline-none focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
-          aria-label={gt("Issue description")}
+          aria-label={gt`Issue description`}
         />
       </div>
       <div className="shrink-0 border-t border-border/60 p-2">
@@ -554,7 +554,7 @@ function NewIssueView(props: {
             onClick={() => void submit()}
             disabled={!canCreate || title.trim().length === 0 || pending}
           >
-            {pending ? <Loader2 className="size-3 animate-spin" /> : gt("Create")}
+            {pending ? <Loader2 className="size-3 animate-spin" /> : gt`Create`}
           </Button>
         </div>
       </div>

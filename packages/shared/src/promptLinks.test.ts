@@ -164,6 +164,11 @@ describe("link round trips", () => {
     expect(promptLinkAppPath("t3code://app/index.html")).toBeNull();
   });
 
+  it("normalizes a trailing slash on new-thread prompt links from this server", () => {
+    const origin = "https://box.tail1.ts.net";
+    expect(promptLinkAppPath(`${origin}/new/?prompt=hi`, origin)).toBe("/new?prompt=hi");
+  });
+
   it("maps links in browsers without URL.canParse, such as Safari before 17", () => {
     const canParse = URL.canParse;
     Reflect.deleteProperty(URL, "canParse");

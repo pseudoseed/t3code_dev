@@ -38,15 +38,15 @@ export function saveWidgetSnapshot(
     reviewError: m(msg("Open thread to review the error")),
     respond: m(msg("Tap to respond and keep work moving")),
     connectAgent: m(msg("Your tasks, at a glance. Open PseudoCode to connect.")),
-    moreActive: m(msg("+{extra} more active", { extra: "{extra}" })),
+    moreActive: m(msg`+${{ extra: "{extra}" }} more active`),
     tapReview: m(msg("Tap to review")),
     tapOpen: m(msg("Tap to open")),
-    needsAttention: m(msg("{attentionCount} need you", { attentionCount: "{attentionCount}" })),
+    needsAttention: m(msg`${{ attentionCount: "{attentionCount}" }} need you`),
     connectOverview: m(
       msg("Follow your work and see when your agent needs you. Open PseudoCode to connect."),
     ),
     delayed: m(msg("Updates delayed · Open to reconnect")),
-    moreThreads: m(msg("+{value} more threads", { value: "{value}" })),
+    moreThreads: m(msg`+${{ value: "{value}" }} more threads`),
     workOverview: m(msg("Your work, at a glance")),
   };
   const { work, projectIcons, ...activity } = input;

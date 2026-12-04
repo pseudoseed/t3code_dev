@@ -30,13 +30,13 @@ function DictationSettings() {
   const suggestions = learning.candidates.filter((candidate) => candidate.suggested).length;
   return (
     <>
-      <SettingsSection title={gt("Dictation")}>
+      <SettingsSection title={gt`Dictation`}>
         <ListRow
           icon="brain"
-          label={gt("Model")}
+          label={gt`Model`}
           detail={
             settings.modelId === "apple" && appleMissing
-              ? gt("None")
+              ? gt`None`
               : dictationModelName(settings.modelId)
           }
           onPress={() => navigation.navigate("SettingsDictationModels")}
@@ -44,7 +44,7 @@ function DictationSettings() {
         <View className="border-t border-border-subtle">
           <ListRow
             icon="person.fill.checkmark"
-            label={gt("Only my voice")}
+            label={gt`Only my voice`}
             detail={voiceDetail}
             onPress={() => navigation.navigate("SettingsDictationVoice")}
           />
@@ -52,19 +52,15 @@ function DictationSettings() {
         <View className="border-t border-border-subtle">
           <ListRow
             icon="checkmark.circle"
-            label={gt("Corrections")}
-            detail={
-              suggestions > 0
-                ? gt("{suggestions} to review", { suggestions })
-                : `${learning.rules.length}`
-            }
+            label={gt`Corrections`}
+            detail={suggestions > 0 ? gt`${{ suggestions }} to review` : `${learning.rules.length}`}
             onPress={() => navigation.navigate("SettingsDictationCorrections")}
           />
         </View>
         <View className="border-t border-border-subtle">
           <ListToggleRow
             icon="text.word.spacing"
-            label={gt("Remove ums and uhs")}
+            label={gt`Remove ums and uhs`}
             value={settings.removeFillers}
             onValueChange={(removeFillers) => updateDictationSettings({ removeFillers })}
           />

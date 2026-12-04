@@ -34,10 +34,10 @@ export function SourceClearCooldown({
     });
     setStatus(
       result._tag === "Success"
-        ? gt("Proxy cooldown cleared. Retry your request.")
+        ? gt`Proxy cooldown cleared. Retry your request.`
         : "error" in result.cause && result.cause.error instanceof Error
           ? result.cause.error.message
-          : gt("Could not clear the proxy cooldown."),
+          : gt`Could not clear the proxy cooldown.`,
     );
   };
 
@@ -45,7 +45,7 @@ export function SourceClearCooldown({
     <div className="flex flex-col gap-2 border-t border-border pt-3">
       {label ? <span className="text-xs text-muted-foreground">{label}</span> : null}
       <Button size="sm" variant="outline" disabled={busy} onClick={() => void clear()}>
-        {busy ? gt("Clearing…") : gt("Clear cooldown")}
+        {busy ? gt`Clearing…` : gt`Clear cooldown`}
       </Button>
       <p className="text-xs text-muted-foreground">
         <T>Clear a stale proxy block after resetting quota. No reset credit is used.</T>

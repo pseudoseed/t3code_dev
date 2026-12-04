@@ -34,9 +34,7 @@ function subagentModelTriggerLabel(input: {
   if (input.value === null) return m(msg("Subagents: inherit"));
   const match = input.instanceModels.find((option) => option.slug === input.value);
   return m(
-    msg("Subagents: {value}", {
-      value: match ? getTriggerDisplayModelName(match, input.driverKind) : input.value,
-    }),
+    msg`Subagents: ${{ value: match ? getTriggerDisplayModelName(match, input.driverKind) : input.value }}`,
   );
 }
 
@@ -116,7 +114,7 @@ export const SubagentModelPicker = memo(function SubagentModelPicker(
         render={
           <ComposerControl
             size={size}
-            aria-label={gt("Subagent model")}
+            aria-label={gt`Subagent model`}
             data-chat-subagent-model-picker="true"
             className={cn(
               "min-w-0 shrink justify-start overflow-hidden whitespace-nowrap",

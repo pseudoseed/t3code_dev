@@ -28,15 +28,13 @@ export function DirectPushSettings() {
   const enabled = loaded && preferences.value.directPushEnabled === true;
   const liveEnabled = loaded && preferences.value.directLiveActivitiesEnabled !== false;
   return (
-    <SettingsSection title={gt("Apple notifications from my servers")}>
+    <SettingsSection title={gt`Apple notifications from my servers`}>
       <SettingsSwitchRow
         icon="bell.badge"
-        label={gt("Use my servers")}
+        label={gt`Use my servers`}
         value={enabled}
         disabled={!loaded || busy}
-        subtitle={gt(
-          "Receive input and approval alerts without a Cloud Connect account. Each server needs Apple notification setup.",
-        )}
+        subtitle={gt`Receive input and approval alerts without a Cloud Connect account. Each server needs Apple notification setup.`}
         onValueChange={(value) => {
           setBusy(true);
           void (async () => {
@@ -44,26 +42,24 @@ export function DirectPushSettings() {
               const permission = await runtime.runPromise(requestAgentNotificationPermission);
               if (permission.type === "denied") {
                 Alert.alert(
-                  gt("Notification permission needed"),
-                  gt(
-                    "Allow notifications in iOS Settings to hear input and approval alerts. Live Activities can still be enabled separately.",
-                  ),
+                  gt`Notification permission needed`,
+                  gt`Allow notifications in iOS Settings to hear input and approval alerts. Live Activities can still be enabled separately.`,
                   [
-                    { text: gt("Cancel"), style: "cancel" },
-                    { text: gt("Open Settings"), onPress: () => void Linking.openSettings() },
+                    { text: gt`Cancel`, style: "cancel" },
+                    { text: gt`Open Settings`, onPress: () => void Linking.openSettings() },
                   ],
                 );
               }
             }
             const result = await save({ directPushEnabled: value });
             if (result._tag === "Failure") {
-              Alert.alert(gt("Could not save notification settings"), gt("Try again."));
+              Alert.alert(gt`Could not save notification settings`, gt`Try again.`);
             }
           })()
             .catch(() =>
               Alert.alert(
-                gt("Could not enable notifications"),
-                gt("Check notification access in iOS Settings."),
+                gt`Could not enable notifications`,
+                gt`Check notification access in iOS Settings.`,
               ),
             )
             .finally(() => setBusy(false));
@@ -71,12 +67,10 @@ export function DirectPushSettings() {
       />
       <SettingsSwitchRow
         icon="bolt.circle"
-        label={gt("Live Activities")}
+        label={gt`Live Activities`}
         value={enabled && liveEnabled}
         disabled={!enabled}
-        subtitle={gt(
-          "Open the app while work is active to show it on the Lock Screen and Dynamic Island.",
-        )}
+        subtitle={gt`Open the app while work is active to show it on the Lock Screen and Dynamic Island.`}
         onValueChange={(value) => void save({ directLiveActivitiesEnabled: value })}
       />
       {enabled ? (
@@ -87,7 +81,7 @@ export function DirectPushSettings() {
               <View key={environment.environmentId} className="gap-0.5">
                 <Text className="text-sm text-foreground-muted">
                   {environment.label}:{" "}
-                  {statuses.get(environment.environmentId) ?? gt("Connect to register this device")}
+                  {statuses.get(environment.environmentId) ?? gt`Connect to register this device`}
                 </Text>
                 {delivery ? (
                   <Text className="text-sm text-foreground-muted">

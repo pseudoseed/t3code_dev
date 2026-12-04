@@ -40,7 +40,7 @@ export function DictationUnavailable(props: { readonly title: string }) {
   return (
     <DictationSettingsPage title={props.title}>
       <SettingsSection>
-        <ListRowLayout icon="mic" label={gt("Not available on this device")} />
+        <ListRowLayout icon="mic" label={gt`Not available on this device`} />
       </SettingsSection>
     </DictationSettingsPage>
   );
@@ -65,7 +65,7 @@ export function DownloadRow(props: {
       {progress === null ? (
         <ListActionRow
           icon="arrow.down.circle"
-          label={gt("Download {name}", { name: props.name })}
+          label={gt`Download ${{ name: props.name }}`}
           description={props.description}
           onPress={props.onDownload}
         />
@@ -76,12 +76,12 @@ export function DownloadRow(props: {
             label={props.name}
             description={
               progress.phase === "preparing"
-                ? gt("Getting the model ready. This can take a minute.")
-                : gt("Downloading, {value}%", { value: Math.round(progress.fraction * 100) })
+                ? gt`Getting the model ready. This can take a minute.`
+                : gt`Downloading, ${{ value: Math.round(progress.fraction * 100) }}%`
             }
             accessory={
               progress.phase === "downloading" ? (
-                <Button label={gt("Cancel")} tone="text" size="compact" onPress={props.onCancel} />
+                <Button label={gt`Cancel`} tone="text" size="compact" onPress={props.onCancel} />
               ) : undefined
             }
           />
