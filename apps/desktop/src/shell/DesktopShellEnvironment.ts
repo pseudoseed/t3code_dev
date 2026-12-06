@@ -144,6 +144,17 @@ const WINDOWS_PROFILE_ENV_NAMES = [
 const LOCALE_ENV_NAMES = ["LANG", "LC_ALL", "LC_CTYPE"] as const;
 const ANDROID_SDK_ENV_NAMES = ["ANDROID_HOME", "ANDROID_SDK_ROOT"] as const;
 const FALLBACK_LC_CTYPE = "en_US.UTF-8";
+
+// launchd lacks locale; UTF-8 LC_CTYPE fixes pbcopy's MacRoman decoding and Ruby's ASCII encoding
+// without changing C formatting or collation.
+function applyLocaleFallback(platform: NodeJS.Platform, env: NodeJS.ProcessEnv): void {
+  if (
+    platform === "darwin" &&
+    LOCALE_ENV_NAMES.every((name) => Option.isNone(trimNonEmpty(env[name])))
+  ) {
+    env.LC_CTYPE = FALLBACK_LC_CTYPE;
+  }
+}
 const WINDOWS_SHELL_CANDIDATES = ["pwsh.exe", "powershell.exe"] as const;
 const LOGIN_SHELL_TIMEOUT = Duration.seconds(5);
 // A profile can be slow only while the machine boots; one longer wait covers it.
@@ -653,10 +664,7 @@ const installPosixEnvironment = Effect.fn("desktop.shellEnvironment.installPosix
         }
       }
 
-      // launchd lacks locale; UTF-8 LC_CTYPE fixes pbcopy's MacRoman decoding without changing C formatting or collation.
-      if (LOCALE_ENV_NAMES.every((name) => Option.isNone(trimNonEmpty(config.env[name])))) {
-        config.env.LC_CTYPE = FALLBACK_LC_CTYPE;
-      }
+      applyLocaleFallback(config.platform, config.env);
     }
 
     if (
@@ -923,6 +931,8 @@ export const make = Effect.gen(function* () {
         }
         yield* publish(restored);
       }
+      // The backend starts from this env, and providers copy it then, before discovery finishes.
+      applyLocaleFallback(environment.platform, env);
       yield* Effect.forkIn(refresh, scope);
       return true;
     }).pipe(Effect.withSpan("desktop.shellEnvironment.installIntoProcess")),

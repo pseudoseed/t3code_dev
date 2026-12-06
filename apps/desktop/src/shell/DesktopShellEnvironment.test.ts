@@ -589,6 +589,39 @@ describe("DesktopShellEnvironment", () => {
     }),
   );
 
+  it.effect.each([
+    { inherited: {}, expected: "en_US.UTF-8" },
+    { inherited: { LANG: "de_DE.UTF-8" }, expected: undefined },
+  ])(
+    "starts the backend with a UTF-8 LC_CTYPE before discovery finishes on macOS: %j",
+    ({ inherited, expected }) =>
+      Effect.gen(function* () {
+        const started = yield* Deferred.make<void>();
+        const release = yield* Deferred.make<void>();
+        const env: NodeJS.ProcessEnv = { SHELL: "/bin/zsh", PATH: "/usr/bin", ...inherited };
+        yield* runShellEnvironment({
+          env,
+          platform: "darwin",
+          handler: () => "",
+          processSpawner: ChildProcessSpawner.make(() =>
+            Effect.gen(function* () {
+              yield* Deferred.succeed(started, undefined);
+              yield* Deferred.await(release);
+              return makeProcess(envOutput({ PATH: "/usr/bin" }));
+            }),
+          ),
+          use: (service) =>
+            Effect.gen(function* () {
+              yield* service.installIntoProcess;
+              yield* Deferred.await(started);
+              assert.equal(env.LC_CTYPE, expected);
+              yield* Deferred.succeed(release, undefined);
+              return yield* service.awaitDiscovery;
+            }),
+        });
+      }),
+  );
+
   it.effect("hydrates missing CA trust variables from the login shell", () =>
     Effect.gen(function* () {
       const env: NodeJS.ProcessEnv = {
