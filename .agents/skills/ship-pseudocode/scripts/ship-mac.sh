@@ -71,9 +71,9 @@ cleanup
 trap - EXIT
 
 # SSH installs and `t3 update` fetch SHA256SUMS and t3-<version>-<platform> from this release
-# tag. Only darwin-arm64 builds on a Mac: Linux archives need a Linux host (ldd, dpkg,
-# patchelf, libatomic) and Windows needs cargo-xwin, so those hosts get a clear "no archive"
-# error instead of a download.
+# tag. Only darwin-arm64 builds on a Mac. Linux archives need a Linux host (ldd, dpkg,
+# patchelf, libatomic), so the PseudoCode Linux workflow adds them to the release. Windows
+# needs cargo-xwin and gets a clear "no archive" error instead of a download.
 CLI_DIR=release/cli
 CLI_ARCHIVE="$CLI_DIR/t3-$VERSION-darwin-arm64.tar.gz"
 CLI_SUMS="$CLI_DIR/SHA256SUMS"
@@ -99,7 +99,6 @@ if ! grep -q "Notarized t3" "$CLI_LOG"; then
   exit 1
 fi
 node scripts/smoke-cli-archive.ts --archive "$CLI_ARCHIVE" --expect-version "$VERSION"
-(cd "$CLI_DIR" && shasum -a 256 "$(basename "$CLI_ARCHIVE")" > SHA256SUMS)
 
 # Publish after verification, never before: an unnotarized DMG on a release page
 # is worse than no DMG, because macOS refuses to open it and the download looks
@@ -109,11 +108,22 @@ node scripts/smoke-cli-archive.ts --archive "$CLI_ARCHIVE" --expect-version "$VE
 # worktree has an `upstream` remote and `gh` resolves to it by default.
 REPO="$T3CODE_DESKTOP_UPDATE_REPOSITORY"
 
+# Only "not found" means there is no release yet; any other error stops here, since
+# creating a second draft with the same tag leaves two releases to choose from.
+RELEASE_EXISTS=false
+if VIEW_ERROR="$(gh release view "$TAG" --repo "$REPO" --json tagName 2>&1 >/dev/null)"; then
+  RELEASE_EXISTS=true
+elif [ "$VIEW_ERROR" != "release not found" ]; then
+  echo "Could not check for release $TAG: $VIEW_ERROR" >&2
+  exit 1
+fi
+
 # "Check for updates" needs more than the DMG. electron-updater reads
 # `latest-mac.yml` to learn the version, then downloads the zip, so a release
 # holding only a DMG looks to the app like no release at all.
-ASSETS=(release/latest-mac.yml "$DMG" "$DMG.blockmap" "$ZIP" "$ZIP.blockmap" "$CLI_ARCHIVE" "$CLI_SUMS")
-for asset in "${ASSETS[@]}"; do
+MANIFEST=release/latest-mac.yml
+ASSETS=("$DMG" "$DMG.blockmap" "$ZIP" "$ZIP.blockmap" "$CLI_ARCHIVE")
+for asset in "$MANIFEST" "${ASSETS[@]}"; do
   if [ ! -f "$asset" ]; then
     echo "Missing update artifact: $asset" >&2
     echo "The build produced no update metadata, which means" >&2
@@ -125,7 +135,7 @@ done
 # Deliberately not `v$VERSION`. The release workflow triggers on `v*.*.*` and
 # cannot produce a usable artifact for this fork, so a tag in that shape starts
 # a run that is guaranteed to fail. See the skill's CI section.
-if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+if [ "$RELEASE_EXISTS" = true ]; then
   echo "Adding $VERSION $ARCH artifacts to $TAG"
   gh release upload "$TAG" "${ASSETS[@]}" --repo "$REPO" --clobber
 else
@@ -139,6 +149,10 @@ else
     --title "PseudoCode $VERSION" \
     --notes "Desktop build and t3 CLI for macOS arm64. Signed and notarized."
 fi
+
+# Last, so neither file points at an upload that has not finished.
+write_release_sums "$REPO" "$TAG" "$CLI_SUMS"
+gh release upload "$TAG" "$MANIFEST" "$CLI_SUMS" --repo "$REPO" --clobber
 
 echo
 echo "Shipped: $DMG"
