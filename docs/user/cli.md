@@ -2,7 +2,7 @@
 
 The `t3` command runs and manages PseudoCode servers, background services, remote access, threads, workflows, and diagnostics. Run `t3 --help` or `t3 <command> --help` for full flags.
 
-See [Install PseudoCode](./install.md#command-line) for installation (`curl -fsSL https://t3.codes/install.sh | sh`, `irm https://t3.codes/install.ps1 | iex`, or `npx t3@latest`).
+See [Install PseudoCode](./install.md#command-line) for installation (`curl -fsSL https://raw.githubusercontent.com/pseudoseed/t3code_dev/main/scripts/install.sh | sh`).
 
 ## Running and connecting
 
