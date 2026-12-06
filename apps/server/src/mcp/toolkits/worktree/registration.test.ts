@@ -57,6 +57,8 @@ import * as ThreadHandoff from "../../../peer/handoff/ThreadHandoff.ts";
 import * as ThreadImportService from "../../../orchestration-v2/ThreadImportService.ts";
 import * as ThreadViewers from "../../../orchestration-v2/ThreadViewers.ts";
 import * as Workflows from "../../../workflows/Workflows.ts";
+import * as McpSignIn from "../../../mcpApps/McpSignIn.ts";
+import * as WorkspaceFolders from "../../../workspace/WorkspaceFolders.ts";
 
 const layerStubServices = Layer.mergeAll(
   SqlitePersistence.layerMemory,
@@ -99,6 +101,8 @@ const layerStubServices = Layer.mergeAll(
   Layer.mock(HostResources.HostResources)({}),
   Layer.mock(ThreadHandoff.ThreadHandoff)({}),
   Layer.mock(ThreadImportService.ThreadImportService)({}),
+  Layer.mock(McpSignIn.McpSignIn)({}),
+  Layer.mock(WorkspaceFolders.WorkspaceFolders)({}),
   ThreadViewers.layer,
   Workflows.layerDisabled,
 );

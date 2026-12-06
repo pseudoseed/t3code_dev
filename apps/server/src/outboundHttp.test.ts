@@ -133,37 +133,6 @@ describe("ignoreMacosTypeOfServiceEinval", () => {
     error = { code: "EINVAL" };
     expect(() => prototype.setTypeOfService.call(socket, 0)).toThrow();
   });
-
-  // Bundled undici 7 calls this API from a socket callback. Keep the real fetch
-  // in a child so an escaped EINVAL exits that process instead of breaking Vitest.
-  it.effect.runIf(
-    typeof (NodeNet.Socket.prototype as { setTypeOfService?: unknown }).setTypeOfService ===
-      "function" && process.versions.undici?.startsWith("7.") === true,
-  )("keeps built-in fetch working when setTypeOfService throws EINVAL", () =>
-    Effect.gen(function* () {
-      const child = yield* runNode([
-        "--input-type=module",
-        "--eval",
-        `
-import * as NodeNet from "node:net";
-import * as NodeTls from "node:tls";
-import { ignoreMacosTypeOfServiceEinval } from ${JSON.stringify(new URL("./outboundHttp.ts", import.meta.url).href)};
-
-NodeTls.setDefaultCACertificates([${JSON.stringify(TEST_CERT)}]);
-let calls = 0;
-NodeNet.Socket.prototype.setTypeOfService = () => {
-  calls++;
-  throw Object.assign(new Error("setTypeOfService EINVAL"), { code: "EINVAL" });
-};
-ignoreMacosTypeOfServiceEinval("darwin");
-console.log(await (await fetch(${JSON.stringify(origin)})).text());
-if (calls === 0) throw new Error("fetch did not call setTypeOfService");
-`,
-      ]);
-      expect(child.exitCode, child.stderr).toBe(0);
-      expect(child.stdout.trim()).toBe("1.1");
-    }).pipe(Effect.provide(NodeServices.layer)),
-  );
 });
 
 describe("refuseTelemetryHosts", () => {

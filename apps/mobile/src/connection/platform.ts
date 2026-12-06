@@ -26,6 +26,7 @@ import { appAtomRegistry } from "../state/atom-registry";
 import { mobileApplicationActiveWakeup } from "./app-state-wakeups";
 import { recordConnectionDiagnostic } from "./diagnostics";
 import * as EnvironmentOwnedDataCleanup from "./environment-owned-data-cleanup";
+import { createMobileNetworkState } from "./network-state";
 import * as ConnectionStorage from "./storage";
 
 /**
@@ -36,107 +37,34 @@ import * as ConnectionStorage from "./storage";
  */
 const NETWORK_CHANGE_DEBOUNCE = "1 second";
 
-function networkStatus(state: Network.NetworkState): "unknown" | "offline" | "online" {
-  if (state.isConnected === false) {
-    return "offline";
-  }
-  if (state.isConnected === true) {
-    return "online";
-  }
-  return "unknown";
-}
+const recordNetworkState = (state: Network.NetworkState, source: string) => {
+  const status =
+    state.isConnected === true ? "online" : state.isConnected === false ? "offline" : "unknown";
+  recordConnectionDiagnostic("network", `${status} type=${state.type ?? "?"} (${source})`);
+  return state;
+};
 
-type MobileNetworkStatus = ReturnType<typeof networkStatus>;
-
-const queryNetworkStatus = Effect.tryPromise({
-  try: () => Network.getNetworkStateAsync(),
-  catch: () => undefined,
-}).pipe(
-  Effect.match({
-    onFailure: () => "unknown" as const,
-    onSuccess: networkStatus,
-  }),
-);
-
-// One native listener feeds every environment supervisor. Each supervisor
-// used to install its own listener and its own resume-time path query, which
-// on iOS spins up a fresh path monitor per call on the busiest frame of the
-// resume.
-class MobileNetworkState extends Context.Service<
-  MobileNetworkState,
-  {
-    readonly status: Effect.Effect<MobileNetworkStatus>;
-    readonly changes: Stream.Stream<MobileNetworkStatus>;
-    readonly pathChanges: Stream.Stream<"network-changed">;
-  }
->()("@t3tools/mobile/connection/platform/MobileNetworkState") {}
-
-const layerNetworkState = Layer.effect(
-  MobileNetworkState,
-  Effect.gen(function* () {
-    const updates = yield* PubSub.unbounded<MobileNetworkStatus>();
-    const paths = yield* PubSub.unbounded<"network-changed">();
-    let latest: MobileNetworkStatus | null = null;
-    let previousType: Network.NetworkStateType | undefined;
-    const publish = (state: Network.NetworkState, source: string) => {
-      const status = networkStatus(state);
-      recordConnectionDiagnostic("network", `${status} type=${state.type ?? "?"} (${source})`);
-      const type = state.isConnected === true ? state.type : undefined;
-      if (previousType !== undefined && type !== undefined && type !== previousType) {
-        PubSub.publishUnsafe(paths, "network-changed");
-      }
-      previousType = type ?? previousType;
-      latest = status;
-      PubSub.publishUnsafe(updates, status);
-    };
-    yield* Effect.acquireRelease(
-      Effect.sync(() => {
-        let active = true;
-        const networkSubscription = Network.addNetworkStateListener((state) => {
-          if (active) publish(state, "listener");
-        });
-        const appStateSubscription = AppState.addEventListener("change", (state) => {
-          if (state !== "active") {
-            return;
-          }
-          void Network.getNetworkStateAsync()
-            .then((current) => {
-              if (active) publish(current, "resume");
-            })
-            .catch(() => undefined);
-        });
-        void Network.getNetworkStateAsync()
-          .then((state) => {
-            if (active && latest === null) publish(state, "initial");
-          })
-          .catch(() => undefined);
-        return () => {
-          active = false;
-          networkSubscription.remove();
-          appStateSubscription.remove();
-        };
-      }),
-      (close) => Effect.sync(close),
-    );
-    return MobileNetworkState.of({
-      status: Effect.suspend(() => (latest === null ? queryNetworkStatus : Effect.succeed(latest))),
-      changes: Stream.fromPubSub(updates).pipe(Stream.debounce(NETWORK_CHANGE_DEBOUNCE)),
-      pathChanges: Stream.fromPubSub(paths),
-    });
-  }),
-);
+const mobileNetworkState = createMobileNetworkState({
+  getNetworkState: () =>
+    Network.getNetworkStateAsync().then((state) => recordNetworkState(state, "read")),
+  addNetworkStateListener: (listener) =>
+    Network.addNetworkStateListener((state) => listener(recordNetworkState(state, "listener"))),
+  addAppStateListener: (listener) => AppState.addEventListener("change", listener),
+});
 
 const layerConnectivity = Layer.effect(
   Connectivity.Connectivity,
-  Effect.map(MobileNetworkState, ({ status, changes }) =>
-    Connectivity.Connectivity.of({ status, changes }),
+  Effect.map(Connectivity.Connectivity, ({ status, changes }) =>
+    Connectivity.Connectivity.of({
+      status,
+      changes: changes.pipe(Stream.debounce(NETWORK_CHANGE_DEBOUNCE)),
+    }),
   ),
-).pipe(Layer.provide(layerNetworkState));
+).pipe(Layer.provide(mobileNetworkState.layerConnectivity));
 
 const layerWakeups = Layer.effect(
   Wakeups.ConnectionWakeups,
   Effect.gen(function* () {
-    const network = yield* MobileNetworkState;
     const wakeups = yield* PubSub.unbounded<
       "application-active-probe" | "application-active-long"
     >();
@@ -164,14 +92,14 @@ const layerWakeups = Layer.effect(
     );
     return Wakeups.ConnectionWakeups.of({
       changes: Stream.merge(
-        Stream.merge(Stream.fromPubSub(wakeups), network.pathChanges),
+        Stream.merge(Stream.fromPubSub(wakeups), mobileNetworkState.networkPathChanges),
         managedRelayAccountChanges(appAtomRegistry).pipe(
           Stream.map(() => "credentials-changed" as const),
         ),
       ),
     });
   }),
-).pipe(Layer.provide(layerNetworkState));
+);
 
 const layerCapabilities = Layer.effectContext(
   Effect.gen(function* () {
