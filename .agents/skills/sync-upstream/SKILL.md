@@ -118,11 +118,13 @@ job passes and the PR is merged.
 ```sh
 git fetch origin main && git switch --detach origin/main
 .agents/skills/ship-pseudocode/scripts/ship-mac.sh
+gh workflow run pseudocode-linux.yml --repo pseudoseed/t3code_dev -f tag=pseudocode-v<version>
 .agents/skills/ship-pseudocode/scripts/ship-ios.sh
 ```
 
 `ship-mac.sh` refuses any commit other than a clean `origin/main` and leaves the release as a
-draft. Publish it once both builds verify; there is no approval gate:
+draft; the Linux workflow adds to that draft. Publish it once the builds verify; there is no
+approval gate:
 `gh release edit pseudocode-v<version> --repo pseudoseed/t3code_dev --draft=false --latest`.
 
 ## When something fails

@@ -1,0 +1,274 @@
+name: PseudoCode Linux
+
+# Fork-only. Builds the Linux desktop app and t3 CLI archives for an existing
+# PseudoCode release and adds them to it. ship-mac.sh creates the release and
+# pins it to a commit; this builds that same commit. Linux packages must be
+# built on Linux, so they cannot come from the Mac like the DMG does.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and add Linux files to, such as pseudocode-v0.1.15
+        required: true
+        type: string
+      dry_run:
+        description: Build and test only; upload nothing to the release
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: pseudocode-linux-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # Draft releases are only visible to a token with write access.
+      contents: write
+    outputs:
+      commit: ${{ steps.release.outputs.commit }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Find the release commit
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          if [[ "$DRY_RUN" != "true" && "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Only a run from main can upload to a release. Use dry_run from other branches."
+            exit 1
+          fi
+          if [[ ! "$TAG" =~ ^pseudocode-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::The tag must look like pseudocode-v1.2.3."
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          if ! release="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish)"; then
+            echo "::error::No release $TAG. ship-mac.sh creates it; run that first."
+            exit 1
+          fi
+          if [[ "$(jq -r .isDraft <<<"$release")" == "true" ]]; then
+            commit="$(jq -r .targetCommitish <<<"$release")"
+          else
+            commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+          fi
+          if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::$TAG is not pinned to a commit (got '$commit')."
+            exit 1
+          fi
+          # A fetch by SHA can reach any commit in the fork network, so only build main's history.
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$commit...main" --jq .status)"
+          if [[ "$status" != "ahead" && "$status" != "identical" ]]; then
+            echo "::error::$TAG points at $commit, which is not on main ($status)."
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build Linux ${{ matrix.arch }}
+    needs: resolve
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+            rust_target: x86_64-unknown-linux-gnu
+            launch_check: true
+          # node-pty compiles from source, so arm64 builds on arm64 hardware.
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            rust_target: aarch64-unknown-linux-gnu
+            launch_check: false
+    env:
+      # The values ship-mac.sh reads from .env.local. Not secrets.
+      T3CODE_APP_NAME: PseudoCode
+      T3CODE_APP_ICON: assets/pseudocode/app-icon-1024.png
+      T3CODE_WEB_ICON: assets/pseudocode/app-icon-180.png
+      T3CODE_DESKTOP_UPDATE_REPOSITORY: ${{ github.repository }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      # No checkout action, so no token is written into the clone's git config.
+      - name: Checkout the release commit
+        env:
+          COMMIT: ${{ needs.resolve.outputs.commit }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "$COMMIT"
+          git sparse-checkout set --no-cone '/*' '!/.repos/'
+          git checkout --detach FETCH_HEAD
+
+      - name: Check the version matches the tag
+        run: |
+          set -euo pipefail
+          actual="$(jq -r .version apps/server/package.json)"
+          if [[ "$actual" != "$VERSION" ]]; then
+            echo "::error::apps/server/package.json is $actual at this commit, but the tag says $VERSION."
+            exit 1
+          fi
+
+      - name: Install Linux build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev pkg-config libgtk-3-0t64 libnss3 libasound2t64 \
+            libgbm1 libatomic1 patchelf imagemagick xvfb
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+          targets: ${{ matrix.rust_target }}
+
+      - name: Build desktop app
+        run: vp run dist:desktop:artifact --platform linux --target AppImage --arch "${{ matrix.arch }}" --verbose
+
+      # The desktop build already branded apps/server/dist/client, which the archive ships.
+      - name: Build t3 CLI archive
+        run: |
+          set -euo pipefail
+          node apps/server/scripts/cli.ts build-exe --verbose
+          monitor_dir="$RUNNER_TEMP/cli-resource-monitor"
+          mkdir -p "$monitor_dir/linux-${{ matrix.arch }}"
+          cp "native/resource-monitor/target/${{ matrix.rust_target }}/release/t3-resource-monitor" \
+            "$monitor_dir/linux-${{ matrix.arch }}/"
+          node scripts/build-cli-archive.ts --platform linux --arch "${{ matrix.arch }}" \
+            --version "$VERSION" --resource-monitor-dir "$monitor_dir" --output-dir release-cli
+
+      - name: Smoke-test t3 CLI archive
+        run: node scripts/smoke-cli-archive.ts --archive release-cli/t3-*.tar.gz --expect-version "$VERSION"
+
+      - name: Launch check
+        if: matrix.launch_check
+        run: |
+          set -euo pipefail
+          appimage="$(ls "$GITHUB_WORKSPACE"/release/*.AppImage)"
+          chmod +x "$appimage"
+          (cd "$RUNNER_TEMP" && "$appimage" --appimage-extract >/dev/null)
+          xvfb-run -a node scripts/smoke-desktop-app.ts \
+            --artifacts-dir "$RUNNER_TEMP/desktop-launch-check" \
+            --executable "$RUNNER_TEMP/squashfs-root/t3code"
+
+      # latest-linux*.yml is what "Check for updates" reads. The AppImage carries its own blockmap.
+      - name: Collect release files
+        run: |
+          set -euo pipefail
+          mkdir -p linux-release
+          shopt -s nullglob
+          for file in release/*.AppImage release/*.deb release/latest-linux*.yml release-cli/t3-*.tar.gz; do
+            cp "$file" linux-release/
+          done
+          ls -l linux-release
+
+      - name: Upload release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-${{ matrix.arch }}
+          path: linux-release/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    name: Add to release
+    needs: [resolve, build]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download release files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: linux-*
+          merge-multiple: true
+          path: linux-release
+
+      # The build job runs third-party code, so only these exact names may reach the
+      # release, which also holds the signed macOS files.
+      - name: Check release files
+        working-directory: linux-release
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          count=0
+          for file in *; do
+            case "$file" in
+              latest-linux.yml | latest-linux-arm64.yml) ;;
+              "t3-$VERSION-linux-x64.tar.gz" | "t3-$VERSION-linux-arm64.tar.gz") ;;
+              *-x86_64.AppImage | *-arm64.AppImage) ;;
+              *-"$VERSION"-amd64.deb | *-"$VERSION"-arm64.deb) ;;
+              *)
+                echo "::error::Unexpected file from the build: $file"
+                exit 1
+                ;;
+            esac
+            count=$((count + 1))
+          done
+          ls -l
+          if [[ "$count" != 8 ]]; then
+            echo "::error::Expected 8 files (2 AppImages, 2 .debs, 2 update manifests, 2 t3 archives), got $count."
+            exit 1
+          fi
+
+      # SHA256SUMS is rebuilt from the hashes GitHub records for every t3 archive on the
+      # release, so the macOS line ship-mac.sh added survives. It and the update manifests
+      # go up last, so neither points at a file still uploading. _common.sh repeats the query.
+      - name: Upload to the release
+        working-directory: linux-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" ./*.AppImage ./*.deb ./t3-*.tar.gz --repo "$GITHUB_REPOSITORY" --clobber
+
+          id="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json databaseId --jq .databaseId)"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets" --paginate \
+            --jq '.[] | select(.state == "uploaded" and (.name | test("^t3-.*[.](tar[.]gz|zip)$"))) | "\(.digest | ltrimstr("sha256:"))  \(.name)"' \
+            | sort -k2 > SHA256SUMS
+          cat SHA256SUMS
+          for arch in x64 arm64; do
+            expected="$(sha256sum "t3-$VERSION-linux-$arch.tar.gz")"
+            if ! grep -qxF "$expected" SHA256SUMS; then
+              echo "::error::The release does not list t3-$VERSION-linux-$arch.tar.gz with the uploaded hash."
+              exit 1
+            fi
+          done
+          if grep -qvE '^[0-9a-f]{64}  t3-' SHA256SUMS; then
+            echo "::error::SHA256SUMS has a line without a hash."
+            exit 1
+          fi
+          gh release upload "$TAG" SHA256SUMS latest-linux.yml latest-linux-arm64.yml --repo "$GITHUB_REPOSITORY" --clobber
+
+          line="Linux x64 and arm64: AppImage, .deb and t3 CLI. Not code-signed."
+          notes="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+          if [[ "$notes" != *"$line"* ]]; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "$notes"$'\n\n'"$line"
+          fi

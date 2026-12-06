@@ -49,6 +49,22 @@ require_main_head() {
   fi
 }
 
+# SHA256SUMS lists every t3 archive on the release, from the hashes GitHub records on upload.
+# Rebuilding it from the release, rather than editing the last copy, means the macOS script and
+# the Linux workflow cannot drop each other's lines. pseudocode-linux.yml repeats this query.
+write_release_sums() {
+  local repo="$1" tag="$2" out="$3" id
+  id="$(gh release view "$tag" --repo "$repo" --json databaseId --jq .databaseId)"
+  gh api "repos/$repo/releases/$id/assets" --paginate \
+    --jq '.[] | select(.state == "uploaded" and (.name | test("^t3-.*[.](tar[.]gz|zip)$"))) | "\(.digest | ltrimstr("sha256:"))  \(.name)"' \
+    | sort -k2 > "$out"
+  if [ ! -s "$out" ] || grep -qvE '^[0-9a-f]{64}  t3-' "$out"; then
+    echo "Could not build SHA256SUMS from the release's asset hashes:" >&2
+    cat "$out" >&2
+    return 1
+  fi
+}
+
 require_vars() {
   local missing=()
   for name in "$@"; do
