@@ -17,11 +17,17 @@ mkdir -p "$LOGS"
 if [ "$#" -gt 0 ]; then
   PACKAGES=("$@")
 else
+  # A package's test task lives in package.json scripts or in its vite.config.ts run.tasks, as
+  # `vp run test` reads both; apps/mobile-nitro uses only the second.
   # shellcheck disable=SC2207
   PACKAGES=($(git -c core.quotePath=false ls-files '*package.json' ':!.repos/**' | grep -v '^\.repos/' | xargs node -e '
+    const fs = require("node:fs");
     for (const file of process.argv.slice(1)) {
       if (file === "package.json") continue;
-      if (require(`./${file}`).scripts?.test) console.log(file.replace(/\/package\.json$/, ""));
+      const dir = file.replace(/\/package\.json$/, "");
+      const viteConfig = `${dir}/vite.config.ts`;
+      const viteTask = fs.existsSync(viteConfig) && /\btest:\s*\{\s*command:/.test(fs.readFileSync(viteConfig, "utf8"));
+      if (require(`./${file}`).scripts?.test || viteTask) console.log(dir);
     }'))
 fi
 
