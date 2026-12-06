@@ -143,7 +143,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       yield* Effect.all([command.addToPath, command.addToPath], { concurrency: "unbounded" });
       expect((yield* command.addToPath).pathSetup).toEqual({ file: "~/.zshrc", added: true });
       expect(yield* fs.readFileString(zshrc)).toBe(
-        '# mine\n# Added by T3 Code\nexport PATH="$PATH:$HOME/.local/bin"\n',
+        '# mine\n# Added by PseudoCode\nexport PATH="$PATH:$HOME/.local/bin"\n',
       );
 
       expect((yield* command.uninstall).installedPath).toBeNull();
@@ -162,12 +162,18 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       expect(yield* fs.exists(path.join(laterHome, ".local", "bin", "t3"))).toBe(false);
 
       // An app that ran before left its settings or launcher. Its user may have removed t3 or
-      // chosen another, so first launch leaves it to Settings, where Install still works.
-      for (const left of ["userdata/desktop-settings.json", "bin/t3"]) {
+      // chosen another, so first launch leaves it to Settings, where Install still works. Releases
+      // before the PseudoCode rename marked the launcher with the old name.
+      const legacyMarker = "Written by T3 Code: runs the desktop app's bundled t3 CLI.";
+      for (const [left, marker] of [
+        ["userdata/desktop-settings.json", DesktopCliShim.MARKER],
+        ["bin/t3", DesktopCliShim.MARKER],
+        ["bin/t3", legacyMarker],
+      ] as const) {
         const upgradedHome = yield* fs.makeTempDirectoryScoped();
         const leftFile = path.join(upgradedHome, ".t3", left);
         yield* fs.makeDirectory(path.dirname(leftFile), { recursive: true });
-        yield* fs.writeFileString(leftFile, `#!/bin/sh\n# ${DesktopCliShim.MARKER}\n`);
+        yield* fs.writeFileString(leftFile, `#!/bin/sh\n# ${marker}\n`);
         const upgraded = yield* commandIn({ home: upgradedHome, env });
         yield* upgraded.installOnFirstLaunch;
         const upgradedLink = path.join(upgradedHome, ".local", "bin", "t3");

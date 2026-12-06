@@ -35,38 +35,38 @@
   "f31b56588df6d9bf": "PseudoCode will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL 后端无法启动",
   "72aa257dde7ade5e": "Falling back to the Windows backend so PseudoCode can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "f2fcf18e12c0e62e": "另一个 T3 Code 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `t3 update`。如果旧版启动器无法更新，请运行 `t3 service uninstall`，并可使用当前 CLI 运行 `t3 service install` 重新安装。如果 `t3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中通过 `--base-dir` 指定该服务的 T3 主目录。然后重新打开 T3 Code。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。",
-  "f8a451b31416092a": [
-    "T3 Code 后台服务正在使用此 T3 主目录（PID ",
+  "ee954084a7199243": "另一个 PseudoCode 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `t3 update`。如果旧版启动器无法更新，请运行 `t3 service uninstall`，并可使用当前 CLI 运行 `t3 service install` 重新安装。如果 `t3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中通过 `--base-dir` 指定该服务的 T3 主目录。然后重新打开 PseudoCode。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。",
+  "9bee5688bce7f055": [
+    "PseudoCode 后台服务正在使用此 T3 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
     "，版本 ",
     ["version"],
-    "）。请使用 `t3 service uninstall` 停止它，并通过 `--base-dir` 传入此 T3 主目录，然后重新打开 T3 Code。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "）。请使用 `t3 service uninstall` 停止它，并通过 `--base-dir` 传入此 T3 主目录，然后重新打开 PseudoCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
   ],
-  "d330689bf4d09b3c": [
-    "T3 Code 后台服务正在使用此 T3 主目录（PID ",
+  "c0902486efd21f04": [
+    "PseudoCode 后台服务正在使用此 T3 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
-    "）。请使用 `t3 service uninstall` 停止它，并通过 `--base-dir` 传入此 T3 主目录，然后重新打开 T3 Code。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "）。请使用 `t3 service uninstall` 停止它，并通过 `--base-dir` 传入此 T3 主目录，然后重新打开 PseudoCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
   ],
-  "57a607f86f2e172e": [
-    "另一个 T3 Code 服务器（例如 `t3 serve`，或通过 SSH 启动的服务器）正在使用此 T3 主目录（PID ",
+  "e07e536af821f90c": [
+    "另一个 PseudoCode 服务器（例如 `t3 serve`，或通过 SSH 启动的服务器）正在使用此 T3 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
     "，版本 ",
     ["version"],
-    "）。如果是另一台机器上的 T3 Code 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 T3 Code。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "）。如果是另一台机器上的 PseudoCode 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 PseudoCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
   ],
-  "ced465c680b76749": [
-    "另一个 T3 Code 服务器（例如 `t3 serve`，或通过 SSH 启动的服务器）正在使用此 T3 主目录（PID ",
+  "3ff12641d20aa04e": [
+    "另一个 PseudoCode 服务器（例如 `t3 serve`，或通过 SSH 启动的服务器）正在使用此 T3 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
-    "）。如果是另一台机器上的 T3 Code 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 T3 Code。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "）。如果是另一台机器上的 PseudoCode 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 PseudoCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
   ],
   "90ccaf218f2b1927": "设置屏幕录制",
   "bec9cd92b8557fb9": "设置辅助功能",

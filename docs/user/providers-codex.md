@@ -51,4 +51,4 @@ To switch accounts mid-thread, pick another compatible Codex instance sharing th
 
 ## OpenAI Chrome extension
 
-Using your signed-in Chrome profile via [OpenAI's Chrome extension](https://learn.chatgpt.com/docs/chrome-extension) requires a browser connection for the Codex thread. For remote environments, forward the remote page's port or use a reachable URL—T3 Code's built-in preview browser uses its own separate session.
+Using your signed-in Chrome profile via [OpenAI's Chrome extension](https://learn.chatgpt.com/docs/chrome-extension) requires a browser connection for the Codex thread. For remote environments, forward the remote page's port or use a reachable URL—PseudoCode's built-in preview browser uses its own separate session.

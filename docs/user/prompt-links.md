@@ -1,6 +1,6 @@
 # Prompt links
 
-A prompt link opens T3 Code with a prefilled draft—useful for sharing prompts or adding one-click fixes in pull request comments.
+A prompt link opens PseudoCode with a prefilled draft—useful for sharing prompts or adding one-click fixes in pull request comments.
 
 Links **never** auto-send or change your permission mode, branch, or worktree. They only open a draft for you to review and send.
 
@@ -10,7 +10,7 @@ Links **never** auto-send or change your permission mode, branch, or worktree. T
 - **From a sent message**: Click **Copy prompt link**.
 - **By hand** (URL-encode the prompt, e.g. with `encodeURIComponent`):
 
-A copied link points at the address you open T3 Code at in a browser, such as your computer's
+A copied link points at the address you open PseudoCode at in a browser, such as your computer's
 network or Tailscale address. When no other device can reach that address, the link starts with
 `t3code://` instead, which opens the installed app.
 
@@ -42,7 +42,7 @@ A link to your server opens in that browser. A `t3code://` link opens the deskto
 - **`pr`**: Opens the thread linked to that PR, or prepares a new worktree draft on the PR branch after you confirm checkout.
 - **Thread prompt link** (`http://your-server:3773/<environment>/<thread>?prompt=…`): Prefills that thread's composer (asks before overwriting an existing draft).
 
-`repo` and `pr` URLs work on any source control host T3 Code supports, such as GitLab or Bitbucket Cloud. Links to other hosts are refused, and a repository off GitHub is always shown with its host.
+`repo` and `pr` URLs work on any source control host PseudoCode supports, such as GitLab or Bitbucket Cloud. Links to other hosts are refused, and a repository off GitHub is always shown with its host.
 
 PseudoCode strips invisible characters (such as zero-width and hidden tag characters) and warns you if a prompt contained them.
 

@@ -4,9 +4,9 @@ Run OpenCode **1.14.19+** or **OpenCode 2.0.18+** in PseudoCode. Install and aut
 
 ## OpenCode 1.x vs. 2.x
 
-T3 Code detects your installed version automatically. OpenCode 1.x has **Limited support**.
+PseudoCode detects your installed version automatically. OpenCode 1.x has **Limited support**.
 
-- OpenCode 2 ships as a separate package (`@opencode/cli`, e.g. `npm install -g @opencode/cli`). T3 Code's update button upgrades your installed package without switching 1.x to 2.x.
+- OpenCode 2 ships as a separate package (`@opencode/cli`, e.g. `npm install -g @opencode/cli`). PseudoCode's update button upgrades your installed package without switching 1.x to 2.x.
 - Do not run 1.x and 2.x side by side on the same machine—OpenCode 2 converts the shared database on first run. Existing 1.x threads continue on 2.x.
 
 ## Local or external server
