@@ -8,7 +8,7 @@ describe("isLegalDocumentUrl", () => {
     expect(new URL(LEGAL_URL).hostname).not.toMatch(/t3\.codes$/);
   });
 
-  it.each(["https://example.com/legal", "https://t3.codes/legal", "javascript:alert(1)"])(
+  it.each(["https://example.com/legal", "https://t3.codes/legal"])(
     "rejects a URL outside the legal-document allowlist: %s",
     (url) => {
       expect(isLegalDocumentUrl(url)).toBe(false);

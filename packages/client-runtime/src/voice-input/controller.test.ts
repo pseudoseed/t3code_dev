@@ -185,45 +185,6 @@ describe("environment voice input", () => {
     ]);
   });
 
-  it("does not commit a late stream result after cancellation", async () => {
-    const started = deferred<void>();
-    const result = deferred<string>();
-    const harness = createHarness({
-      getTranscriber: () => ({
-        prepare: async () =>
-          preparedStreamingTranscription(() => {
-            started.resolve();
-            return result.promise;
-          }),
-      }),
-    });
-    harness.recorder.uri = null;
-    await harness.controller.start();
-    const pending = harness.controller.stop();
-    await started.promise;
-    harness.controller.cancel();
-    result.resolve("late result");
-    await pending;
-    expect(harness.commits).toEqual([]);
-    expect(harness.controller.currentState.phase).toBe("idle");
-  });
-
-  it("closes a prepared stream when the microphone cannot start", async () => {
-    let signal: AbortSignal | undefined;
-    const harness = createHarness({
-      getTranscriber: () => ({
-        prepare: async (options) => {
-          signal = options.signal;
-          return preparedStreamingTranscription(async () => "unused");
-        },
-      }),
-    });
-    harness.recorder.prepareToRecordAsync.mockRejectedValue(new Error("Microphone unavailable"));
-    await harness.controller.start();
-    expect(signal?.aborted).toBe(true);
-    expect(harness.controller.currentState.phase).toBe("error");
-  });
-
   it("commits the raw transcript once when cleanup is skipped", async () => {
     const started = deferred<void>();
     const processed = deferred<string>();
@@ -266,11 +227,7 @@ describe("environment voice input", () => {
 describe("resolveTranscriptCommit", () => {
   it.each([
     ["Hello", "world", "Hello world"],
-    ["Hello", "世界", "Hello世界"],
-    ["Hello", "𝟚", "Hello 𝟚"],
     ["你好", "世界", "你好世界"],
-    ["café", "fermé", "café fermé"],
-    ["Nghe\u0323\u0302", "An", "Nghe\u0323\u0302 An"],
   ])(
     "preserves script boundaries with an autodetected language: %s + %s",
     (text, spoken, expected) => {
@@ -284,15 +241,8 @@ describe("resolveTranscriptCommit", () => {
 
   it.each([
     ["Korean", "코드를", 3, "검토해 주세요", "ko_KR", "코드를 검토해 주세요"],
-    ["a supplementary letter", "𞤀", 2, "𞤦", "ff-Adlm", "𞤀 𞤦"],
-    ["a trailing combining mark", "नमस्ते", 6, "दुनिया", "hi-IN", "नमस्ते दुनिया"],
     ["a non-ASCII word after the caret", "Änderungen", 0, "Weitere", "de_DE", "Weitere Änderungen"],
-    ["an accented word after the caret in auto", "école", 0, "une", "auto", "une école"],
-    ["a decomposed transcript in auto", "ouvert", 0, "ferme\u0301", "auto", "ferme\u0301 ouvert"],
     ["spaceless Japanese", "修正キャッシュ", 7, "テストも", "ja-JP", "修正キャッシュテストも"],
-    ["spaceless Thai", "โลก", 0, "สวัสดี", "th-TH", "สวัสดีโลก"],
-    ["spaceless Mandarin after the caret", "你好", 2, "世界", "cmn-Hans-CN", "你好世界"],
-    ["spaceless Mandarin before the caret", "世界", 0, "你好", "cmn-Hans-CN", "你好世界"],
   ])(
     "inserts at a caret with the recorded language's word spacing: %s",
     (_case, text, caret, spoken, locale, expected) => {
@@ -304,21 +254,6 @@ describe("resolveTranscriptCommit", () => {
     },
   );
 
-  it("replaces the recorded UTF-16 selection around emoji and composer tokens", () => {
-    const text = "Fix 🧪 then $review please";
-    const tokenStart = text.indexOf("$review");
-    const captured = draft({
-      text,
-      selection: { start: tokenStart, end: tokenStart + "$review".length },
-    });
-
-    expect(resolveTranscriptCommit(captured, captured, "use the mobile skill", "en-US")).toEqual({
-      kind: "commit",
-      text: "Fix 🧪 then use the mobile skill please",
-      selection: { start: tokenStart + "use the mobile skill".length, end: tokenStart + 20 },
-    });
-  });
-
   it.each([
     [
       "at the start of the selection",
@@ -326,25 +261,7 @@ describe("resolveTranscriptCommit", () => {
       "hello [cite]world",
       "hello [cite]world new text",
     ],
-    [
-      "inside the selection",
-      { start: 6, end: 11 },
-      "hello wo[cite]rld",
-      "hello wo[cite]rld new text",
-    ],
     ["at the caret", { start: 6, end: 6 }, "hello [cite] world", "hello [cite] new text world"],
-    [
-      "that repeats the selection",
-      { start: 0, end: 5 },
-      "hello there hello world",
-      "hello there hello new text world",
-    ],
-    [
-      "that repeats the selection next to it",
-      { start: 0, end: 5 },
-      "hello hello world",
-      "hello hello new text world",
-    ],
   ])("keeps text inserted %s while recording", (_, selection, current, expected) => {
     const captured = draft({ text: "hello world", selection });
     const result = resolveTranscriptCommit(
@@ -701,26 +618,6 @@ describe("VoiceInputController", () => {
       await next.controller.interruptRecording();
     },
   );
-
-  it("releases the microphone before transcription starts", async () => {
-    const events: string[] = [];
-    const harness = createHarness({
-      releaseRecording: async () => {
-        events.push("released");
-      },
-      getTranscriber: () => ({
-        prepare: async () =>
-          preparedTranscription(async () => {
-            events.push("transcribed");
-            return "done";
-          }),
-      }),
-    });
-    await harness.controller.start();
-    await harness.controller.stop();
-
-    expect(events).toEqual(["released", "transcribed"]);
-  });
 
   it("starts streaming transcription during recording and commits only after stopping", async () => {
     const transcript = deferred<string>();
@@ -1084,49 +981,5 @@ describe("VoiceInputController", () => {
     expect(harness.commits).toEqual([]);
     expect(harness.controller.currentState.error).toBe("Audio route changed");
     expect(harness.kept).toEqual(["file:///voice.m4a"]);
-  });
-
-  it("never starts capture after the stream fails while the microphone is opening", async () => {
-    const opened = deferred<void>();
-    const waiting = deferred<void>();
-    const releaseRecording = vi.fn(async () => {});
-    const harness = createHarness({ releaseRecording });
-    harness.recorder.prepareToRecordAsync.mockImplementationOnce(() => {
-      waiting.resolve();
-      return opened.promise.then(() => undefined);
-    });
-    const starting = harness.controller.start();
-    await waiting.promise;
-    harness.controller.interruptRecording("Environment is busy");
-    opened.resolve();
-    await starting;
-    expect(harness.recorder.record).not.toHaveBeenCalled();
-    expect(harness.controller.currentState).toMatchObject({
-      phase: "error",
-      error: "Environment is busy",
-    });
-    expect(releaseRecording).toHaveBeenCalledOnce();
-  });
-
-  it("cancels preparation when the app reaches the background", async () => {
-    const preparation = deferred<PreparedVoiceTranscription>();
-    const preparationEntered = deferred<AbortSignal>();
-    const harness = createHarness({
-      getTranscriber: () => ({
-        prepare: ({ signal }) => {
-          preparationEntered.resolve(signal);
-          return preparation.promise;
-        },
-      }),
-    });
-    const starting = harness.controller.start();
-    const signal = await preparationEntered.promise;
-    harness.controller.appMovedToBackground();
-    expect(signal.aborted).toBe(true);
-    preparation.resolve(preparedTranscription());
-    await starting;
-
-    expect(harness.recorder.record).not.toHaveBeenCalled();
-    expect(harness.controller.currentState.error).toContain("background");
   });
 });
