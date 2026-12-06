@@ -43,38 +43,38 @@
   "f31b56588df6d9bf": "PseudoCode will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "No se pudo iniciar el backend de WSL",
   "72aa257dde7ade5e": "Falling back to the Windows backend so PseudoCode can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "f2fcf18e12c0e62e": "Otro servidor de T3 Code, como el servicio en segundo plano, está usando este directorio de datos, o hay configurado un servicio en segundo plano antiguo para él. Detén ese servidor o prueba `t3 update`. Si el lanzador antiguo no puede actualizarse, ejecuta `t3 service uninstall` y, si quieres, reinstálalo con `t3 service install` desde una CLI actual. Usa `npx t3@latest` si falta `t3` o está desactualizado, y pasa `--base-dir` con el directorio de T3 del servicio a cada comando. Después vuelve a abrir T3 Code. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución.",
-  "f8a451b31416092a": [
-    "El servicio en segundo plano de T3 Code está usando este directorio de T3 (PID ",
+  "ee954084a7199243": "Otro servidor de PseudoCode, como el servicio en segundo plano, está usando este directorio de datos, o hay configurado un servicio en segundo plano antiguo para él. Detén ese servidor o prueba `t3 update`. Si el lanzador antiguo no puede actualizarse, ejecuta `t3 service uninstall` y, si quieres, reinstálalo con `t3 service install` desde una CLI actual. Usa `npx t3@latest` si falta `t3` o está desactualizado, y pasa `--base-dir` con el directorio de T3 del servicio a cada comando. Después vuelve a abrir PseudoCode. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución.",
+  "9bee5688bce7f055": [
+    "El servicio en segundo plano de PseudoCode está usando este directorio de T3 (PID ",
     ["pid"],
     ", puerto ",
     ["port"],
     ", versión ",
     ["version"],
-    "). Detenlo con `t3 service uninstall`, pasando `--base-dir` con este directorio de T3, y vuelve a abrir T3 Code. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+    "). Detenlo con `t3 service uninstall`, pasando `--base-dir` con este directorio de T3, y vuelve a abrir PseudoCode. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
   ],
-  "d330689bf4d09b3c": [
-    "El servicio en segundo plano de T3 Code está usando este directorio de T3 (PID ",
+  "c0902486efd21f04": [
+    "El servicio en segundo plano de PseudoCode está usando este directorio de T3 (PID ",
     ["pid"],
     ", puerto ",
     ["port"],
-    "). Detenlo con `t3 service uninstall`, pasando `--base-dir` con este directorio de T3, y vuelve a abrir T3 Code. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+    "). Detenlo con `t3 service uninstall`, pasando `--base-dir` con este directorio de T3, y vuelve a abrir PseudoCode. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
   ],
-  "57a607f86f2e172e": [
-    "Otro servidor de T3 Code (por ejemplo, `t3 serve` o uno iniciado por SSH) está usando este directorio de T3 (PID ",
+  "e07e536af821f90c": [
+    "Otro servidor de PseudoCode (por ejemplo, `t3 serve` o uno iniciado por SSH) está usando este directorio de T3 (PID ",
     ["pid"],
     ", puerto ",
     ["port"],
     ", versión ",
     ["version"],
-    "). Si lo inició por SSH una app de T3 Code en otra máquina, esa app lo reinicia: quita o desconecta allí ese entorno SSH, o cierra esa app. Después detén el servidor y vuelve a abrir T3 Code. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+    "). Si lo inició por SSH una app de PseudoCode en otra máquina, esa app lo reinicia: quita o desconecta allí ese entorno SSH, o cierra esa app. Después detén el servidor y vuelve a abrir PseudoCode. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
   ],
-  "ced465c680b76749": [
-    "Otro servidor de T3 Code (por ejemplo, `t3 serve` o uno iniciado por SSH) está usando este directorio de T3 (PID ",
+  "3ff12641d20aa04e": [
+    "Otro servidor de PseudoCode (por ejemplo, `t3 serve` o uno iniciado por SSH) está usando este directorio de T3 (PID ",
     ["pid"],
     ", puerto ",
     ["port"],
-    "). Si lo inició por SSH una app de T3 Code en otra máquina, esa app lo reinicia: quita o desconecta allí ese entorno SSH, o cierra esa app. Después detén el servidor y vuelve a abrir T3 Code. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+    "). Si lo inició por SSH una app de PseudoCode en otra máquina, esa app lo reinicia: quita o desconecta allí ese entorno SSH, o cierra esa app. Después detén el servidor y vuelve a abrir PseudoCode. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
   ],
   "90ccaf218f2b1927": "Configurar Grabación de pantalla",
   "bec9cd92b8557fb9": "Configurar Accesibilidad",

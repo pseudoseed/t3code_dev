@@ -90,9 +90,9 @@ export function setEnvironmentEnabled(environmentId: EnvironmentId, enabled: boo
 }
 
 const RELAY_REMOVAL_ACCOUNT_NOTE: Record<Discovery.RelayEnvironmentRegistration, string | Msg> = {
-  registered: msg`It stays on your ${{ connect: "T3 Connect" }} account and keeps its host space. Deregister it under ${{ account: "T3 Account" }} → ${{ connect: "T3 Connect" }} to free it.`,
-  unregistered: msg`It's no longer on your ${{ connect: "T3 Connect" }} account.`,
-  unknown: msg`This doesn't change your ${{ connect: "T3 Connect" }} account. To deregister it there, use ${{ account: "T3 Account" }} → ${{ connect: "T3 Connect" }}.`,
+  registered: msg`It stays on your ${{ connect: "Cloud Connect" }} account and keeps its host space. Deregister it under ${{ account: "T3 Account" }} → ${{ connect: "Cloud Connect" }} to free it.`,
+  unregistered: msg`It's no longer on your ${{ connect: "Cloud Connect" }} account.`,
+  unknown: msg`This doesn't change your ${{ connect: "Cloud Connect" }} account. To deregister it there, use ${{ account: "T3 Account" }} → ${{ connect: "Cloud Connect" }}.`,
 };
 
 /** apps/mobile's onRemoveEnvironmentPress: confirms, and resolves whether it removed. */
@@ -455,7 +455,7 @@ export function ConnectionEnvironmentRow(props: {
           {relay ? (
             <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
               {m(
-                msg`Managed by ${{ product: "T3 Connect" }}. Tunnel details update automatically.`,
+                msg`Managed by ${{ product: "Cloud Connect" }}. Tunnel details update automatically.`,
               )}
             </Text>
           ) : (
@@ -791,7 +791,7 @@ export function CloudEnvironmentRows(props: {
       {discoveryError !== null && !discovery.refreshing ? (
         <Card padding={20}>
           <Text fontSize={16} fontWeight="bold" color={theme.foreground}>
-            {m(msg`Could not load ${{ product: "T3 Connect" }} environments`)}
+            {m(msg`Could not load ${{ product: "Cloud Connect" }} environments`)}
           </Text>
           <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
             {errorDisplayMessage(discoveryError, m) ?? discoveryError.message}

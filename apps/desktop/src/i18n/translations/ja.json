@@ -43,38 +43,38 @@
   "f31b56588df6d9bf": "PseudoCode will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL バックエンドを起動できませんでした",
   "72aa257dde7ade5e": "Falling back to the Windows backend so PseudoCode can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "f2fcf18e12c0e62e": "バックグラウンドサービスなどの別の T3 Code サーバーがこのデータディレクトリを使用しているか、古いバックグラウンドサービスがこのディレクトリ用に設定されています。そのサーバーを停止するか、`t3 update` を試してください。古いランチャーが更新できない場合は、`t3 service uninstall` を実行し、必要に応じて最新の CLI から `t3 service install` で再インストールしてください。`t3` がない、または古い場合は `npx t3@latest` を使い、各コマンドにサービスの T3 ホームを指定した `--base-dir` を渡してください。その後、T3 Code を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。",
-  "f8a451b31416092a": [
-    "T3 Code のバックグラウンドサービスがこの T3 ホームを使用しています (PID ",
+  "ee954084a7199243": "バックグラウンドサービスなどの別の PseudoCode サーバーがこのデータディレクトリを使用しているか、古いバックグラウンドサービスがこのディレクトリ用に設定されています。そのサーバーを停止するか、`t3 update` を試してください。古いランチャーが更新できない場合は、`t3 service uninstall` を実行し、必要に応じて最新の CLI から `t3 service install` で再インストールしてください。`t3` がない、または古い場合は `npx t3@latest` を使い、各コマンドにサービスの T3 ホームを指定した `--base-dir` を渡してください。その後、PseudoCode を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。",
+  "9bee5688bce7f055": [
+    "PseudoCode のバックグラウンドサービスがこの T3 ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
     "、バージョン ",
     ["version"],
-    ")。この T3 ホームを指定した `--base-dir` を付けて `t3 service uninstall` で停止し、T3 Code を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。この T3 ホームを指定した `--base-dir` を付けて `t3 service uninstall` で停止し、PseudoCode を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
-  "d330689bf4d09b3c": [
-    "T3 Code のバックグラウンドサービスがこの T3 ホームを使用しています (PID ",
+  "c0902486efd21f04": [
+    "PseudoCode のバックグラウンドサービスがこの T3 ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
-    ")。この T3 ホームを指定した `--base-dir` を付けて `t3 service uninstall` で停止し、T3 Code を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。この T3 ホームを指定した `--base-dir` を付けて `t3 service uninstall` で停止し、PseudoCode を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
-  "57a607f86f2e172e": [
-    "別の T3 Code サーバー (`t3 serve` や SSH 経由で起動したものなど) がこの T3 ホームを使用しています (PID ",
+  "e07e536af821f90c": [
+    "別の PseudoCode サーバー (`t3 serve` や SSH 経由で起動したものなど) がこの T3 ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
     "、バージョン ",
     ["version"],
-    ")。別のマシンの T3 Code アプリが SSH 経由で起動した場合、そのアプリが再起動します。そのアプリで SSH 環境を削除するか切断するか、アプリを終了してください。その後サーバーを停止し、T3 Code を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。別のマシンの PseudoCode アプリが SSH 経由で起動した場合、そのアプリが再起動します。そのアプリで SSH 環境を削除するか切断するか、アプリを終了してください。その後サーバーを停止し、PseudoCode を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
-  "ced465c680b76749": [
-    "別の T3 Code サーバー (`t3 serve` や SSH 経由で起動したものなど) がこの T3 ホームを使用しています (PID ",
+  "3ff12641d20aa04e": [
+    "別の PseudoCode サーバー (`t3 serve` や SSH 経由で起動したものなど) がこの T3 ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
-    ")。別のマシンの T3 Code アプリが SSH 経由で起動した場合、そのアプリが再起動します。そのアプリで SSH 環境を削除するか切断するか、アプリを終了してください。その後サーバーを停止し、T3 Code を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。別のマシンの PseudoCode アプリが SSH 経由で起動した場合、そのアプリが再起動します。そのアプリで SSH 環境を削除するか切断するか、アプリを終了してください。その後サーバーを停止し、PseudoCode を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
   "90ccaf218f2b1927": "画面収録を設定",
   "bec9cd92b8557fb9": "アクセシビリティを設定",

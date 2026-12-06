@@ -39,38 +39,38 @@
   "f31b56588df6d9bf": "PseudoCode will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
   "72aa257dde7ade5e": "Falling back to the Windows backend so PseudoCode can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "f2fcf18e12c0e62e": "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server.",
-  "f8a451b31416092a": [
-    "The T3 Code background service is using this T3 home (PID ",
+  "ee954084a7199243": "Another PseudoCode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen PseudoCode. You can also set a separate T3CODE_HOME and pair with the running server.",
+  "9bee5688bce7f055": [
+    "The PseudoCode background service is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen PseudoCode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "d330689bf4d09b3c": [
-    "The T3 Code background service is using this T3 home (PID ",
+  "c0902486efd21f04": [
+    "The PseudoCode background service is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen PseudoCode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "57a607f86f2e172e": [
-    "Another T3 Code server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
+  "e07e536af821f90c": [
+    "Another PseudoCode server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). If a T3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). If a PseudoCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen PseudoCode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "ced465c680b76749": [
-    "Another T3 Code server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
+  "3ff12641d20aa04e": [
+    "Another PseudoCode server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). If a T3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). If a PseudoCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen PseudoCode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
   "90ccaf218f2b1927": "Set up Screen Recording",
   "bec9cd92b8557fb9": "Set up Accessibility",
