@@ -2824,10 +2824,13 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
  * after upstream, and keeps upstream's literal when the override is unset so
  * released artifact names stay stable.
  */
-export function resolveDesktopArtifactName(): string {
+function resolveDesktopArtifactBaseName(): string {
   const override = process.env.T3CODE_APP_NAME?.trim();
-  const base = override ? override.replace(/\s+/gu, "-") : "T3-Code";
-  return `${base}-\${version}-\${arch}.\${ext}`;
+  return override ? override.replace(/\s+/gu, "-") : "T3-Code";
+}
+
+export function resolveDesktopArtifactName(): string {
+  return `${resolveDesktopArtifactBaseName()}-\${version}-\${arch}.\${ext}`;
 }
 
 /** The app's name in OS prompts and URL handlers; no channel suffix. */
@@ -3024,9 +3027,12 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     };
     // electron-updater replaces an installed AppImage in place only when its name has no x.y.z version.
     if (buildConfig.publish) {
+      const baseName = resolveDesktopArtifactBaseName();
       buildConfig.appImage = {
         artifactName:
-          updateChannel === "nightly" ? "T3-Code-Nightly-${arch}.${ext}" : "T3-Code-${arch}.${ext}",
+          updateChannel === "nightly"
+            ? `${baseName}-Nightly-\${arch}.\${ext}`
+            : `${baseName}-\${arch}.\${ext}`,
       };
     }
     buildConfig.deb = {

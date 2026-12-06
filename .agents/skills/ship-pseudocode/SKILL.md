@@ -1,22 +1,26 @@
 ---
 name: ship-pseudocode
-description: Build and ship the PseudoCode fork of T3 Code. Covers the signed macOS DMG, the iOS TestFlight upload, the T3CODE_* branding variables that rename the app, credential handling, and why upstream's release workflow cannot run here. Use when asked to build the desktop app, cut a fork release, push a TestFlight build, change the app name or icon, or when a fork build comes out named "T3 Code".
+description: Build and ship the PseudoCode fork of T3 Code. Covers the signed macOS DMG, the Linux AppImage, .deb and t3 archives, the iOS TestFlight upload, the T3CODE_* branding variables that rename the app, credential handling, and why upstream's release workflow cannot run here. Use when asked to build the desktop app, build for Linux, cut a fork release, push a TestFlight build, change the app name or icon, or when a fork build comes out named "T3 Code".
 ---
 
 # Ship PseudoCode
 
-PseudoCode is the pseudoseed fork of T3 Code. Every artifact is built on a Mac by hand, because
-upstream's release workflow cannot run in this fork (see [CI cannot release this fork](#ci-cannot-release-this-fork)).
+PseudoCode is the pseudoseed fork of T3 Code. Upstream's release workflow cannot run in this fork
+(see [CI cannot release this fork](#ci-cannot-release-this-fork)), so the macOS and iOS builds run
+on a Mac by hand, and Linux runs in the fork's own `pseudocode-linux.yml` workflow.
 
-Two ship targets exist: a signed macOS DMG with the darwin-arm64 `t3` CLI archive, and an iOS
-TestFlight build. Windows, Linux, and Android are unbuilt here.
+Three ship targets exist: a signed macOS DMG with the darwin-arm64 `t3` CLI archive, Linux x64 and
+arm64 desktop packages with their `t3` CLI archives, and an iOS TestFlight build. Windows and
+Android are unbuilt here.
 
 ## Ship it
 
-One command each. Both run from anywhere in the repo.
+One command each. All run from anywhere in the repo. Run `ship-mac.sh` first: it creates the
+release that the Linux workflow adds to.
 
 ```sh
 .agents/skills/ship-pseudocode/scripts/ship-mac.sh          # arm64 DMG and t3 CLI; no Intel build
+gh workflow run pseudocode-linux.yml --repo pseudoseed/t3code_dev -f tag=pseudocode-v<version>
 .agents/skills/ship-pseudocode/scripts/ship-ios.sh          # TestFlight upload
 ```
 
@@ -56,6 +60,35 @@ upload as done and processing rather than waiting on it.
 `ship-ios.sh` bumps only the `.env.local` it runs in, so copy in the one with the highest
 `T3CODE_IOS_BUILD_NUMBER` first.
 
+## Linux
+
+Linux packages must be built on Linux (`build-desktop-artifact.ts` refuses on a Mac), so
+`pseudocode-linux.yml` builds them on GitHub's Ubuntu 24.04 runners, x64 and arm64, when started
+by hand. It looks up the release named by `tag`, builds the exact commit that release is pinned to
+(refusing one that is not on main), fails if `apps/server/package.json` there disagrees with the
+tag, and uploads the AppImage, the .deb, `latest-linux*.yml` and
+`t3-<version>-linux-<arch>.tar.gz`. The AppImage carries its own blockmap, so Linux has no
+`.blockmap` files. The x64 job also opens the packaged app under Xvfb. Nothing is signed; Linux has
+no signing step upstream either. It needs no secrets: the branding values are written into the
+workflow, and only the two jobs that read or write the release get write access. The publish job
+accepts only those eight file names, because the build job runs third-party code and the release
+also holds the signed macOS files.
+
+`-f dry_run=true` builds and tests both architectures without touching the release; the files stay
+on the run page for 7 days. A run that uploads must start from main.
+
+`SHA256SUMS` is shared. `ship-mac.sh` and the workflow both rebuild it from the hashes GitHub
+records for every `t3-*` archive on the release (`write_release_sums` in `scripts/_common.sh`; the
+workflow repeats the query), and upload it with the update manifest after everything else. Neither
+side carries the other's lines forward, so a failed or repeated run cannot drop them.
+
+Installing on Ubuntu: `sudo apt install ./PseudoCode-<version>-amd64.deb` updates itself with a
+password prompt. The AppImage (`PseudoCode-x86_64.AppImage`; `T3-Code-x86_64.AppImage` in 0.1.15
+and earlier) needs no install and replaces itself in place on update. For a headless host, install
+the `t3` CLI with `scripts/install.sh`
+(`curl -fsSL https://raw.githubusercontent.com/pseudoseed/t3code_dev/main/scripts/install.sh | sh`)
+or connect over SSH from the desktop app, which installs the same archive.
+
 ## The t3 CLI archive
 
 SSH remote installs, `t3 update`, server self-update, and the mobile "check for server update"
@@ -69,13 +102,13 @@ same Developer ID, notarizes it through the same keychain profile (`APPLE_KEYCHA
 by `scripts/build-cli-archive.ts`), runs `scripts/smoke-cli-archive.ts`, writes `SHA256SUMS`, and
 uploads both to the release. A missing "Notarized t3" line fails the run.
 
-Only darwin-arm64 builds here. Node single-executables do not run on Intel Macs, so there is no
+The Mac builds only darwin-arm64. Node single-executables do not run on Intel Macs, so there is no
 darwin-x64 archive anywhere. Linux archives bundle `libatomic` found through `ldd` and `dpkg` and
-need `patchelf`, so they need a Linux host or container. Windows cross-builds need `cargo-xwin`
-and the MSVC Rust targets, and ship unsigned without Azure Trusted Signing. A release's
-`SHA256SUMS` lists what it publishes. On any other platform an SSH host stops with "publishes no
-t3 archive for <platform>" and `t3 update` with "No release archive was published", both before
-downloading; the fix is to install that `t3` version on the host by hand.
+need `patchelf`, so `pseudocode-linux.yml` builds linux-x64 and linux-arm64. Windows cross-builds
+need `cargo-xwin` and the MSVC Rust targets, and ship unsigned without Azure Trusted Signing. A
+release's `SHA256SUMS` lists what it publishes. On any other platform, or before the Linux
+workflow has run for that release, an SSH host stops with "publishes no t3 archive for <platform>"
+and `t3 update` with "No release archive was published", both before downloading.
 
 The fork publishes no nightly or preview builds, so `t3 update --channel` accepts only `stable`
 and the mobile check compares every host against the latest stable release.
@@ -144,7 +177,8 @@ The macOS signing step also hard-fails when `CSC_LINK` is set without `APPLE_TEA
 
 Do not push a version tag to this fork expecting a release. Making CI work would mean gating those
 three jobs behind a repository variable and relaxing the signing precondition; that work has not
-been done.
+been done. `pseudocode-linux.yml` is the fork's own workflow, separate from `release.yml`, and runs
+only when started by hand.
 
 ## Errors and what they mean
 
@@ -166,4 +200,10 @@ been done.
 | Release tag and DMG filename disagree         | The version bump missed `apps/server/package.json`.                                                                                                                |
 | "Check for updates" does nothing              | The build ran without `T3CODE_DESKTOP_UPDATE_REPOSITORY`, so the app has no `app-update.yml` and reports updates as disabled.                                      |
 | `The t3 CLI archive was NOT notarized`        | No notary credentials reached `build-cli-archive.ts`, so it signed without notarizing. A hand-run build must export `APPLE_KEYCHAIN_PROFILE`.                      |
-| SSH host: `publishes no t3 archive for ...`   | The release has no archive for that host. Only darwin-arm64 ships; install that `t3` version on the host by hand.                                                  |
+| SSH host: `publishes no t3 archive for ...`   | The release has no archive for that host. For Linux, run `pseudocode-linux.yml` for that tag; for Windows, install that `t3` version on the host by hand.          |
+| Linux workflow: `No release pseudocode-v...`  | `ship-mac.sh` has not created the release yet. Run it first; the workflow only adds to an existing release.                                                        |
+| Linux workflow: `Only a run from main ...`    | An uploading run was started from another branch. Start it from main, or pass `-f dry_run=true`.                                                                   |
+| Linux workflow: `... which is not on main`    | The release is pinned to a commit outside main's history. Cut the release from merged main with `ship-mac.sh`.                                                     |
+| Linux workflow: `Unexpected file from ...`    | The build produced a file outside the eight allowed names. Find out what made it before widening the list.                                                         |
+| `Could not check for release ...`             | `gh release view` failed for a reason other than "release not found". `ship-mac.sh` stops rather than risk a second draft with the same tag.                       |
+| Linux workflow: `... but the tag says ...`    | The release is pinned to a commit whose `apps/server/package.json` has another version, so the release was cut before the bump merged.                             |

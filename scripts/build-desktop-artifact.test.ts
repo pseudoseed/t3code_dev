@@ -233,6 +233,10 @@ const makeLinuxPackagedAppFixture = Effect.fn("test.makeLinuxPackagedAppFixture"
     return { stageDistDir } as const;
   },
 );
+function setAppNameEnv(value: string | undefined): void {
+  if (value === undefined) delete process.env.T3CODE_APP_NAME;
+  else process.env.T3CODE_APP_NAME = value;
+}
 
 it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
   it("names the artifact after the fork's app name, keeping upstream's when unset", () => {
@@ -428,6 +432,31 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       ),
     ),
   );
+
+  it.effect("names the updatable AppImage after the fork's app name", () => {
+    const original = process.env.T3CODE_APP_NAME;
+    const appImageName = (version: string) =>
+      createBuildConfig("linux", "AppImage", version, false, false, undefined, undefined).pipe(
+        Effect.map((config) => (config.appImage as { artifactName: string }).artifactName),
+      );
+    return Effect.gen(function* () {
+      setAppNameEnv(undefined);
+      assert.equal(yield* appImageName("0.0.37"), "T3-Code-${arch}.${ext}");
+      assert.equal(
+        yield* appImageName("0.0.38-nightly.20261026.3740"),
+        "T3-Code-Nightly-${arch}.${ext}",
+      );
+      setAppNameEnv("PseudoCode");
+      assert.equal(yield* appImageName("0.0.37"), "PseudoCode-${arch}.${ext}");
+    }).pipe(
+      Effect.ensuring(Effect.sync(() => setAppNameEnv(original))),
+      Effect.provide(
+        ConfigProvider.layer(
+          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "pingdotgg/t3code" } }),
+        ),
+      ),
+    );
+  });
 
   // pnpm writes "set this to true or false" placeholders into allowBuilds when a
   // tarball changes. pnpm ignores them, but the release build decode rejects them.
