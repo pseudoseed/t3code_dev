@@ -362,6 +362,8 @@
     ]
   ],
   "fdd298e5952bda51": "Responde a la pregunta para editar los mensajes en cola",
+  "efe351f7ec99eea8": "No se pudo leer esta respuesta.",
+  "15dd6ee655517763": "No se pudo reanudar la lectura.",
   "84207cfdd492fd97": "Contexto, sin código",
   "79ffc779b271fe0b": [
     [
@@ -2657,41 +2659,41 @@
     "."
   ],
   "4ebeb9bb8ffe15a4": [
-    "This client requires a newer server. Update PseudoCode on ",
+    "Este cliente necesita un servidor más reciente. Actualiza PseudoCode en ",
     ["host"],
-    " to connect."
+    " para conectarte."
   ],
   "061db4286660c980": "Este dispositivo no tiene conexión",
-  "a3dbd72ea0d169d0": "This device is still loading its Cloud Connect sign-in",
+  "a3dbd72ea0d169d0": "Este dispositivo aún está cargando su inicio de sesión de Cloud Connect",
   "bc1e9f13486ec3a5": [["host"], " está esperando a que alguien apruebe este dispositivo"],
-  "c588f486d64dbedc": [["host"], " runs an older PseudoCode"],
+  "c588f486d64dbedc": [["host"], " ejecuta una versión antigua de PseudoCode"],
   "1264a8595d7f54c0": "El reloj de este dispositivo no está en hora",
-  "4566e2a46eb720cc": [["host"], " is not linked to your Cloud Connect account"],
-  "ad75239b0e686f2a": "Cloud Connect returned an error",
+  "4566e2a46eb720cc": [["host"], " no está vinculado a tu cuenta de Cloud Connect"],
+  "ad75239b0e686f2a": "Cloud Connect devolvió un error",
   "9cb566bb725d2984": ["El túnel de ", ["host"], " aún se está configurando"],
-  "82f4555aab6e881e": ["Cloud Connect is not turned on for ", ["host"]],
+  "82f4555aab6e881e": ["Cloud Connect no está activado en ", ["host"]],
   "ec84381209552a7a": ["El túnel de ", ["host"], " no tiene conexión"],
-  "586956901cfe0130": ["Tunnel works, but PseudoCode on ", ["host"], " did not answer"],
-  "28b7395db5239227": ["PseudoCode on ", ["host"], " sent an unexpected answer"],
+  "586956901cfe0130": ["El túnel funciona, pero PseudoCode en ", ["host"], " no respondió"],
+  "28b7395db5239227": ["PseudoCode en ", ["host"], " envió una respuesta inesperada"],
   "1eaee247ae41504e": ["No se pudo resolver la dirección del túnel de ", ["host"]],
   "e10f24b8aaffb6cc": ["Falló la conexión segura con el túnel de ", ["host"]],
   "89afd6fd3f7e1da0": ["El túnel de ", ["host"], " rechazó la conexión"],
   "b55a208cde6310e5": [["host"], " no respondió a tiempo"],
   "0e7c41f9168ff3d4": "Este dispositivo no pudo preparar la conexión",
-  "a3bafd36f604ebdd": "Cloud Connect did not accept this device's sign-in",
-  "164cf2ff5a5fdf67": "This device can't reach Cloud Connect",
+  "a3bafd36f604ebdd": "Cloud Connect no aceptó el inicio de sesión de este dispositivo",
+  "164cf2ff5a5fdf67": "Este dispositivo no puede acceder a Cloud Connect",
   "8f820ec6dbabefd2": ["Este dispositivo no puede acceder al túnel de ", ["host"]],
-  "79dfb160c98579bf": ["Cloud Connect could not reach ", ["host"], "'s tunnel"],
-  "bba9a5f0a125f23a": ["PseudoCode on ", ["host"], " did not accept this device"],
-  "aa4121ada08400bb": ["PseudoCode on ", ["host"], " did not answer"],
+  "79dfb160c98579bf": ["Cloud Connect no pudo acceder al túnel de ", ["host"]],
+  "bba9a5f0a125f23a": ["PseudoCode en ", ["host"], " no aceptó este dispositivo"],
+  "aa4121ada08400bb": ["PseudoCode en ", ["host"], " no respondió"],
   "bb54c41bcdcd711b": [
     "En ",
     ["host"],
     ", revisa Ajustes > Compartir y acceso o ejecuta `t3 connect status`."
   ],
-  "0c69f6b3dbc42e34": "Connect this device to the internet. PseudoCode reconnects on its own.",
-  "010812c68b2ef6e1": "Wait a moment. PseudoCode retries on its own.",
-  "a58b4398d7917155": "If it keeps waiting, reload or restart PseudoCode on this device.",
+  "0c69f6b3dbc42e34": "Conecta este dispositivo a internet. PseudoCode se vuelve a conectar solo.",
+  "010812c68b2ef6e1": "Espera un momento. PseudoCode lo reintenta solo.",
+  "a58b4398d7917155": "Si sigue esperando, recarga o reinicia PseudoCode en este dispositivo.",
   "d8acbd125d2486c5": [
     "En un dispositivo ya conectado a ",
     ["host"],
@@ -2711,38 +2713,42 @@
     ["host"],
     "."
   ],
-  "dc101e3f64aa50b5": ["Update PseudoCode on ", ["host"], "."],
+  "dc101e3f64aa50b5": ["Actualiza PseudoCode en ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Activa la fecha y hora automáticas en este dispositivo y en ",
     ["host"],
     ", y vuelve a intentarlo."
   ],
-  "1be6798ae2c33eb9": "Check that this device is signed in to the same Cloud Connect account as the host.",
+  "1be6798ae2c33eb9": "Comprueba que este dispositivo ha iniciado sesión en la misma cuenta de Cloud Connect que el host.",
   "12ab2162268a8b34": [
-    "On ",
+    "En ",
     ["host"],
-    ", open Settings > Sharing & access and turn Cloud Connect on."
+    ", abre Ajustes > Compartir y acceso y activa Cloud Connect."
   ],
-  "58192239dad71746": "Wait a minute. PseudoCode retries on its own.",
-  "5f180125d7944925": "Wait a few minutes. PseudoCode retries on its own.",
+  "58192239dad71746": "Espera un minuto. PseudoCode lo reintenta solo.",
+  "5f180125d7944925": "Espera unos minutos. PseudoCode lo reintenta solo.",
   "e3f82d69d5f4af68": "Si sigue fallando, copia el diagnóstico e infórmalo.",
-  "0e3c03d0e92b2e1a": ["Make sure ", ["host"], " is awake and PseudoCode is running on it."],
+  "0e3c03d0e92b2e1a": [
+    "Asegúrate de que ",
+    ["host"],
+    " está activo y de que PseudoCode se está ejecutando en él."
+  ],
   "39eb7a38b5f05efa": [
     "Una VPN o un nodo de salida de Tailscale en ",
     ["host"],
     " puede bloquear el túnel (puerto 7844). Desactívalo o permite el túnel."
   ],
-  "2dce468e55499e2c": ["Open or restart PseudoCode on ", ["host"], "."],
+  "2dce468e55499e2c": ["Abre o reinicia PseudoCode en ", ["host"], "."],
   "9bf7e48e6694d2cf": ["Asegúrate de que ", ["host"], " está activo y conectado."],
-  "d3972296c0259be7": "Restart PseudoCode on this device.",
+  "d3972296c0259be7": "Reinicia PseudoCode en este dispositivo.",
   "a06bdd94d9a766d7": [
     "Si sigue fallando, quita ",
     ["host"],
     " de este dispositivo y vuelve a añadirlo."
   ],
-  "8dde09dbb7af9a71": "Sign out of Cloud Connect and sign in again.",
+  "8dde09dbb7af9a71": "Cierra sesión en Cloud Connect y vuelve a iniciarla.",
   "e074b845dd506894": "Comprueba la conexión a internet de este dispositivo.",
-  "3618004a60a65841": "A VPN, firewall, or ad blocker on this device can block Cloud Connect.",
+  "3618004a60a65841": "Una VPN, un firewall o un bloqueador de anuncios en este dispositivo puede bloquear Cloud Connect.",
   "78e71c35396e1200": "Una VPN, un firewall o un filtro DNS en este dispositivo puede bloquear el túnel.",
   "1a91e028fcc66d25": "Prueba otra red o añade una ruta directa, como una dirección de Tailscale.",
   "a13e24621d73dee1": [
@@ -2752,11 +2758,11 @@
     ["host"],
     "."
   ],
-  "9d1a48861db17651": ["Make sure PseudoCode is running on ", ["host"], "."],
+  "9d1a48861db17651": ["Asegúrate de que PseudoCode se está ejecutando en ", ["host"], "."],
   "908211dc25baaa25": "Vuelve a intentarlo. Si sigue fallando, copia el diagnóstico.",
   "d794ec1b0592d85a": "Este dispositivo",
   "febd60fc49e52e52": ["Túnel de ", ["host"]],
-  "87676fd689630d62": ["PseudoCode on ", ["host"]],
+  "87676fd689630d62": ["PseudoCode en ", ["host"]],
   "19525502f7f9d83d": "Causa",
   "142615b813f083e3": "Estado HTTP",
   "5097e97ca9105f0b": "Intentos",
@@ -2808,7 +2814,6 @@
   "9e0bfb0117e752dd": "La URL del entorno no es válida.",
   "78b74c9039fcde9a": "Solo se pueden editar los entornos bearer guardados.",
   "3aebd53b885b54da": "La credencial bearer guardada no está disponible.",
-  "91944040850cf263": "La etiqueta del entorno no puede estar vacía.",
   "226278a4e8c5308e": [
     "Actualiza PseudoCode en ",
     ["host"],
@@ -2835,7 +2840,6 @@
     ", que ya está guardado. Añádela como ruta desde los ajustes de ese entorno."
   ],
   "dbd54874f8c4c135": "El orden de rutas debe incluir cada ruta guardada una vez.",
-  "360b8f2b385cc941": "No se puede cambiar el nombre de los entornos de Cloud Connect aquí.",
   "35ae3cbd471897be": ["El perfil de conexión ", ["connectionId"], " no es una conexión bearer."],
   "da5aa1c1c5cb3638": ["El perfil de conexión ", ["connectionId"], " no es una conexión SSH."],
   "05d5d32d5a866e9e": "Tailscale HTTPS",
@@ -2884,7 +2888,7 @@
   "4f334daae8d6f5fd": "Este navegador no puede recibir la transmisión WebRTC del dispositivo.",
   "f1b60a28c714227b": "Este navegador no puede decodificar la transmisión de Android (WebCodecs no disponible).",
   "65dacd78e64ee408": "Este navegador no puede decodificar la transmisión de este dispositivo (WebCodecs no disponible).",
-  "62f2e4c22c1b668b": "Your DNS or firewall may be blocking Cloud Connect. Try another network, such as a different Wi-Fi or mobile data.",
+  "62f2e4c22c1b668b": "Puede que tu DNS o tu firewall estén bloqueando Cloud Connect. Prueba con otra red, como otra Wi-Fi o datos móviles.",
   "6fe2a1d2cdd2b639": "Puede que esté sobrecargado, en reposo o fuera de la red.",
   "94bf1f38fc8b649e": [["host"], " no confirmó el mensaje en 60 segundos."],
   "43f8b64a91308514": "URL de Git",
@@ -2921,9 +2925,9 @@
   "c0f95819f7b40c4a": "El relay rechazó la solicitud autenticada.",
   "d97bd3895f42af39": "El relay rechazó una prueba de vinculación de entorno caducada.",
   "ef1c3cc4ca798ef0": ["El relay rechazó la prueba de vinculación del entorno (", ["reason"], ")."],
-  "0dec4710a306fea8": "Relay has no active link for this environment. If it was deregistered from Cloud Connect, link it again on that machine.",
-  "c9fff584fcdefdb4": "The environment's Cloud Connect tunnel is still being set up.",
-  "3a3147f048f6e496": "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn Cloud Connect on.",
+  "0dec4710a306fea8": "El relay no tiene ningún vínculo activo para este entorno. Si se dio de baja de Cloud Connect, vuelve a vincularlo en esa máquina.",
+  "c9fff584fcdefdb4": "El túnel de Cloud Connect del entorno aún se está configurando.",
+  "3a3147f048f6e496": "Este entorno solo está vinculado para publicar la actividad de los agentes, así que no puede aceptar conexiones. En ese equipo, abre Ajustes > Compartir y acceso y activa Cloud Connect.",
   "0185144978496216": ["El relay rechazó la solicitud de conexión al entorno (", ["reason"], ")."],
   "7862e9408c2e2094": "El relay rechazó la solicitud de conexión al entorno.",
   "a7ae4d73f8f95762": ["El relay no pudo acceder al endpoint del entorno (", ["reason"], ")."],
@@ -2938,11 +2942,11 @@
   ],
   "0eb6b4d6d8d550e8": ["El relay no puede aprovisionar el endpoint gestionado (", ["reason"], ")."],
   "874bfa91fbc22b19": [
-    "Relay refused the link: this account already has its maximum of ",
+    "El relay rechazó el vínculo: esta cuenta ya tiene el máximo de ",
     ["maxTunnels"],
-    " managed tunnels. Unlink an environment, or link a paid T3 Chat account in your Cloud Connect account settings on web or desktop. Pro raises the default limit to ",
+    " túneles gestionados. Desvincula un entorno o vincula una cuenta de pago de T3 Chat en los ajustes de tu cuenta de Cloud Connect en la web o en el escritorio. Pro sube el límite predeterminado a ",
     ["pro"],
-    " and Premier to ",
+    " y Premier a ",
     ["premier"],
     "."
   ],
@@ -2957,10 +2961,15 @@
     ["reason"],
     ")."
   ],
+  "60b223a4ed49fb07": "La clave de este equipo cambió. Actualiza y vuelve a comparar el código.",
+  "93cd1976850fed52": ["El relay rechazó la solicitud del equipo (", ["reason"], ")."],
+  "2bd26446508bc312": "Esta solicitud de equipo ya no existe.",
+  "c68e969fff89a16e": "Esta solicitud de equipo ya se gestionó.",
+  "6fc38d4f0413a5d5": "Hay demasiados equipos esperando para esta dirección.",
   "95690dfe04bff138": ["El relay encontró un error interno (", ["reason"], ")."],
   "451052f59781a678": "Se agotó el tiempo de espera del relay antes de terminar la solicitud (HTTP 504). Vuelve a intentarlo en unos minutos. Si sigue fallando, copia el ID de traza cuando lo informes.",
   "cd1b7f7fe4209f60": ["El relay devolvió un HTTP ", ["status"], " inesperado."],
-  "907ca2e39517146f": "Offline for a while, so its Cloud Connect tunnel was removed. Start PseudoCode on that computer and update it to the latest version to reconnect.",
+  "907ca2e39517146f": "Estuvo sin conexión un tiempo, así que se eliminó su túnel de Cloud Connect. Inicia PseudoCode en ese equipo y actualízalo a la última versión para volver a conectar.",
   "2047a3b7ca77f365": "No se pudo cargar la clave de prueba DPoP del relay.",
   "9516251633488486": "Se agotó el tiempo del intercambio del token de acceso DPoP del relay.",
   "1860144bdea16f13": "Se agotó el tiempo al listar los entornos del relay.",
@@ -2977,6 +2986,9 @@
   "aac81e62cf8cd19b": "Se agotó el tiempo de la consulta del vínculo de T3 Chat en el relay.",
   "fd16edb8e14be650": "Se agotó el tiempo de la solicitud de vínculo de T3 Chat en el relay.",
   "3757a7e7e6614061": "Se agotó el tiempo al desvincular T3 Chat en el relay.",
+  "ee5ae0984a30bebf": "Se agotó el tiempo al cargar las solicitudes de equipos.",
+  "d9496b9763a7f3b3": "Se agotó el tiempo al añadir el equipo.",
+  "54466884913fc9fd": "Se agotó el tiempo al rechazar el equipo.",
   "3972e190f347696f": "La URL del relay debe ser un origen HTTPS seguro y absoluto.",
   "ea5ada135b0ccf17": "No se pudo intercambiar el token de acceso DPoP del relay.",
   "737d3906ffff5cc6": "No se pudo intercambiar el token de acceso DPoP del relay:",
@@ -3008,17 +3020,24 @@
   "2a84feba2a5a0f50": "No se pudo iniciar la vinculación de T3 Chat:",
   "2574c185a04794cc": "No se pudo desvincular la cuenta de T3 Chat.",
   "9aede2e3f482a399": "No se pudo desvincular la cuenta de T3 Chat:",
+  "3fee85a44fb6e14e": "No se pudieron cargar las solicitudes de equipos.",
+  "56aab9a5adf8bd92": "No se pudieron cargar las solicitudes de equipos:",
+  "64d07c90396d11ae": "No se pudo añadir el equipo.",
+  "d94081fe7365f85b": "No se pudo añadir el equipo:",
+  "a91876ba6f77c9da": "No se pudo rechazar el equipo.",
+  "9d4f6d521e23b390": "No se pudo rechazar el equipo:",
   "732a89aba392f0e2": "El relay concedió ámbitos inesperados al token de acceso DPoP.",
   "5f452876d6f22e93": "No se pudo crear la prueba DPoP del token del relay.",
   "5ccb5d6ac62fb4c4": "No se pudo crear la prueba DPoP de la solicitud al relay.",
-  "01e94d1cf3de24c6": "Could not obtain the Cloud Connect session token.",
-  "b879e2688eaf7241": "Timed out obtaining the Cloud Connect session token.",
-  "b2db77b265dd9a43": "The Cloud Connect session token is unavailable.",
-  "0f8190b5ff5522db": "Sign in to Cloud Connect before deregistering an environment.",
-  "74f0521328576370": "Sign in to Cloud Connect before linking T3 Chat.",
-  "e3c8e0585d345b18": "Sign in to Cloud Connect before unlinking T3 Chat.",
-  "3bdda6b063961ff7": "Sign in to Cloud Connect before loading relay data.",
-  "3bd7bdcd807bb62f": "Could not load Cloud Connect data.",
+  "01e94d1cf3de24c6": "No se pudo obtener el token de sesión de Cloud Connect.",
+  "b879e2688eaf7241": "Se agotó el tiempo al obtener el token de sesión de Cloud Connect.",
+  "b2db77b265dd9a43": "El token de sesión de Cloud Connect no está disponible.",
+  "0f8190b5ff5522db": "Inicia sesión en Cloud Connect antes de dar de baja un entorno.",
+  "74f0521328576370": "Inicia sesión en Cloud Connect antes de vincular T3 Chat.",
+  "e3c8e0585d345b18": "Inicia sesión en Cloud Connect antes de desvincular T3 Chat.",
+  "bfcfeb86b520b225": "Inicia sesión en Cloud Connect antes de añadir o rechazar un equipo.",
+  "3bdda6b063961ff7": "Inicia sesión en Cloud Connect antes de cargar los datos del relay.",
+  "3bd7bdcd807bb62f": "No se pudieron cargar los datos de Cloud Connect.",
   "3d04fa76db44a4c8": ["Esta conexión requiere ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " no está conectado."],
   "0521142bfed308ba": [
@@ -3353,7 +3372,7 @@
   "bebcd316dae945d9": "Esto solo quita las entradas del proyecto, no los archivos del disco.",
   "35dbd4fa0d95b57e": "Las demás entradas de este proyecto agrupado no se ven afectadas.",
   "0e54bead1984a4c7": "Esta acción no se puede deshacer.",
-  "ff6b29d0e7383768": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen PseudoCode.",
+  "ff6b29d0e7383768": "Esta sesión del entorno ya no es válida (invalid_credential). Actualiza la página o cierra y vuelve a abrir PseudoCode.",
   "f35ed412353e4761": "El entorno no respondió a la solicitud de la PR.",
   "fbd8f6c6e68baa18": "Se eliminó el entorno.",
   "d08ccb18ce9f350f": "La conexión HTTP del entorno no está lista.",
@@ -3535,6 +3554,7 @@
     ]
   ],
   "e9f7bbee69f6ff6b": [["items"], " y ", ["last"]],
+  "9cbfb8fc9be6b579": ["Siguiendo las solicitudes de incorporación ", ["references"]],
   "6c9cb181dee397d3": ["Esperando · ", ["label"]],
   "d6e16bc660376879": ["Ejecutando · ", ["label"]],
   "82aeb2358dc16045": ["Esperando a ", ["groups"]],
@@ -3760,7 +3780,6 @@
   "89e943b7b71b1bef": "Esta conexión no tiene acceso al diagnóstico ni al uso.",
   "9f57a1daf0a75a15": "Historial de sesiones e inicio de sesión",
   "a8c1a1e41c6653b5": "Base de datos de uso y clave de Go",
-  "a3bf51268bc1a6eb": "Historial de conversaciones",
   "38d3b175ee996092": "Uso de la cuenta desde Cursor",
   "991b6ef93df44316": "Historial de sesiones",
   "ffe2543835965fb9": ["Actualizando ", ["provider"], "…"],
@@ -6156,7 +6175,7 @@
   "6d29eb163aa86dc7": ["Caduca en ", ["duration"]],
   "33097b99f6ffff3b": "El archivo no está disponible en este equipo.",
   "5e082ee6394012c0": "No se puede arrastrar el archivo",
-  "768cbc450a6a5ddf": "Version mismatch. Try syncing the client and server to the same PseudoCode version.",
+  "768cbc450a6a5ddf": "Las versiones no coinciden. Prueba a sincronizar el cliente y el servidor a la misma versión de PseudoCode.",
   "5a9071da109c45cb": "Ese archivo de tema no es un JSON válido.",
   "891e0ec4c7b45484": "Tema de VS Code",
   "a7bcc4ed3e4e3383": "Ese tema de VS Code no tiene el color \"editor.background\", así que no hay nada a partir de lo que crear una paleta.",
@@ -6219,7 +6238,7 @@
     ["port"],
     " se ejecuta en otro equipo y el reenvío de puertos no está disponible para él ahora."
   ],
-  "8c9016fd048b1fac": "Could not read Cloud Connect link state.",
+  "8c9016fd048b1fac": "No se pudo leer el estado del vínculo con Cloud Connect.",
   "1bd3d2043eeca3bf": "No se pudo abrir el almacenamiento de claves DPoP.",
   "2921b05cd53a6a10": "No se pudo leer la clave DPoP.",
   "5794512fbf5eb6cb": "No se pudo escribir la clave DPoP.",
@@ -6232,7 +6251,7 @@
   "3f9563182b529c14": "No se pudo firmar la prueba DPoP.",
   "ff1dd4ea3170126c": "No se pudo comprobar la disponibilidad del cliente del relay.",
   "484cc24e01e9b6b0": [
-    "PseudoCode cannot install the relay client automatically on ",
+    "PseudoCode no puede instalar automáticamente el cliente del relay en ",
     ["platform"],
     "-",
     ["arch"],
@@ -6272,15 +6291,15 @@
   "cd3a41b16e4b50ec": "Se agotó el tiempo de espera de Cloud Connect. Vuelve a intentarlo.",
   "dca9bd78540b5ed9": "No se pudo acceder a Cloud Connect. Comprueba tu red.",
   "781a804ca8726b61": "Cloud Connect no está disponible. Vuelve a intentarlo.",
-  "12bd0c2a9a896213": "Could not update Cloud Connect access.",
+  "12bd0c2a9a896213": "No se pudo actualizar el acceso a Cloud Connect.",
   "385a9f8ad88f5675": [["message"], " ID de traza: ", ["traceId"]],
-  "5504c9fe1684ba79": "Could not update Cloud Connect",
+  "5504c9fe1684ba79": "No se pudo actualizar Cloud Connect",
   "2ca15ba9ec14d00b": "Copiar ID de traza",
   "a5f88f29cfa6eec8": "Elige primero un entorno.",
-  "0288772cc60f9e10": "This connection needs permission to view and manage Cloud Connect settings.",
-  "162415f0786de927": "Wait until the current Cloud Connect settings can be read.",
-  "935199d7f4bf9e4e": "Disconnected here, but Cloud Connect still lists it. Remove it in Account.",
-  "5823d1662def842c": "Sign in to Cloud Connect before enabling this.",
+  "0288772cc60f9e10": "Esta conexión necesita permiso para ver y gestionar los ajustes de Cloud Connect.",
+  "162415f0786de927": "Espera hasta que se puedan leer los ajustes actuales de Cloud Connect.",
+  "935199d7f4bf9e4e": "Desconectado aquí, pero Cloud Connect aún lo muestra. Quítalo en Cuenta.",
+  "5823d1662def842c": "Inicia sesión en Cloud Connect antes de activar esto.",
   "fcdee8208e185528": "Esta conexión necesita permiso para configurar el relé antes de configurar Cloud Connect.",
   "4dab407e4b5bb516": "Elige una carpeta en la otra máquina.",
   "36ece9a6a959f73c": "No se pudo iniciar la clonación.",
@@ -6828,7 +6847,7 @@
   "dd2bf8db8f44ab76": "Sin commit",
   "bdad1a43dd00bd8f": "Cambios",
   "47e42af053fd291e": ["Turno ", ["count"]],
-  "08ee131f304c3cfa": "Commit",
+  "08ee131f304c3cfa": "Hacer commit",
   "7a5d1c9379d91c1d": "Último turno",
   "44ef16f15cee8fc2": "Carpeta del proyecto",
   "e1672565cc9545a3": "Cargando el diff de la llamada a herramienta...",
@@ -6937,7 +6956,7 @@
   "2c7dd1701c1e4878": "El proveedor registró el contenido del archivo sin un diff.",
   "7af7238975f15a8f": "Cargando código...",
   "0b9f7b7a24d4faf3": ["Máquina, ", ["label"]],
-  "658fbe732fdf160e": "PseudoCode environment",
+  "658fbe732fdf160e": "Entorno de PseudoCode",
   "6f06b922ea9c03e7": "Máquina que no está en esta app",
   "ad68fc61081a248e": "VM en la nube",
   "4d1054ac404cc03d": "Linux/WSL",
@@ -7262,6 +7281,7 @@
   "105f99a4e5b6c362": "Archivos",
   "72c74536ea4cbbb4": "Listo",
   "b0d6a54da63aa886": "Editar",
+  "9bbecec926c3b695": "Reintentar",
   "f780864e3218484a": "ninguno",
   "df6dad594cd78417": "Excluido",
   "983426d3b3735ae3": "Mensaje del commit (opcional)",
@@ -7622,7 +7642,7 @@
   "d71dae2d1974f886": ["Pulsa ", ["shortcut"], " otra vez para salir"],
   "95edd468c7119d8f": "No se pudo volver a abrir la vista",
   "158a785cabe10dda": "Panel de trabajo",
-  "1824d15b3abbe2eb": "Browser previews are only available in the PseudoCode desktop app.",
+  "1824d15b3abbe2eb": "Las vistas previas del navegador solo están disponibles en la app de escritorio de PseudoCode.",
   "0391227db64b87f9": "Las terminales solo están disponibles desde un hilo de proyecto.",
   "102c7f0fb471514a": "Los archivos solo están disponibles cuando hay un proyecto abierto.",
   "f50dec606ae09c8d": "El diff solo está disponible para hilos del servidor en repositorios Git.",
@@ -7644,7 +7664,7 @@
   "e80ac53c256085a3": "Archivos",
   "40fbe6a49d8e0c2b": "Diff",
   "3b14d39c5094189f": "Elementos vinculados",
-  "77c0f975e83753fb": "Issues",
+  "77c0f975e83753fb": "Incidencias",
   "2d7e4a9af000a6ce": "Read and open this project's issues.",
   "1764defd1d3b1deb": "Dispositivo",
   "c3117cc485d775d5": "Mira un simulador de iOS o un emulador de Android.",
@@ -7661,6 +7681,7 @@
   "875970433cb2726c": "Nombre de la pestaña del dispositivo",
   "7ce4f5a680529296": [["title"], ", ", ["state"]],
   "21eea487049664c8": "Abrir en la vista principal",
+  "5ecf4ad2b003c0c6": "Mantener abierta",
   "c8f1a564df775b96": "Cambiar nombre",
   "59ae8adc37d6edc8": "Duplicar",
   "0d1065ad89bd06ba": "Cerrar las pestañas seleccionadas",
@@ -7766,9 +7787,9 @@
   ],
   "bb3c0629dd10fa7b": "No se pudo copiar el comando de actualización",
   "a070ffbc979fd554": [
-    "Update the PseudoCode desktop app that runs the ",
+    "¿Actualizar la app de escritorio de PseudoCode que ejecuta ",
     ["serverLabel"],
-    "? It will close and relaunch on that machine."
+    "? Se cerrará y se volverá a abrir en esa máquina."
   ],
   "791034d8f578b489": "Copiar comando de actualización",
   "e57d9acafee56822": "Copiar comando de reinicio",
@@ -7955,6 +7976,7 @@
   "3cfff9baf0809826": "Solicitud de invitado",
   "fdfb7966ab932a7c": "Se necesita una respuesta",
   "c14ef1651db95d7f": "Abrir hilo",
+  "f3de0e2fedbaace6": "No se pudo cargar este hilo",
   "70bdebaa3d291d3b": "Hilo no disponible",
   "a351ebbdcf1a3f7a": "Este hilo está en un entorno al que esta app no está conectada.",
   "54fccb6e1ebbd42a": [["label"], ":"],
@@ -8429,9 +8451,9 @@
   "d8b012879dd4aea8": ["Imagen adjunta, ", ["name"], ", ", ["size"]],
   "c8cd74c7315ff2e9": ["Contexto no disponible, ", ["label"]],
   "37f1cbba3275d771": "Esta instalación usa la arquitectura correcta.",
-  "1416285654cc54b4": "This Mac has Apple Silicon, but PseudoCode is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
-  "6a12b1f6ffc83d12": "This Mac has Apple Silicon, but PseudoCode is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.",
-  "c578f82d876f5f5e": "This Mac has Apple Silicon, but PseudoCode is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.",
+  "1416285654cc54b4": "Este Mac tiene Apple Silicon, pero PseudoCode sigue ejecutando la versión para Intel con Rosetta. Descarga la actualización disponible para cambiar a la versión nativa para Apple Silicon.",
+  "6a12b1f6ffc83d12": "Este Mac tiene Apple Silicon, pero PseudoCode sigue ejecutando la versión para Intel con Rosetta. Reinicia para instalar la versión para Apple Silicon descargada.",
+  "c578f82d876f5f5e": "Este Mac tiene Apple Silicon, pero PseudoCode sigue ejecutando la versión para Intel con Rosetta. La próxima actualización de la app la sustituirá por la versión nativa para Apple Silicon.",
   "58403ab5a809153d": [
     "No se aplicó la actualización ",
     ["version"],
@@ -8461,11 +8483,11 @@
   "1d45e88138b4a837": "Actualización lista para descargar",
   "f44a122983fb1952": "Actualización lista para instalar",
   "3b49020eef43f869": [
-    "Install update ",
+    "¿Instalar la actualización ",
     ["version"],
-    " and restart PseudoCode?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing."
+    " y reiniciar PseudoCode?\n\nSe interrumpirán las tareas en curso. Asegúrate de estar listo antes de continuar."
   ],
-  "3f9344782528d033": "Install update and restart PseudoCode?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+  "3f9344782528d033": "¿Instalar la actualización y reiniciar PseudoCode?\n\nSe interrumpirán las tareas en curso. Asegúrate de estar listo antes de continuar.",
   "592fa6b64e637926": "Las actualizaciones automáticas no están disponibles en esta compilación.",
   "21f3082feec7a4a3": "Actualizaciones no disponibles",
   "785d723afe13e35d": "Buscar actualizaciones",
@@ -8485,7 +8507,7 @@
   "ac6056a72d92d747": "El comando es obligatorio.",
   "5a1e279044183e5f": "No se pudo guardar la acción.",
   "62f028f671eb6131": "Elegir icono",
-  "beb87ea1e0d728a0": "Test",
+  "beb87ea1e0d728a0": "Probar",
   "c1ba0779be6482c2": "Pulsa el atajo",
   "c0018424e1f46ddb": [
     "¿Eliminar la acción \"",
@@ -8604,8 +8626,8 @@
     ["appVersion"],
     " y vuelve a intentarlo."
   ],
-  "f996cbdfe82e6c29": "Sign in to Cloud Connect to connect this environment.",
-  "6ddac3817c0e529e": "The Cloud Connect session is unavailable.",
+  "f996cbdfe82e6c29": "Inicia sesión en Cloud Connect para conectar este entorno.",
+  "6ddac3817c0e529e": "La sesión de Cloud Connect no está disponible.",
   "584160a2f4e6cbc8": ["No se pudo cargar la credencial principal del escritorio: ", ["cause"]],
   "a35015b99f6767d7": "Los entornos SSH solo están disponibles en la app de escritorio.",
   "56bf3393b6277ba5": ["No se pudo desconectar el entorno SSH: ", ["cause"]],
@@ -8624,10 +8646,12 @@
   ],
   "48a27989d7021873": ["No se pudieron listar los destinos: ", ["cause"]],
   "973e4a358c53313f": ["No se pudieron listar los destinos desactivados: ", ["cause"]],
+  "90dc1a10c5f91071": ["No se pudieron listar los destinos fijados: ", ["cause"]],
   "85597037a07d509b": ["No se pudo registrar la conexión: ", ["cause"]],
   "23deac1c3ab0c1ab": ["No se pudieron definir las rutas de la conexión: ", ["cause"]],
   "a16c00b0b70123d2": ["No se pudo quitar la conexión: ", ["cause"]],
   "0aec0587f838a979": ["No se pudo cambiar la activación de la conexión: ", ["cause"]],
+  "a76c815f75905b7c": ["No se pudo fijar la conexión: ", ["cause"]],
   "a07cfe14a1b67ee4": ["No se pudo cargar el shell: ", ["cause"]],
   "63ad088bf0d29f54": ["No se pudo guardar el shell: ", ["cause"]],
   "dca14d90e7fef651": ["No se pudo cargar el hilo: ", ["cause"]],
@@ -8756,6 +8780,10 @@
   "609cb65aa4b24ee9": "No se pudo copiar el texto al portapapeles.",
   "a2e88c6000ce259f": "La API del portapapeles no está disponible al leer texto.",
   "29e03bbf849d87e3": "No se pudo leer el texto del portapapeles.",
+  "2738331b829934c0": "No se pudo fijar el entorno",
+  "97f8c83ea826b655": "No se pudo desfijar el entorno",
+  "fd9d8d170c75cbb5": "Error al fijar el entorno.",
+  "4836930a469c8a9c": "Error al desfijar el entorno.",
   "d0615e8d78797816": ["No se pudo crear el repositorio de ", ["label"]],
   "5c159f439485e134": [
     ["error"],
@@ -9023,7 +9051,7 @@
     " para cambiar sus ajustes."
   ],
   "886648d451e3a22e": "La vista previa solo está en el escritorio",
-  "ca5a130bae8ffbd0": "Open PseudoCode in the desktop app to use the in-app preview.",
+  "ca5a130bae8ffbd0": "Abre PseudoCode en la app de escritorio para usar la vista previa integrada.",
   "ea57f4b5a0a6b25f": [
     [
       "mode",
@@ -9290,10 +9318,12 @@
   "9589508432b3f913": "Haz clic en la cita para volver a intentarlo.",
   "6d81f52fa8882a54": "El texto citado ha cambiado",
   "e6314752a98ebf43": "Se muestra la respuesta original. La cita guardada no cambia.",
+  "f6b33f6c6ccc404d": "Acciones de selección",
   "ffabe82493bb2edc": "La selección es demasiado larga para citarla",
   "9e1e62e0dcb6c4a6": "Citar la selección en el cuadro de mensaje",
   "3f14c9a413fb5094": "Acortar selección",
   "66181bbbc33b88fc": "Citar",
+  "a64fc1719e73c34e": "Leer desde aquí",
   "b4e94c16db1d9373": "subagente",
   "a296bc3c238859b9": "comando",
   "b6ef047cb7b6c0dd": "monitor",
@@ -9704,6 +9734,7 @@
   "2b36dc7c5be8ad4e": "Elemento siguiente",
   "49e543f73bb88d18": "Vuelve a conectarte a este entorno y abre de nuevo el contenido.",
   "d6b607cda6d4b09c": "El entorno devolvió una URL de contenido no válida.",
+  "f983c86e40757526": ["Línea ", ["lineStart"]],
   "a2d36524ccd2b5fb": ["Líneas ", ["lineStart"], "–", ["lineEnd"]],
   "f63fb71a692af97e": "Contenido del archivo",
   "a74ff7b09cc64019": [
@@ -9954,7 +9985,6 @@
       "v": "v"
     }
   ],
-  "9bbecec926c3b695": "Reintentar",
   "de5331276861cb54": "Copiar mensaje",
   "4e61e6a74e395adc": [
     [
@@ -9968,6 +9998,7 @@
   ],
   "42b5d2e261922d73": "Intento reemplazado",
   "c2cd1abeed1da46d": "Compactación del contexto",
+  "96596a9c1cf43dcc": "No se pudo leer en voz alta",
   "b155a9a21242207e": "Contexto de",
   "fe3b3460786d3529": "Subagente de",
   "06eaa31e4413f4f0": "Abrir el hilo principal",
@@ -10166,6 +10197,12 @@
   "459bdd06ca72b5c2": "No hay modelos disponibles para este proveedor.",
   "76b7c1e02f8274aa": ["El proveedor ", ["provider"], " no está disponible."],
   "41d6c5d93adb0138": ["El proveedor ", ["provider"], " tiene disponibilidad limitada."],
+  "5361d09fdf72c0cd": "este equipo",
+  "54fa0bbc8be95432": [["provider"], " no está configurado en ", ["computer"]],
+  "6b73fbb752c59656": [["provider"], " no tiene la sesión iniciada en ", ["computer"]],
+  "4a14ba73f6dafbae": "Instálalo e inicia sesión. Tarda aproximadamente un minuto.",
+  "dee784c753004b05": "Inicia sesión para usarlo aquí.",
+  "c363944848453019": ["Descartar la configuración de ", ["provider"]],
   "dce129cd3f56619c": [["provider"], " no está autenticado"],
   "cb0e108b39b89905": ["Se sabe que ", ["provider"], " ", ["version"], " tiene fallos"],
   "a7c80eb2a41fc8e0": [["provider"], " ", ["version"], " no es compatible"],
@@ -10223,9 +10260,19 @@
   "0a390286be34ef82": "Guardando",
   "aa48b4d278b7fae5": "Editando en el cuadro de mensaje",
   "49414ffb9aed57ab": "Quitar de la cola",
-  "84ec20b8f19ee279": "Sent by PseudoCode",
+  "84ec20b8f19ee279": "Enviado por PseudoCode",
   "ded43a280aed9f20": "Abrir hilo",
   "7635dd64bbbe10ec": "Abrir automatización",
+  "a5f0bcfda41e0b8c": "Reanudar lectura",
+  "945aec5c9eb93728": "Pausar la lectura",
+  "e8390228d598643b": "Leer en voz alta",
+  "da71f3e542e592d1": "Preparando la lectura",
+  "93efe2d31392f93f": "En pausa",
+  "1651b2b4470b3502": "Leyendo en voz alta",
+  "ee5965c6551e270b": "Ir a la posición actual",
+  "3156457de567e2e3": "Velocidad de lectura en voz alta",
+  "88e63f144acff25e": "Dejar de leer",
+  "912fdb97fe4427d7": "Cancelar la generación de voz",
   "6f0e108a57a89d78": "Pull requests no disponibles",
   "10450ace1fc75ff3": "Actualiza el servidor de PseudoCode de este entorno para explorar pull requests.",
   "9d4dd7d1d3c2c1bf": "Issues no disponibles",
@@ -10270,7 +10317,6 @@
   "7a154fc43cac9327": "Attempt",
   "7cff7db31832e851": "tool calls",
   "a004925201ea5f96": ["Fragmento de terminal, ", ["label"]],
-  "f983c86e40757526": ["Línea ", ["lineStart"]],
   "5ab46cb99970414f": "Salida de terminal capturada",
   "557a3ede45db441c": ["Fragmento de terminal, ", ["label"], ", caducado"],
   "ebd68575d384a0ee": [
@@ -10394,6 +10440,27 @@
   "0d10fae8b000d03a": ["Asignados: ", ["names"]],
   "42f634397f3960aa": "Mostrar en los detalles del hilo",
   "e3738ef0423ddfe7": "Restablecer al valor predeterminado",
+  "378baf0052fef265": [
+    ["free"],
+    " libres en ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " disco"],
+        "other": [["count"], " discos"]
+      }
+    ]
+  ],
+  "0ac46648469c172c": [["used"], " / ", ["total"], " usados (", ["percent"], "%)"],
+  "dad537d19fd2b20d": [["free"], " libres de ", ["total"]],
+  "db135655b9ec1f23": [["percent"], "% usado · 1 disco · ", ["name"]],
+  "5e392fe6184a9cfd": [["percent"], "% usado"],
+  "6e3c8364346c2462": ["Casi sin espacio en disco · ", ["free"], " libres"],
+  "73c1c19ec2b2398d": "Casi sin espacio en disco",
+  "dc7dde9e5aa8c55e": "Los agentes fallan cuando el disco se llena. Libera espacio o elimina los worktrees sin usar.",
+  "58a95270c996a4c9": ["Poco espacio en disco · ", ["free"], " libres"],
+  "8c4d63afc3ec27fc": "Poco espacio en disco",
   "6db1a671fe0d556c": "Carga del equipo",
   "a249c54a2e2de3b4": "CPU",
   "15166c1be00d83be": "No disponible",
@@ -10412,8 +10479,7 @@
   "1c528b5b00db717f": [["available"], " disponibles"],
   "2a38ecc77815d9a8": "Los agentes esperan una y otra vez mientras el sistema libera memoria.",
   "b4d3e3d43fd03323": "Disco",
-  "76e2fbdd0af19a6b": [["free"], " libres"],
-  "ff511391ac250777": "Donde PseudoCode guarda sus datos y worktrees",
+  "41301931ddd142c7": [["used"], " de ", ["total"], " usados, ", ["free"], " libres"],
   "8ab1235557b08956": "Elige qué mostrar",
   "f3e7ef7251a8e6f4": "Añadido al cuadro de mensaje",
   "14f9582ca9470f21": "La tarea está en el cuadro de mensaje. Revísala y envíala.",
@@ -11275,12 +11341,17 @@
   "d20f79d41609a48e": "Bloque de código del chat",
   "31b60d3150b19482": "Esta pregunta no admite adjuntos.",
   "ae7c801438d57a3c": ["'", ["name"], "' no se pudo leer como imagen."],
-  "422734bb99eac85f": ["Puedes adjuntar hasta ", ["max"], " archivos por mensaje."],
   "e6fe89c225496515": [
     "'",
     ["name"],
     "' no es un tipo de imagen compatible. Adjunta imágenes GIF, HEIC, HEIF, JPEG, PNG o WebP."
   ],
+  "019717b4c58809c6": [
+    "'",
+    ["name"],
+    "' es demasiado grande para adjuntarlo, incluso después de comprimirlo."
+  ],
+  "422734bb99eac85f": ["Puedes adjuntar hasta ", ["max"], " archivos por mensaje."],
   "d4e09351930b6f94": ["'", ["name"], "' está vacío o no se pudo leer."],
   "c6ccb0295c76cfbb": ["Texto pegado grande adjuntado como ", ["name"]],
   "e21de5544877528d": [
@@ -11288,11 +11359,6 @@
     " · Usa ",
     ["shortcut"],
     " para mantener en línea un texto pegado grande."
-  ],
-  "019717b4c58809c6": [
-    "'",
-    ["name"],
-    "' es demasiado grande para adjuntarlo, incluso después de comprimirlo."
   ],
   "0fcedfe017ea763a": [
     "No se pudo restaurar ",
@@ -11567,11 +11633,11 @@
   "5f22769ea6e0ca23": "Clientes móviles",
   "e3fdf96d0915cc82": "Dispositivos móviles que reciben notificaciones de tus entornos.",
   "fe4e834cd36123fe": "No hay clientes móviles",
-  "73685ecd8455cd07": "Install PseudoCode on your phone and sign in to Cloud Connect to get push notifications and Live Activities.",
+  "73685ecd8455cd07": "Instala PseudoCode en tu teléfono e inicia sesión en Cloud Connect para recibir notificaciones push y Actividades en directo.",
   "de111af2fe5653a6": "No se pudieron cargar los clientes móviles",
-  "4883b57cfb99a241": "Cloud Connect settings",
-  "41e9506d5aa1865e": "It's no longer on your Cloud Connect account.",
-  "7fa3e05e3272bee6": "Cloud Connect settings",
+  "4883b57cfb99a241": "Ajustes de Cloud Connect",
+  "41e9506d5aa1865e": "Ya no está en tu cuenta de Cloud Connect.",
+  "7fa3e05e3272bee6": "Ajustes de Cloud Connect",
   "9bcc27e193d36027": [
     "¿Quitar ",
     {
@@ -11582,16 +11648,16 @@
   ],
   "e4881cc289fa945c": "Esto olvida aquí su emparejamiento, sus credenciales y sus hilos en caché.",
   "0062b69af0856997": [
-    "It stays on your Cloud Connect account and keeps its host space. Deregister it in",
+    "Sigue en tu cuenta de Cloud Connect y conserva su plaza de host. Dalo de baja en",
     " ",
     {
       "i": 1,
       "v": "v"
     },
-    " to free it."
+    " para liberarla."
   ],
   "c4efeea6ad936cab": [
-    "This doesn't change your Cloud Connect account. To deregister it there, use",
+    "Esto no cambia tu cuenta de Cloud Connect. Para darlo de baja allí, usa",
     " ",
     {
       "i": 1,
@@ -11601,11 +11667,11 @@
   ],
   "3bd17825c03a079e": "Quitar de este dispositivo",
   "370373fee56b36cc": [
-    "Link a paid T3 Chat account for more Cloud Connect tunnels: up to ",
+    "Vincula una cuenta de pago de T3 Chat para tener más túneles de Cloud Connect: hasta ",
     ["pro"],
-    " with Pro, ",
+    " con Pro y ",
     ["premier"],
-    " with Premier."
+    " con Premier."
   ],
   "b585750ca136f35d": "No vinculado",
   "9a17753b519411c1": "Confirmas el vínculo en t3.chat.",
@@ -11652,7 +11718,7 @@
     "para tener más túneles"
   ],
   "c62b030942233a2e": "No se pudo cargar el vínculo con T3 Chat",
-  "5bb991824dbb13b2": "This Cloud Connect server does not support T3 Chat linking.",
+  "5bb991824dbb13b2": "Este servidor de Cloud Connect no permite vincular T3 Chat.",
   "ac298836b1483a1a": [
     "Confirma en",
     " ",
@@ -11664,8 +11730,8 @@
     " y selecciona Actualizar."
   ],
   "31fadd485ae00e09": "Cloud Connect",
-  "29e977f9f9604dd4": "Retry Cloud Connect",
-  "064643ea1fb86e84": "Sign in to Cloud Connect",
+  "29e977f9f9604dd4": "Reintentar Cloud Connect",
+  "064643ea1fb86e84": "Iniciar sesión en Cloud Connect",
   "e6c774f715d65012": "Fecha de vinculación no disponible",
   "94faa9bf76c95da8": ["Vinculado el ", ["date"]],
   "d72c13c30407b66f": "Túnel gestionado",
@@ -11674,7 +11740,7 @@
   "531e92cd18322177": "Dando de baja…",
   "69ab232e17f6e4b2": "Dar de baja",
   "5edb5dd2581f34f0": "Servidor dado de baja",
-  "996fe7461970396d": "Cloud Connect access was revoked and a host space is now available.",
+  "996fe7461970396d": "Se revocó el acceso a Cloud Connect y ahora hay una plaza de host disponible.",
   "899d14ca4313cbfc": "No se pudo dar de baja el servidor.",
   "c99e8d1021a90ea8": "No se pudo dar de baja el servidor",
   "e8205a3b0f0edb04": "Environments registered to your account. Connections on this device are managed in Settings.",
@@ -11688,25 +11754,25 @@
     },
     "» se quitará de esta cuenta."
   ],
-  "27793907f434685c": "Cloud Connect access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.",
+  "27793907f434685c": "Se revocará el acceso a Cloud Connect, se quitará cualquier túnel gestionado y quedará disponible una plaza de host. Las conexiones locales de tus dispositivos no cambian.",
   "7364ee75aca1673d": "Mejora en T3 Chat",
-  "045ce1eab8de4296": "Could not load Cloud Connect environments",
+  "045ce1eab8de4296": "No se pudieron cargar los entornos de Cloud Connect",
   "6e9c36110fff2893": "Cargando entornos…",
-  "ffd50be810584d9e": "No Cloud Connect environments",
-  "73fc0b9e9a9299f0": "Link an environment from its local Settings to make it available through Cloud Connect.",
+  "ffd50be810584d9e": "No hay entornos de Cloud Connect",
+  "73fc0b9e9a9299f0": "Vincula un entorno desde sus ajustes locales para que esté disponible a través de Cloud Connect.",
   "48beca36dbecf6fa": "No se pudo iniciar la vinculación",
   "242daa80a976a113": "No se pudo desvincular T3 Chat",
-  "b64346e745f79355": "Cloud Connect route added",
+  "b64346e745f79355": "Ruta de Cloud Connect añadida",
   "3012aa4f77a3c1cb": "Entorno añadido",
   "880d72c303ff64d4": [
     ["environment"],
     " recurre a Cloud Connect cuando no se puede acceder a sus otras rutas."
   ],
-  "88739285e22b0ab2": ["Connecting to ", ["environment"], " through Cloud Connect."],
-  "e88bc3a100bdb5d8": "Could not connect the Cloud Connect environment.",
+  "88739285e22b0ab2": ["Conectando con ", ["environment"], " a través de Cloud Connect."],
+  "e88bc3a100bdb5d8": "No se pudo conectar el entorno de Cloud Connect.",
   "2b8428279389cdb2": "No se pudo conectar el entorno",
   "a96f5ab812199261": "Parece que no tienes conexión.",
-  "e92988c10c80adf4": "Saved without Cloud Connect",
+  "e92988c10c80adf4": "Guardado sin Cloud Connect",
   "3f8d665962f5a2a4": "No añadido",
   "129078f5268de503": "Relay en línea",
   "05ef30f104d234b1": "Relay sin conexión",
@@ -11724,14 +11790,14 @@
   "44a4ac4b96c80f53": "Al enlace le falta su solicitud de autorización. Vuelve a ejecutar `t3 connect` en tu terminal y abre la URL que se acaba de imprimir.",
   "07f8d431b51259fc": "Autorización del navegador",
   "4875506ed308b0d1": "Conectando tu terminal",
-  "5a0350f763c6f3c2": "Redirecting to authorize Cloud Connect for your CLI…",
-  "20be55ecee5a7558": "Sign in to continue authorizing Cloud Connect for your CLI.",
+  "5a0350f763c6f3c2": "Redirigiendo para autorizar Cloud Connect para tu CLI…",
+  "20be55ecee5a7558": "Inicia sesión para seguir autorizando Cloud Connect para tu CLI.",
   "b3a5fbbe45a4bf16": "Publicar",
   "08f25beb431e8577": "Conectar dispositivos",
-  "707e40480431b1b0": "Cloud Connect enabled",
+  "707e40480431b1b0": "Cloud Connect activado",
   "9eb861b0a6cabe3d": "Este entorno está disponible para tus otros dispositivos a través de Cloud Connect.",
   "383fb443fa6bb964": "Este entorno publica la actividad de los agentes en tus clientes móviles.",
-  "de41ee7b52b26136": "Set up Cloud Connect",
+  "de41ee7b52b26136": "Configurar Cloud Connect",
   "087be4f220cd9c0d": "Activando…",
   "f60a8d6d329437a6": "Publicar este entorno",
   "3f3c9dc747364bda": "Haz que este entorno esté disponible para tus otros dispositivos a través de Cloud Connect.",
@@ -11743,6 +11809,46 @@
   "caaf2ca5395728f5": "No volver a mostrar",
   "fb4516dffeebe159": "Terminado",
   "a4461ecfdea68985": "Aún no hay otros entornos publicados en tu cuenta. Publica uno desde otro dispositivo y aparecerá aquí.",
+  "f86e7e678621647e": "No se pudo añadir el equipo",
+  "8b883c038d6b98a6": "No se pudo rechazar el equipo",
+  "d87189f4efe88d9a": "Inténtalo de nuevo en un momento.",
+  "cd54512f1e4f9f95": "Equipos que esperan unirse",
+  "d151913ebd88e2c5": [
+    "Informado: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ", PseudoCode ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "e68641b96cc3941d": [
+    "Visto desde ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b8993e80e33c44b6": [
+    "Solicitado ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b8cdfff5c128f754": "Rechazar",
+  "826346d0d6895dd7": "Añadir equipo",
+  "60886391b6fa0380": "La clave de esta solicitud no coincide. Recházala.",
+  "53d86c6c1d6bd54c": "Añádelo solo si el equipo muestra este código.",
+  "ed5a32eddd489a9d": "Esperando a que el equipo se conecte",
   "1a8f76b3aee18b3c": "Comprobando la instalación actual",
   "eff1b91c43c2b398": "Esperando al instalador",
   "5e9af86ca862bfd6": "Descargando el cliente del relay",
@@ -11751,20 +11857,20 @@
   "cc1b93a186ef9ecd": "Validando el ejecutable",
   "3d8d39f959fa89d0": "Activando la instalación",
   "3b60fb128c3c1e17": "¿Instalar el cliente del relay?",
-  "989453cedb9a849c": "PseudoCode is preparing this environment for secure access through Cloud Connect.",
-  "3d6ad08c78028355": "PseudoCode needs the relay client to make this environment available through Cloud Connect.",
+  "989453cedb9a849c": "PseudoCode está preparando este entorno para un acceso seguro a través de Cloud Connect.",
+  "3d6ad08c78028355": "PseudoCode necesita el cliente del relay para que este entorno esté disponible a través de Cloud Connect.",
   "6ea64dac7a097177": [["step"], " de ", ["total"]],
   "8ad71d41ce8a808e": "Progreso de instalación del cliente del relay",
-  "4cd1e787da384f6b": "Keep PseudoCode open while the relay client is installed.",
+  "4cd1e787da384f6b": "Mantén PseudoCode abierto mientras se instala el cliente del relay.",
   "0932e0330e2f409d": "Cliente del relay gestionado",
   "89e5ec36c055de31": [
-    "PseudoCode will download and install version",
+    "PseudoCode descargará e instalará la versión",
     " ",
     {
       "i": 1,
       "v": "v"
     },
-    " locally."
+    " en local."
   ],
   "f042fc0f38af7e57": "Descargar e instalar",
   "07aba5247a9f1d38": [
@@ -11783,7 +11889,7 @@
   ],
   "7fec460e56c58317": ["Mejora a T3 Chat Premier para tener hasta ", ["premier"], " túneles."],
   "72ed38b42795f9db": [["used"], " de ", ["limit"], " túneles en uso"],
-  "7a5315c878da239d": "Cloud Connect tunnels in use",
+  "7a5315c878da239d": "Túneles de Cloud Connect en uso",
   "be7772d0ebb06b2d": "Cámbiate a Tailscale o consigue más túneles vinculando tu suscripción de T3 Chat (¡lo sentimos!)",
   "a774184c3c531c9b": "Cámbiate a Tailscale o consigue más túneles mejorando tu suscripción de T3 Chat (¡lo sentimos!)",
   "a9a310f1ecb28055": "Cámbiate a Tailscale o da de baja un entorno que ya no uses (¡lo sentimos!)",
@@ -11811,7 +11917,7 @@
   "525b4957642458df": "Esta solicitud de verificación SSH caducó. Vuelve a intentar conectarte.",
   "f76ea65218a25f9f": "Verificación SSH necesaria",
   "74de53bd9db60185": [
-    "Enter the password or verification code required by",
+    "Introduce la contraseña o el código de verificación que pide",
     " ",
     {
       "t": "code",
@@ -11821,7 +11927,7 @@
         "v": "v"
       }
     },
-    ". PseudoCode passes your response to the local SSH process and keeps it in memory to reuse for this host. PseudoCode does not write it to disk."
+    ". PseudoCode pasa tu respuesta al proceso SSH local y la mantiene en memoria para reutilizarla con este host. PseudoCode no la escribe en el disco."
   ],
   "1c26f62937f27d39": "Las claves SSH pueden sustituir a una contraseña, pero tu servidor puede seguir pidiendo un código de verificación.",
   "542ef10ed251b050": "Se agotó el tiempo del comando de plegado.",
@@ -12108,6 +12214,7 @@
   "5795a0816a769bb2": "Mostrar el código fuente HTML",
   "e72b61666a3eb635": "Mostrar la página renderizada",
   "66251caf5c62b282": "No se pudo cargar este archivo.",
+  "13d102953829974d": "No se pudo copiar el archivo",
   "17152036324b3d69": "No se pudo cargar el archivo. Vuelve a intentarlo.",
   "844e7289a3f27db4": "No se pudo guardar el archivo",
   "6c987c36a20ce867": "Vuelve a intentarlo.",
@@ -12118,7 +12225,6 @@
   "cd5b9b44450869c0": "Activar ajuste de palabras",
   "ee361b7450085f83": "Copiar vista previa",
   "537ec701af9e7cd6": "Copiar contenido",
-  "13d102953829974d": "No se pudo copiar el archivo",
   "54367c72c33f08aa": "Espera a que el archivo termine de cargarse antes de copiarlo.",
   "194297f5a3784c22": "Preparando el archivo…",
   "875b2caa1031dd9a": "Guardar archivo",
@@ -12204,7 +12310,6 @@
   "8fb4451717425201": "Vista previa del vídeo",
   "2d65ecab1d4b2e9e": "Vista previa de audio",
   "6b15826a94660c9d": "Pausar narración",
-  "e8390228d598643b": "Leer en voz alta",
   "db2ceba8607de735": "No se pudo reproducir la narración.",
   "23bbde5000dbfcac": ["Capítulo ", ["number"]],
   "2eadad21918d4f2e": "Capítulo anterior",
@@ -12726,7 +12831,7 @@
   "952ef13679903db1": "Nada coincide con eso.",
   "50d0eefcbc70f840": "No hay issues con estos filtros.",
   "c9cae7bac5f42342": "Cargar más",
-  "54f59582f641cbaf": "Issues",
+  "54f59582f641cbaf": "Incidencias",
   "5e187b57c02408b8": "Issues asignadas a mí",
   "c0ddf3d7c5c08ac1": "No se pudo abrir un hilo",
   "6c94b1dc306cf78f": "Vuelve a intentarlo desde el proyecto o abre primero un hilo.",
@@ -12746,7 +12851,7 @@
   "9f25feb90583ab95": "Reabrir",
   "0db6058d562fabc0": "This issue could not be read.",
   "1ca7c38b00cc3cad": "Loading.",
-  "30f6db03422ec848": "Comment",
+  "30f6db03422ec848": "Comentar",
   "24c9086f53cbbcf3": "Issue tracker",
   "b8280dcc9dac7ca8": "Title",
   "41ac507a571af05d": "Description (optional)",
@@ -12755,8 +12860,8 @@
   "599e3a01a4516ff9": "No description.",
   "ec040fa2ee754018": "This conversation is longer than what is shown.",
   "0fa9e450272e45a2": "New issue in",
-  "7b0aa21dde485b57": "Open",
-  "cc61c0e08d01bcfe": "All",
+  "7b0aa21dde485b57": "Abrir",
+  "cc61c0e08d01bcfe": "Todos",
   "ac29b0467dc525e8": "Recent",
   "519b5d35bf48ecba": "Oldest",
   "ef73f1461065ae59": "Discussed",
@@ -12927,9 +13032,68 @@
   "a57764994115b134": "Your saved settings could not be loaded.",
   "6126d38e342fa1ac": [["product"], " could not confirm this workspace."],
   "cc423ba542c74378": "Recargar",
+  "148cf2b3cf1dc68a": "La API del portapapeles no está disponible al copiar el código de inicio de sesión.",
+  "462408c0af7ee994": "No se pudo copiar el código de inicio de sesión al portapapeles.",
+  "b9c52595a28114dd": "No se pudo instalar.",
+  "9b69b797e414b981": ["No se pudo iniciar sesión en ", ["agent"], "."],
+  "c870f332717d2183": "No se pudo iniciar sesión. Inténtalo de nuevo.",
+  "4591b4cd227d043e": "Instalado · a continuación",
+  "0275eb1124b6ad4a": "A continuación",
+  "8eacea665a81477b": "Sin configurar",
+  "2fd5c6bab62300f4": "Actualizar",
+  "c1e424b1544bf550": "Detalles",
+  "5104a3fd52b9baa2": ["Configurar ", ["agent"]],
+  "263bbf1f89b24081": ["Instalando · ", ["downloaded"], " de ", ["total"], " MB"],
+  "dda722035074c27b": ["Paso ", ["step"], " de ", ["total"]],
+  "b7a51955fca275ca": ["Cancelar configuración: ", ["agent"]],
+  "8301f8ff80b05204": "No se pudo abrir la página de inicio de sesión. Copia el enlace y ábrelo en tu navegador.",
+  "fca4fee455eb9f83": ["Instalado · ", ["version"]],
+  "621605b2a21e3ef5": "Instalado",
+  "f05e14274ba999ff": ["Instalar ", ["agent"]],
+  "3cb18bcc0f51cfd2": "Iniciando el instalador oficial…",
+  "fafa2027faa4bc6f": "Se instala con el instalador oficial.",
+  "1f9bc880de61009e": "Instalar",
+  "f171602fc732804c": "Ocultar comando",
+  "baeff3aad0343559": "Mostrar comando",
+  "173661b658bcef5b": ["Iniciar sesión en ", ["agent"]],
+  "80a8c489bfe923f6": "No se pudo iniciar sesión.",
+  "da3538849237eff4": "Comprobando el inicio de sesión…",
+  "30e0e6c6c14637ab": "Inicio de sesión detenido.",
+  "1dc0940634d324a9": "Preparando la página de inicio de sesión…",
+  "7b87ecd5d1497d56": "la página de inicio de sesión",
+  "32f61b4fa30d9d3e": ["Inicia sesión en ", ["host"]],
+  "e960190b2d7ffefd": [["host"], " abierto"],
+  "f1163af4ee00a757": [
+    "Termina de iniciar sesión en ",
+    ["host"],
+    ". Esta página se actualiza cuando termines."
+  ],
+  "2cf71d200399706e": [
+    "Esto abre ",
+    ["host"],
+    " en una pestaña nueva. Inicia sesión con tu cuenta y vuelve aquí."
+  ],
+  "68cefbce5ffdea09": ["Abrir ", ["host"]],
+  "d06020f3ae92e53d": [["host"], " muestra un código al terminar. Pégalo aquí."],
+  "f7fb3d2fbe739eec": "Finalizar",
+  "842e4cebfe93d23f": ["Código de ", ["host"]],
+  "e59a86a0ed250222": ["Introdúcelo en ", ["host"]],
+  "a8ada2e08c85bfec": ["Termina en ", ["host"], ". Esta página se actualiza cuando termines."],
+  "c5425ea5ecdf5fcf": ["Esto abre ", ["host"], " en una pestaña nueva. Pega allí tu código."],
+  "0c9ac171477867e2": "Tu código",
+  "38d0ce562f196c74": "Copia tu código",
+  "2eb756ce7da7d95d": "Listo",
+  "4ed27bf946e504db": "Configurar",
+  "c89526a757823139": "Este servidor no puede instalarlo por ti. Instálalo aquí en una terminal.",
+  "245104e37f2b1ee4": "Inicia sesión aquí desde una terminal. Esta página se actualiza cuando termines.",
+  "6a33b3b66c6e7b3a": "Empezar de nuevo",
+  "9f273d9038db2df4": "Abrir de nuevo",
+  "5925b078f4b29d31": "¿Primera vez? Activa el inicio de sesión con código de dispositivo en los ajustes de seguridad de ChatGPT.",
+  "be77eeb30301c795": "Copiar código",
+  "334f545e31230af8": "Otras formas de iniciar sesión",
+  "082d6b5048cbd8b4": "Usar una terminal",
   "d3552539c76d387a": "Se alcanzó el límite de escaneo. Puede que falten algunos proyectos o conversaciones.",
   "27e2c59b9e59f246": "Esta conexión no puede importar proyectos ni historial de hilos.",
-  "5361d09fdf72c0cd": "este equipo",
   "6ac430698dc9d51d": "Terminando la configuración",
   "a8ee96b0bd7d584c": "Un momento.",
   "b08f0a4eb88f4f02": "Parte del historial no se importó",
@@ -12946,6 +13110,7 @@
   "b56e9401514cd4dd": "No se pudo terminar la configuración",
   "33d42c9d59f5feb3": "No se pudieron guardar tus ajustes. Vuelve a intentarlo.",
   "271368293f28803c": "Te damos la bienvenida",
+  "6736fa884520a914": "Proyectos · cuando tu primer agente esté listo",
   "20ef7845b99603bb": "Importando…",
   "e15b25bd53fb80a4": [
     [
@@ -12959,13 +13124,24 @@
   ],
   "642ecfa8af2c8496": "Importar hilos y empezar",
   "ac9167d5a510730a": "Empezar",
+  "6bb4f61dd7ada5b5": "Todo listo.",
+  "7d5509b89344d487": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agente listo."],
+        "other": [["count"], " agentes listos."]
+      }
+    ]
+  ],
+  "43849f5989514f7f": "Configura tus agentes.",
+  "5305bbc5e369b63b": ["Configura tus agentes en ", ["computer"], "."],
+  "379879dcccc4b8de": "Instala, inicia sesión, pega un código.",
   "1c91c20dd24869e1": ["No se pudo activar ", ["agent"]],
   "3389f948f6b748a9": [["action"], ": ", ["agent"]],
   "1f0fe4c400e5f57d": ["Activar: ", ["agent"]],
-  "2fd5c6bab62300f4": "Actualizar",
-  "850c0ee1a4e84cdc": ["Configurar: ", ["agent"]],
   "d2c60c72dce56502": "Iniciar sesión",
-  "c1e424b1544bf550": "Detalles",
   "c3d8d2c3bec5635f": "Configurar",
   "5efc72c86adec3f5": "Esta conexión no puede controlar terminales.",
   "441292fac46ad155": "Esta conexión no puede gestionar agentes.",
@@ -12974,7 +13150,7 @@
   "df94c015517e1027": "Configurar un agente",
   "1f8486f9b5a75976": "No se pudo guardar el acceso al uso",
   "76b95046237ec3d3": ["No se pudieron comprobar los proyectos. ", ["error"]],
-  "86035892a3da1db2": [
+  "9af3044441db5f02": [
     [
       "count",
       "plural",
@@ -13009,14 +13185,12 @@
   "7f07dbeb56cf7789": ["No se pudieron volver a comprobar los proyectos. ", ["error"]],
   "37594e7aadec2c39": "Teléfono",
   "9c0c570c6fe21996": [["product"], " app for iPhone and Android"],
-  "d0fa5dc53acbed95": "Check Cloud Connect",
-  "7830d2abc2013f9d": "Cloud Connect is on, but the app cannot reach this computer.",
+  "d0fa5dc53acbed95": "Comprobar Cloud Connect",
+  "7830d2abc2013f9d": "Cloud Connect está activado, pero la app no puede acceder a este equipo.",
   "2a87380f9cfca8b4": "Sesión iniciada. Comparte este equipo para que la app pueda acceder a él.",
-  "1f756cddcf5cbbd2": "No se pudo guardar la configuración de Codex",
   "cbd74fb932556cd7": "Revisa el comando y pulsa Enter para ejecutarlo.",
   "e0d076c5eb27f9e9": "No se pudo abrir la terminal de configuración.",
   "3bc215a0bf819a72": "Preparando el comando...",
-  "f05e14274ba999ff": ["Instalar ", ["agent"]],
   "b4279af606b15e73": [
     [
       "count",
@@ -13067,28 +13241,7 @@
     ]
   ],
   "e91952ce5869d80c": "ahora",
-  "851f15eec2ea8e4e": [
-    "Welcome to ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "85e54785ad23f0a9": [
-    "Configurando",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    "."
-  ],
   "216ab7514aea1d61": "Empezar sin agente",
-  "501ce2d99da8bfd1": "Configura un agente para empezar.",
   "b84208e7f1456dde": [
     {
       "i": 1,
@@ -13097,7 +13250,7 @@
     " sends no usage data, traces, or crash reports off your machine."
   ],
   "f77d000c0710f066": "Activar",
-  "4ed27bf946e504db": "Configurar",
+  "867aad9fa51d58df": "Configurar todos",
   "d45aa3e45e1f98e3": [
     "Comprobando ",
     {
@@ -13143,11 +13296,10 @@
     " on your phone"
   ],
   "37c66042ce1906da": "Escanéalo con tu teléfono para obtener la app.",
-  "a26c1816d8749d9e": "Could not check Cloud Connect.",
+  "a26c1816d8749d9e": "No se pudo comprobar Cloud Connect.",
   "7b10d40dd15938e5": "Tu teléfono puede acceder a este equipo. Inicia sesión en la app con la misma cuenta.",
-  "41d3659c75862c5b": "Cloud Connect is on for this computer. Sign in to the app with the same account.",
-  "14d65fd6cdae7b9d": "Sign in to Cloud Connect here, then in the app with the same account.",
-  "2eb756ce7da7d95d": "Listo",
+  "41d3659c75862c5b": "Cloud Connect está activado en este equipo. Inicia sesión en la app con la misma cuenta.",
+  "14d65fd6cdae7b9d": "Inicia sesión en Cloud Connect aquí y luego en la app con la misma cuenta.",
   "fc05a3512bf05489": "Comprobando…",
   "8ea6b18a95b11d41": [
     "Ejecuta",
@@ -13246,7 +13398,7 @@
   ],
   "ea8745cfdf25286d": "Borrar cookies",
   "2f7b5572591cd41e": "Borrar caché",
-  "97e850a9ec5e8db1": "Preview is only available in the PseudoCode desktop app.",
+  "97e850a9ec5e8db1": "La vista previa solo está disponible en la app de escritorio de PseudoCode.",
   "4c3c081c81a78125": "Vuelve a emparejar este cliente con acceso a la vista previa para controlar las vistas previas del navegador.",
   "62b5ae473fdf126c": ["Quitar ", ["url"], " del historial"],
   "88520f583bd9918c": "Ocultar detalles",
@@ -13346,7 +13498,7 @@
   "38227f5b6b4c543f": "Abrir este prompt",
   "167cf684e9d85641": "Se abre como borrador. No se ejecuta nada hasta que pulses Enviar.",
   "7c0f0bd5e505a698": "Abrir este hilo",
-  "33588c2a8d790c01": "It opens in PseudoCode if you're connected to the machine it runs on.",
+  "33588c2a8d790c01": "Se abre en PseudoCode si estás conectado a la máquina en la que se ejecuta.",
   "cbc73ea0c2e9b6cb": "Abre uno de tus hilos.",
   "368639f5fb5b6e49": ["Pull request ", ["pullRequest"]],
   "b70691c3397cbb6f": ["Repositorio ", ["repository"]],
@@ -13375,7 +13527,7 @@
   "60abb7032bfcfda5": "Abrir en la app de escritorio",
   "74da45ffb53c3ab1": "Este prompt tenía caracteres ocultos; puede ser malicioso",
   "2053d7c11214c657": "Continuar aquí",
-  "a0f7b1449452b041": "Get PseudoCode",
+  "a0f7b1449452b041": "Obtener PseudoCode",
   "d2e48075c05360e5": "Recordar mi elección",
   "9c9d13d0c1f24ee6": [["product"], " could not open a new thread."],
   "f3498c9e655a4498": [
@@ -14094,6 +14246,18 @@
     " está en su propio worktree, con un hilo abierto en ella."
   ],
   "8c5f332ff347a550": "Checkout listo",
+  "34bb5bc6948a02bf": [
+    "No se pudo cargar la actividad de la ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "solicitud de cambios",
+        "mr": "merge request",
+        "other": "pull request"
+      }
+    ]
+  ],
   "1517e82329a0bdd1": ["¿Eliminar la rama ", ["branch"], "?"],
   "c4d6af780a065085": [
     "Esto elimina ",
@@ -15143,7 +15307,7 @@
   "15a560968264b0ed": "Abrir",
   "a4e0e1e0bad3dcd8": "No hay pull requests vinculadas",
   "973b668999e33451": "Aquí llegan las pull requests que el agente abre desde este hilo. Vincula una tú mismo desde una URL o un número.",
-  "24303a7d08e18647": "Issues",
+  "24303a7d08e18647": "Incidencias",
   "c90f05b0ffda7189": [
     "sincronizado",
     " ",
@@ -15587,6 +15751,7 @@
   "92dc35c84197a455": "Color de acento",
   "a32bedfa7112003e": "Marcador opcional que se muestra en el selector.",
   "a48b34d1adb829b6": "Añadiendo...",
+  "2d83ef9a9653d5cc": "Iniciar sesión en Codex",
   "90678cefd1e1704a": "Continuar al inicio de sesión",
   "8e7ed4a9fd24edb6": "Añadir instancia",
   "7d7b55d8d56519b0": [
@@ -15597,6 +15762,7 @@
     },
     "."
   ],
+  "ad7e13b5449c0e58": "Conectar una cuenta de ChatGPT",
   "87885e38700e366f": "O elige del ACP Registry",
   "2b69552f9e747c4e": "Buscar en el registro",
   "9588289bb956e0d6": "Documentación",
@@ -15606,7 +15772,7 @@
   "251dfec07b7c3612": "Este driver no tiene configuración obligatoria. Puedes añadir la instancia ahora.",
   "08fe32f007e788f1": "Configurar manualmente",
   "29a6a6d521123af2": "CLIProxyAPI hub",
-  "49d25a72875dfca5": "Hub URL",
+  "49d25a72875dfca5": "URL del hub",
   "cb2df4c28429cc8b": "Every account the hub pools, read through its management API.",
   "2a942f0bc16dcc63": "Fuente de cuotas HTTP",
   "f5b1b8a844c0bd76": "URL del punto de conexión",
@@ -15626,7 +15792,7 @@
     },
     ". The key stays on that server."
   ],
-  "35dfd187a3f73c68": "Kind",
+  "35dfd187a3f73c68": "Tipo",
   "e4e5b75bba51396c": "Token de portador (opcional)",
   "e62cedcbcdbafc75": "Clave de gestión",
   "f1b3d0634ec035cb": "Etiqueta (opcional)",
@@ -15729,7 +15895,7 @@
   "21a479a4e2ae9e93": ["Enlace creado a las ", ["time"]],
   "9e63ae73ea8df3f1": "Ámbitos del enlace de emparejamiento",
   "dbe183a9dbab32db": "Mostrar enlace",
-  "1beaf4a85c14844b": "Pairing code",
+  "1beaf4a85c14844b": "Código de emparejamiento",
   "433cae14fadad2c9": "Clipboard copy is unavailable here. Open or manually copy this full pairing URL on the device you want to connect.",
   "d9f4dc4452ea2a59": "Clipboard copy is unavailable here. Manually copy this code into another client.",
   "e3b779ad4005fa71": "Enlace de emparejamiento. Escanéalo para abrirlo en otro dispositivo",
@@ -15755,7 +15921,6 @@
   "95e792b0c8b0121a": "Crea un enlace nuevo para compartir desde este cliente.",
   "c70997735272aa6c": "Copia el token y empareja desde otro cliente usando el host accesible de este backend.",
   "13488d9b83ff07dc": "Compartir",
-  "be77eeb30301c795": "Copiar código",
   "5adbfd44f824ee4e": "Acceder a esta máquina mediante",
   "8da0cf9e4d783da6": "Copiar solo el código",
   "ee9a4237b04b3cf5": "No hay QR para este endpoint. Otro dispositivo que escanee un enlace de loopback se conectaría a sí mismo; copia la URL para usarla en esta máquina.",
@@ -16124,7 +16289,6 @@
   "73076e4b1abe7154": "Modelo de OpenRouter",
   "3dd684fce2f7fd48": "Buscar modelos de transcripción",
   "d6a83a50104ff552": "No se pudo guardar este cambio. Comprueba tu conexión y vuelve a intentarlo.",
-  "5b0a41a3a0a0caba": "Reemplazar clave de API",
   "e1a304bf7c2b8eb1": "Clave de API",
   "4c5ece9751576cc4": ["Clave de API de ", ["company"]],
   "0dc44541671c825b": ["Referencia de la clave de API de ", ["company"]],
@@ -16132,13 +16296,7 @@
   "715783d9968a9d2d": "Introduce una clave de API, no una URL ni una referencia a un secreto.",
   "8edea18701ee8b41": "Actualizar la clave mantiene el dictado activado.",
   "92c8d5032c9246f6": "Déjalo en blanco para conservar la clave guardada.",
-  "5b2c6347bde9c5e5": [
-    "Cualquiera con acceso al dictado en ",
-    ["environment"],
-    " puede cargar costes a esta clave."
-  ],
   "822380c2ff0a8309": ["¿Quitar la clave de ", ["company"], "?"],
-  "e22c03de4e764460": "Gestionar el dictado con OpenRouter",
   "4be7d75a16e7a2a4": ["Gestionar la clave de ", ["company"]],
   "1802ae99e5708939": ["¿Usar ", ["name"], " para el dictado?"],
   "157d15b1d1012d1b": [
@@ -16182,7 +16340,6 @@
     " para usar el dictado con OpenRouter."
   ],
   "d7acad5dde4c1d1b": "Buscando una clave de API…",
-  "8257030da7a4ad4e": "Modelo",
   "e3202f9db28aaf1c": [
     "Pide a un administrador de ",
     {
@@ -16209,12 +16366,6 @@
       "v": "v"
     }
   ],
-  "ed66a38561f3551f": "Mostrar u ocultar el correo de la cuenta",
-  "b7dfcbdfda54b4e4": "Clic para mostrar el correo",
-  "7d0ec1fcdf687fe3": "Clic para ocultar el correo",
-  "8198a326afacb515": "Conectado con tu Codex CLI.",
-  "3910d7460bbb090c": "Comprobando tu Codex CLI...",
-  "d231933c667aec40": "Programa con tu suscripción de ChatGPT.",
   "a875ca0320fde4a2": "Cuenta de ChatGPT",
   "96e0b0d8c9ffbc58": "Preparando el inicio de sesión.",
   "94906bc2c1703d86": "Falló la configuración de Codex. Vuelve a intentarlo.",
@@ -16233,6 +16384,9 @@
   "66f98835467ce801": "Terminando el inicio de sesión...",
   "222f13f4adfb81ed": ["Continúa como ", ["email"], " en OpenAI."],
   "ba40572040ee5f0f": "Termina de iniciar sesión en tu navegador.",
+  "ed66a38561f3551f": "Mostrar u ocultar el correo de la cuenta",
+  "b7dfcbdfda54b4e4": "Clic para mostrar el correo",
+  "7d0ec1fcdf687fe3": "Clic para ocultar el correo",
   "41fced39ff944767": "Sesión iniciada con ChatGPT.",
   "fad27a16da82f2b0": "Usa tu suscripción de ChatGPT.",
   "d5f214a66343da58": "Reintentar conexión",
@@ -16242,11 +16396,9 @@
   "4013359d1e4b68ef": "URL de redirección del inicio de sesión de ChatGPT",
   "7199856a5d1f82f9": "Pega la URL de la pestaña de inicio de sesión",
   "28b88ea0d7fa181a": "¿Problemas para iniciar sesión?",
-  "b44b7feeda729d88": "No se pudo leer el estado de la configuración. Vuelve a conectar e inténtalo de nuevo.",
-  "6d23170d98e6ecbb": "Conectado a ChatGPT.",
+  "9556324c52e143d4": "Configuración de Codex",
   "e9f0097131f9f67a": "Configurando...",
   "06356117a40f80ea": "Volver a conectar la cuenta",
-  "9556324c52e143d4": "Configuración de Codex",
   "564d9e9e3de4ea8d": "No se pudo leer el estado de la configuración de Codex. Vuelve a conectar e inténtalo de nuevo.",
   "9a12ec418f919ea5": "Ruta del binario",
   "ff572632061b194a": ["Selected by ", ["product"], "."],
@@ -16271,10 +16423,6 @@
     },
     "."
   ],
-  "a697d09d9d25dd04": "Listo",
-  "71adc93e24141120": "Comprobando...",
-  "adb02e7b08c65a4a": "Continuar con ChatGPT",
-  "ad6392ce4488c5dc": "Usar la CLI existente",
   "6e7f6cc445b7f75d": [
     "If sign-in doesn't return to ",
     {
@@ -16290,6 +16438,7 @@
   "ee07cdc25d1562d0": "Actualizar Codex",
   "c4e68ca143d1cb28": "Cambiar de cuenta",
   "d356add77d113720": "Desconectar",
+  "ad6392ce4488c5dc": "Usar la CLI existente",
   "309dbd9366bb1bc7": "Dispositivos de Cloud Connect",
   "9cadf972da80c2d7": ["¿Revocar ", ["name"], "?"],
   "495adccdce09ec07": "No se pudo revocar el dispositivo",
@@ -16425,7 +16574,7 @@
   "4b3ae2362abf9fda": "Backend de WSL",
   "40054beb65cb31c5": "(predeterminada)",
   "d239ed7c6e542da6": "Solo WSL",
-  "89f8ef8eabde01e0": "Run only the WSL backend. PseudoCode restarts when this changes.",
+  "89f8ef8eabde01e0": "Ejecuta solo el backend de WSL. PseudoCode se reinicia cuando esto cambia.",
   "ba3bf51fa2a6ae22": "Ejecutar solo WSL",
   "6a8d63ab52d247dd": "Usa Tailscale Serve para exponer este backend mediante una URL HTTPS de MagicDNS.",
   "98d6a6eacdf5ff2b": "Activar HTTPS de Tailscale",
@@ -16443,6 +16592,8 @@
   "4014c9f0505a6337": "La información de exposición de red no está disponible.",
   "49811d498a77ce28": "Entorno principal",
   "7174ec78d27b54d4": "Más acciones para esta máquina",
+  "70cf445fcddd0a13": "Desfijar",
+  "a0264063c718257f": "Fijar",
   "32f50e2de26da758": "Versión",
   "7bc4713b617218c1": "servidor",
   "a6fb12d3c1a0859c": "Reintentar actualización",
@@ -16452,8 +16603,8 @@
   "a353886ba6693ab7": "Clientes autorizados",
   "320abbac2c297ca3": "¿Activar el acceso a la red?",
   "e3f8e8aa11137a18": "¿Desactivar el acceso a la red?",
-  "42599eade9dbbd0c": "Let your other devices connect to PseudoCode over the network. Pair devices to give them access. PseudoCode will restart.",
-  "dc4f4839e2bc3094": "Devices connected over your local network will disconnect. Existing tunnels, such as Cloud Connect or Tailscale HTTPS, keep working. PseudoCode will restart.",
+  "42599eade9dbbd0c": "Permite que tus otros dispositivos se conecten a PseudoCode por la red. Empareja dispositivos para darles acceso. PseudoCode se reiniciará.",
+  "dc4f4839e2bc3094": "Los dispositivos conectados por tu red local se desconectarán. Los túneles existentes, como Cloud Connect o HTTPS de Tailscale, siguen funcionando. PseudoCode se reiniciará.",
   "cbe80eca0e698d0a": "Reiniciar y activar",
   "2628614d596fcd69": "Reiniciar y desactivar",
   "a2d5eb6f5a1d67ea": "¿Desactivar WSL y volver a Windows?",
@@ -16462,12 +16613,12 @@
   "25514bc3306419ab": "Iniciar el backend de WSL",
   "05274816cd0b8669": "¿Ejecutar solo el backend de WSL?",
   "c3e67c8230a47a12": "¿Volver a activar el backend de Windows?",
-  "41bd6d3024b9dac9": "PseudoCode will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.",
-  "07ede0089a3d5b41": "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in PseudoCode until you re-enable WSL.",
-  "7cefefaff3db8c0e": "PseudoCode will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.",
+  "41bd6d3024b9dac9": "PseudoCode se reiniciará con el backend de Windows. Los hilos y proyectos abiertos en WSL siguen a salvo dentro de la distro y vuelven a estar disponibles cuando reactives WSL.",
+  "07ede0089a3d5b41": "El backend de WSL se detendrá. Los hilos y proyectos abiertos en WSL siguen a salvo dentro de la distro, pero no estarán disponibles en PseudoCode hasta que reactives WSL.",
+  "7cefefaff3db8c0e": "PseudoCode reiniciará el backend de WSL en la nueva distro. Las sesiones que sigan en ejecución en la distro actual se interrumpirán.",
   "bf5ef5a44a36a059": "¿Ejecutar el backend de WSL junto al de Windows, o detener el backend de Windows y usar solo WSL? Puedes cambiarlo más tarde desde Ajustes.",
-  "e65a8bca71db140c": "PseudoCode will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.",
-  "b7d7e6b7b2a1d50e": "PseudoCode will restart and bring the Windows backend back up alongside WSL.",
+  "e65a8bca71db140c": "PseudoCode se reiniciará e iniciará solo el backend de WSL. Tus proyectos del lado de Windows no estarán accesibles hasta que vuelvas a desactivar esto.",
+  "b7d7e6b7b2a1d50e": "PseudoCode se reiniciará y volverá a levantar el backend de Windows junto a WSL.",
   "033c5775e5fb5b00": "Usar solo WSL",
   "c920939b5c6dd8af": "Ejecutar ambos backends",
   "81c78109f4ae0e38": "Cambiar a Windows",
@@ -16493,16 +16644,19 @@
   ],
   "2b382086196fdd96": "Distro predeterminada",
   "dd2ebe5b11195240": "Los cambios de exposición de red reinician el backend y deben controlarse donde se inicia el proceso del servidor.",
+  "a7f525695195f5b3": "Cambiar nombre…",
   "5efa21c55ba2ac54": "Esta conexión puede crear enlaces de acceso, pero no puede ver los clientes autorizados.",
   "40335d08877bc746": "Aplicando…",
   "84fc63fcbcce915e": "¿Desactivar HTTPS de Tailscale?",
-  "30afed75c13f30a0": "PseudoCode will restart the local backend without Tailscale Serve.",
+  "30afed75c13f30a0": "PseudoCode reiniciará el backend local sin Tailscale Serve.",
   "336b538d6e55ed78": "Reiniciando…",
   "cd7ad8d91a063d09": "¿Configurar HTTPS de Tailscale?",
-  "8bc3a805a9d26c34": "PseudoCode will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend.",
+  "8bc3a805a9d26c34": "PseudoCode reiniciará el backend local con Tailscale Serve activado y pedirá a Tailscale que redirija el tráfico HTTPS a este backend.",
   "2a0148ea9068a814": "Puerto HTTPS",
   "7f4f2ba57d3d1c76": "Introduce un puerto del 1 al 65535.",
   "82af9c66caf2f40c": "Endpoint HTTPS",
+  "3f48a92617b7e6ce": "Fijados",
+  "f505b62311ba6476": "Otros entornos",
   "7925ae502ce5cf55": "valor",
   "ed9c8f4da4edf8e3": "Valor de la opción",
   "05464c1206795a4e": "Etiqueta de la opción",
@@ -16903,7 +17057,7 @@
   ],
   "6085dba9a39d941f": [
     ["label"],
-    ", on your Cloud Connect account, not added to this app. ",
+    ", en tu cuenta de Cloud Connect, no añadida a esta app. ",
     ["status"]
   ],
   "386326d53cb75a3d": [["status"], ". Vínculos desconocidos"],
@@ -17153,8 +17307,8 @@
   "82af8a0e0d14fc69": "URL de búsqueda personalizada",
   "31d7676b713825e4": "Usa %s donde van los términos de búsqueda.",
   "a34a786b38317a5a": "Introduce una URL http o https que contenga %s. Hasta entonces, las búsquedas usan DuckDuckGo.",
-  "ff287084054bb0cc": "Clicking a pull request link opens it in PseudoCode. Turn off to open pull request links like any other link, on your git host.",
-  "1f50cce10b75e0e7": "Reset open pull requests in PseudoCode to default",
+  "ff287084054bb0cc": "Al hacer clic en un enlace de pull request se abre en PseudoCode. Desactívalo para abrir los enlaces de pull requests como cualquier otro enlace, en tu host de git.",
+  "1f50cce10b75e0e7": "Restablecer abrir pull requests en PseudoCode al valor predeterminado",
   "1fae0df038fd15a3": "Abrir pull requests en PseudoCode",
   "62017ef7b25bf4cd": "Los ajustes de dispositivos no se guardaron en todos los entornos",
   "1fa14cc049b3d8bc": ["No se pudo actualizar ", ["environments"], "."],
@@ -17377,7 +17531,7 @@
   "0d1271defa812dae": "Abrir keybindings.json",
   "ba861fd9cbf4595e": "Conecta un entorno para cambiar los atajos de teclado.",
   "d2579ef5c9a5da83": "Esta conexión puede ver los atajos de teclado, pero no cambiarlos.",
-  "1fe448e96a216acb": "PseudoCode does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.",
+  "1fe448e96a216acb": "PseudoCode aún no reconoce esta condición. Se puede guardar, pero puede que no coincida a menos que el runtime la proporcione.",
   "be1f3ea0fa490562": "Si ambas condiciones pueden aplicarse, gana el atajo coincidente más reciente.",
   "bc73d7a0c9ccc021": "Corrige la expresión de arriba para seguir editando visualmente.",
   "7189314b73d9fe61": "Sin asignar",
@@ -17390,7 +17544,7 @@
   "ccc1e5c173b087a2": "Barra lateral simple (agrupar por proyecto)",
   "d15c3375b72fa1de": "Muestra los hilos de las carpetas en dos líneas: el título y, debajo, los elementos que colocas en la tarjeta de hilo de la barra lateral en Apariencia.",
   "6601877529f4e924": "Filas de carpeta en dos líneas",
-  "5e292ba45240a7a2": "Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to Cloud Connect to use guest links.",
+  "5e292ba45240a7a2": "Comparte un hilo con un invitado que lo ve en directo en un navegador y envía mensajes que tú apruebas. Inicia sesión en Cloud Connect para usar enlaces de invitado.",
   "8d64869059ad6f90": "Enlaces de invitado",
   "1c1929d5704758d3": "Entornos vinculados",
   "612cd1682e2c6ea7": "Ejecuta flujos de trabajo de varios pasos a partir de archivos en la carpeta workflows del directorio T3 de este servidor. Ábrelos desde la paleta de comandos. Mientras está desactivado, no se ejecuta nada de esa carpeta; las ejecuciones esperan hasta que se vuelva a activar.",
@@ -17427,7 +17581,7 @@
     ". Mientras esté desactivado, no se inicia nada nuevo a través de un vínculo; las tareas en curso terminan."
   ],
   "52b3268abd8378b8": [
-    "Let the Device panel lease simulators and emulators from your own",
+    "Permite que el panel Dispositivo alquile simuladores y emuladores de tu propio",
     " ",
     {
       "t": "a",
@@ -17435,14 +17589,14 @@
       "c": "Simlock"
     },
     " ",
-    "pool, added in",
+    "pool, añadido en",
     " ",
     {
       "t": "Link",
       "i": 2,
-      "c": "Devices"
+      "c": "Dispositivos"
     },
-    ". An alpha that may change or break. PseudoCode never installs Simlock."
+    ". Es una versión alfa que puede cambiar o fallar. PseudoCode nunca instala Simlock."
   ],
   "3836976622328d61": "Qué pueden hacer allí los agentes de aquí",
   "b20c269e7ad96f42": "Un agente nunca tiene allí más acceso que su propio modo aquí. Por debajo del acceso total, solo puede cambiar los hilos que inició este vínculo, no los hilos, proyectos ni ajustes propios de esa máquina.",
@@ -17536,7 +17690,7 @@
   "03860d65c4052ab5": "Comprobando qué máquinas ya están vinculadas…",
   "6ae265d3fb660da8": "No se pudieron cargar los entornos vinculados",
   "0b6c86f601844b68": "No hay entornos vinculados",
-  "f7f8a54546e7edfb": "Link another machine running PseudoCode, such as a VPS, so agents here can launch and drive threads there.",
+  "f7f8a54546e7edfb": "Vincula otra máquina que ejecute PseudoCode, como un VPS, para que los agentes de aquí puedan iniciar y controlar hilos allí.",
   "193ef0f7d070bed2": [["via"], " no pudo obtener un código de emparejamiento de ", ["target"]],
   "bd3cdefd7c725f7f": "Introduce su dirección y un código de emparejamiento de esa máquina.",
   "0e731b3862330fb5": "No se pudo vincular el entorno",
@@ -17568,9 +17722,9 @@
   ],
   "0c2beb684fd0c722": [["label"], " no respondió"],
   "b40655febfcc8215": [
-    "Revoke \"PseudoCode · …\" in ",
+    "Revoca \"PseudoCode · …\" en Compartir y acceso de ",
     ["label"],
-    "'s Sharing & access to end the session there too."
+    " para cerrar también la sesión allí."
   ],
   "135dc50eb50cd920": "No se pudo olvidar el vínculo",
   "130e51beb6cf5aad": "Vincular un entorno",
@@ -17684,18 +17838,29 @@
   "0be6b2546df12f66": "Detener",
   "7dbd7e8943e8931f": "Abriendo micrófono…",
   "efa31f38b611e912": "No se pudo reproducir esta grabación. Vuelve a grabar.",
+  "4d8e39af5dac3ee2": "Todos los idiomas",
+  "a08041ce01ad26cd": "Buscar modelos",
+  "09239b357ef4f844": ["Filtrar por idioma: ", ["languagesLabel"]],
+  "8718916fbebbc891": "Buscar idiomas",
+  "77dce8bc4cb85009": "Explorar modelos por idioma",
+  "ef01f3dbff322a51": ["Ordenar y filtrar modelos: ", ["sort"], ", solo descargados"],
+  "4b3d0128311d3d2f": ["Ordenar y filtrar modelos: ", ["sort"]],
+  "dc4980666a27677e": "Todos los idiomas",
+  "111dbc8f88feacff": "Ningún idioma coincide.",
+  "003aa9115365f752": "Ordenar por",
+  "736406a96ddadcd8": "Solo descargados",
   "abf1f8aaa88e6d09": [
-    "We do not recommend managing multiple ",
+    "No recomendamos gestionar varias cuentas de ",
     {
       "i": 1,
       "v": "v"
     },
-    " accounts in PseudoCode.",
+    " en PseudoCode.",
     " ",
     {
       "t": "a",
       "i": 2,
-      "c": "More info"
+      "c": "Más información"
     }
   ],
   "3e91c6c47ae89fc5": [
@@ -17707,6 +17872,16 @@
   "ef17f1556922239b": "Las notificaciones no están disponibles en este navegador. Solo sonido sigue disponible.",
   "9ee6f063bf6f5ed6": "Permite las notificaciones en los ajustes del navegador o del sistema y vuelve a elegir esta opción. Solo sonido sigue disponible.",
   "492e983fffbd2d95": "Notificaciones de hilos",
+  "09b131a81b2a523b": "No se pudo iniciar sesión con OpenRouter. Inténtalo de nuevo.",
+  "02157f2744ed96c4": "OpenRouter no aceptó este inicio de sesión. Vuelve a iniciar sesión.",
+  "293d38ac52586556": "No se pudo contactar con OpenRouter. Inténtalo de nuevo.",
+  "e395a22746810e5d": "Este inicio de sesión de OpenRouter caducó. Vuelve a iniciar sesión.",
+  "f4abbd30baa9742f": "OpenRouter no aceptó este código. Vuelve a iniciar sesión.",
+  "3b93e2367d454a12": "Código de OpenRouter",
+  "efe494823426a7f9": "Volver a iniciar sesión",
+  "fa06965dfd9ea0d0": "Iniciar sesión con OpenRouter",
+  "afbadb4e8f9cf280": "Termina de iniciar sesión en OpenRouter y luego vuelve aquí.",
+  "394673f8222519ae": "o pega una clave de API",
   "6fecb28c9edcca49": [
     "La solicitud del manifiesto de licencias falló con el estado ",
     ["status"],
@@ -17957,7 +18132,6 @@
   "3447b7e316cd3161": ["Inicia sesión en ", ["environment"], "."],
   "2ff57f87e8109ebd": "Falló el inicio de sesión del proveedor. Inténtalo de nuevo.",
   "445d87468187ff0e": "Este enlace de inicio de sesión no es una dirección web, así que no se abrió.",
-  "8301f8ff80b05204": "No se pudo abrir la página de inicio de sesión. Copia el enlace y ábrelo en tu navegador.",
   "fc4d22d805be5987": "Cuenta",
   "50528e41401a698f": "Método de inicio de sesión",
   "1327f20ad8a52cb1": "Predeterminado del proveedor",
@@ -18243,19 +18417,19 @@
   ],
   "1a0c999db1e9896a": "Añadir proveedor",
   "5f4280344b1853ea": "Actualizar estado del proveedor",
-  "4cf0b3f33d06a841": "Configuración de Antigravity",
+  "2aa206bd0360e04e": ["Configuración de ", ["name"]],
   "adee23dfba3ea5b5": "Dispositivo que ejecuta este proveedor.",
+  "1d487dc5b3bc2704": ["Activar ", ["name"]],
   "c5dc359ae97ce1e9": "Configuración no disponible",
   "a7480b33edca5a5a": "La configuración del proveedor es de solo lectura.",
   "4a5322248e3eb6a1": "Actualización necesaria",
-  "27d6b47d06fe4af6": "Actualiza este entorno para gestionar Antigravity.",
-  "fd92bce32a0965f3": "Comprobando el runtime de Antigravity.",
+  "fb86ececef091faa": ["Actualiza este entorno para gestionar ", ["name"], "."],
+  "4737b0dad5c901c7": ["Comprobando ", ["name"], "."],
   "194825587b4774fd": ["Descargando ", ["downloaded"], " MB de ", ["total"], " MB."],
-  "d072dc45541c7eba": "Extrayendo Antigravity.",
-  "4a5552a96b6b96c3": "Comprobando el runtime descargado.",
+  "db6a463e0ab588d4": ["Extrayendo ", ["name"], "."],
   "0d638292306b307d": "Instalado.",
-  "1ec29f1f7d559e0f": "El runtime de Antigravity configurado no está disponible.",
-  "df1177f86abd8b79": "El runtime de Antigravity configurado aún no se ha comprobado.",
+  "724c25945d4c04d5": ["El binario configurado de ", ["name"], " no está disponible."],
+  "15ad1883cffd8252": ["El binario configurado de ", ["name"], " aún no se ha comprobado."],
   "c43633124300955f": ["Descarga de ", ["size"], " MB."],
   "a910641d182b4244": "No instalado.",
   "cd5668bfc4cbc581": "Falló la configuración del proveedor. Inténtalo de nuevo.",
@@ -18266,17 +18440,16 @@
     "? Se conservan el inicio de sesión de Google y el historial de los hilos."
   ],
   "f4bdaf05eef27e2a": "Quitando runtime",
-  "74c54131272cc171": "Instala y gestiona Antigravity.",
-  "d272c89b1bd1efcf": "Descarga de Antigravity",
+  "5238c68d252eb7bf": ["Instala y gestiona ", ["name"], "."],
+  "eacca1311c486942": ["Descarga de ", ["name"]],
   "0f617530b2649b5d": "Cancelando la instalación",
   "69c610cad71bf4d5": "Iniciando la instalación",
-  "bc85bb8d4aef91a2": "Actualizar Antigravity",
-  "71d9dcb4ac0430f8": "Reinstalar Antigravity",
+  "dd3b83e636657ab8": ["Actualizar ", ["name"]],
+  "94a0ee4100b8c7f5": ["Reinstalar ", ["name"]],
   "60e3ffec40c4e36a": "Reintentar instalación",
   "d0fc32ed0bc10add": "Instalar runtime gestionado",
-  "9171a17ebce5bfc3": "Instalar Antigravity",
+  "b262e505f1757e67": ["Instalar ", ["name"]],
   "d7e47f109b65f645": "Quitar runtime descargado",
-  "1608adbee6a360c8": "Activar Antigravity",
   "38ba1e4df20cf7d1": "Usa la ruta de binario personalizada de abajo. La instalación mantiene esa ruta.",
   "562e6d8722eaec1e": "La instalación automática no está disponible. Define una ruta de binario o usa otro entorno.",
   "b66d68c080ce9070": "Cancelar instalación",
@@ -18291,10 +18464,171 @@
   "db1e3734340dd332": "No se pudo guardar el permiso de enrutamiento de pull requests",
   "e91d7f236678f00d": ["Enrutamiento de pull requests de ", ["environment"]],
   "ae4761ddc038b102": "Las máquinas en las que confías aquí pueden leer datos de PR a través del acceso al control de versiones de las otras. Activa ambas máquinas. Leer y actuar puede usar permisos más amplios que los de la máquina propietaria. Solo se aplica a este dispositivo.",
-  "e5998552f8cae195": "No se pudo cambiar el nombre del entorno",
-  "f0e9c50b8128116f": "No se guardó la etiqueta.",
+  "06b1ecea7b15828d": ["¿Leer las respuestas en voz alta con ", ["name"], "?"],
+  "bee4ec4cd3cfddf7": "Actualizar la clave mantiene activada la lectura en voz alta.",
+  "d714166664a03cf0": [
+    "Todas las personas que usan ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " para dictado o lectura en voz alta en ",
+    {
+      "c": {
+        "i": 3,
+        "v": "v"
+      },
+      "i": 2,
+      "t": "strong"
+    },
+    " perderán el acceso."
+  ],
+  "6a2aa7285096e11d": [
+    "Las respuestas que reproduces se envían a ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " a través de ",
+    {
+      "c": {
+        "i": 3,
+        "v": "v"
+      },
+      "i": 2,
+      "t": "strong"
+    },
+    ", que paga con su clave de API. La clave se comparte con el dictado."
+  ],
+  "82c3fa468dc6423c": [
+    "Conéctate a ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " para continuar."
+  ],
+  "b0900f4938210634": "Clave de API",
+  "0387aace40c65bee": [
+    "Dejar de usar tu archivo de ",
+    ["name"],
+    "; el archivo se queda en el disco"
+  ],
+  "d810ec7c6078968a": ["Eliminar ", ["name"]],
+  "d36051f565e7adbe": "No se pudo descargar el modelo. Comprueba la conexión y el espacio en disco del entorno.",
+  "0a75e07822f0a9dc": "No se pudo cambiar el modelo. Inténtalo de nuevo.",
+  "b04636a77e7686a9": "Recomendado",
+  "d7a188a723ac7d5a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " idioma"],
+        "other": [["count"], " idiomas"]
+      }
+    ]
+  ],
+  "382b5d1725db7488": ["Progreso de la descarga de ", ["name"]],
+  "43585b71a2f6edd2": "Verificando la descarga…",
+  "f3df412f1662e110": [["percent"], "% descargado"],
+  "635dac88b4f0e978": ["Cancelar la descarga de ", ["name"]],
+  "71c234bec79ffadf": "Sincronización de palabras",
+  "3c7e71927fd34fac": "Sigue con exactitud cada palabra pronunciada y empieza a leer justo en la palabra que elijas. Sin ella, el resaltado es aproximado. El modelo es solo para uso no comercial.",
+  "6824eba4ad58e35a": "Cancelar la descarga de la sincronización de palabras",
+  "6914a3bab90407f8": "Eliminar el modelo de sincronización de palabras",
+  "28b12cbfd2d8ff59": ["Descargar ", ["size"]],
+  "5980af7915ca477f": "No se encontró ningún archivo de modelo de voz en esa ruta.",
+  "f604a0ac7b8d5637": "Ruta a un archivo o carpeta de modelo que ya está en este entorno",
+  "18cdcfdb859e8bde": "¿Ya lo descargaste en otro sitio? Pega la ruta del archivo o la carpeta del modelo",
+  "4c322a734555389a": "Más pequeño",
+  "7cf85962765685ae": "Se descarga una vez en el entorno seleccionado, que lee las respuestas sin que el texto salga de él.",
+  "5022f68899d7f68b": "Buscar modelos de voz",
+  "a895ce2cca36dcc5": "Modelos de lectura en voz alta",
+  "885e0aee8c35a656": "No se pudieron cargar los modelos de voz. Comprueba el entorno seleccionado y la configuración del proveedor.",
+  "261386581f512a13": "Proveedor de voz",
+  "9ed2e7d282523c0e": [
+    ["environment"],
+    " no tiene una clave de API de ",
+    ["company"],
+    ". Añade una con el botón de la llave."
+  ],
+  "effc8d20d853fff8": [
+    "Este entorno no tiene una clave de API de ",
+    ["company"],
+    ". Añade una con el botón de la llave."
+  ],
+  "281d3070965b1ad3": "Lee las respuestas completadas con el botón de reproducir junto a Copiar. Los proveedores alojados reciben el texto a través del entorno seleccionado; un modelo local se ejecuta en él.",
+  "6245b7bc0bbe2c25": "Proveedor de lectura en voz alta",
+  "2852779774344558": "Entorno elegido (no disponible)",
+  "53e6bb4bce806746": "entorno no disponible",
+  "16686b85fec51704": "Voces del sistema",
+  "dae732e30148d98c": "Desactivado",
+  "d5d3f2346f187a20": "Gestionar la clave de lectura en voz alta",
+  "b4ce3aedbbaf7da7": "Modelo",
+  "22ad648f364e866c": ["El modelo de ", ["company"], " que lee las respuestas en voz alta."],
+  "46358e5ef2c56554": "Modelo de lectura en voz alta",
+  "19e2a9ff13a49122": "Voz",
+  "eebf4c72cea52c81": "Si se deja vacío, se usa la voz predeterminada del proveedor.",
+  "3a00471c7a24c9ca": "Predeterminada",
+  "191adbb054026bc0": "Voz de lectura en voz alta",
+  "97f5396b2104de65": "Buscar voces",
+  "95392c8b9041ca83": "Voz predeterminada",
+  "b971c34c2a6001c1": "Velocidad",
+  "b406fdff78ca6204": "Velocidad de reproducción.",
+  "06159fe223ae0433": "Omitir bloques de código",
+  "8e581086faee8a75": "Lee la prosa y los identificadores en línea sin narrar los bloques de código.",
+  "a7ed9f047a895afc": "Omitir bloques de código al leer",
+  "c4bc14284dfb850e": "Vista previa",
+  "327315889483ee44": "Reproduce una muestra breve con el proveedor de voz seleccionado.",
+  "d1e974d92077d574": "Esto es PseudoCode. La respuesta de tu agente está lista para leerse en voz alta.",
+  "95be9183d2878d55": "Detener la vista previa",
+  "92d17671e6a4dff8": "Reproducir vista previa",
+  "41713934f94f2521": [
+    "Usando tu archivo en ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "bff944189ba9c100": "Descargar",
+  "b3976c9787134fd1": "Seleccionado",
+  "f4c5cba0cd5dbb68": "Usar modelo",
+  "0b5ab0399461fdbd": "Usar existente",
+  "b2ae5ae37b088f1b": "Ningún modelo coincide.",
+  "3b7e02db063aee0c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    {
+      "c": [
+        "a través de ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ],
+      "i": 2,
+      "t": "span"
+    }
+  ],
+  "26aafec418058787": "En este dispositivo",
+  "23196cabaa71f1da": "En un entorno",
+  "0380a55af2abd035": [
+    "En la nube con ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "6793112a0a873441": "Gestionar clave",
+  "172bd168010e1783": "Ningún modelo de voz coincide.",
+  "15cf1e5f6faf65ee": "Ninguna voz coincide.",
+  "add9fe899cdbb545": "Conéctate a este entorno para cambiarle el nombre.",
+  "485b287d2047d3f5": "Actualiza PseudoCode en este entorno para cambiarle el nombre.",
+  "d9b307729a2ddeaf": "Nombre del equipo",
   "7a5b4572ef7aeae7": "Cambiar nombre del entorno",
-  "12213bee093a9859": "Etiqueta",
   "5316e9d9a5da0eb9": [["value"], " s"],
   "0c53d0b57b217d4b": [["value"], " min"],
   "23fe7d8dce85d3f8": [["value"], " h"],
@@ -18496,6 +18830,8 @@
   ],
   "356a351409aa54b5": ["servidor ", ["label"]],
   "7c16da895b8f6c2a": "Actualizar",
+  "36fe056f9e13d36f": ["Desfijar ", ["label"]],
+  "b71568956ab7ff02": ["Fijar ", ["label"]],
   "b0c86b3130480d20": ["Apagar ", ["label"]],
   "84cc62623bcaa084": ["Encender ", ["label"]],
   "9e36adf4dc5897ed": "Apagar",
@@ -18546,7 +18882,6 @@
   "74e07ef595e2da40": "Para editar estos ajustes, empareja esta conexión con los permisos Ver relay y Gestionar relay.",
   "e7bfaf3156e3e12a": "Haz clic en «Añadir entorno» para emparejar otro entorno, o conecta uno desde Cloud Connect.",
   "65bd4de1da736b95": "Haz clic en «Añadir entorno» para emparejar otro entorno.",
-  "a7f525695195f5b3": "Cambiar nombre…",
   "579a261154e2db62": "Copiar URL de MCP",
   "4a1e6124e121d54f": "Copiar ID de traza",
   "ffd3cdd328e21c9d": "Copiar",
@@ -18566,11 +18901,6 @@
   "0f484a0f0e6fd385": ["Cargando tareas programadas en ", ["environments"]],
   "b8a4f85c2d1fe38e": ["No se pudieron cargar las tareas programadas: ", ["environments"]],
   "8e9ec7138b378b59": ["No hay tareas en ", ["environments"]],
-  "ee29435a561b86a5": "No programada",
-  "91c0fe1419e4a850": "en menos de un minuto",
-  "7137f6f0bd5b92f5": ["en ", ["minutes"], " min"],
-  "6a7f69bef2f46ade": ["en ", ["hours"], " h"],
-  "1f2255cd761b5a11": ["en ", ["days"], " d"],
   "c234d189cb320d47": "Nunca ejecutada",
   "fc52382a95ac165d": "En ejecución",
   "5ff891d376a6312e": "Completada",
@@ -18595,8 +18925,8 @@
   "5c31830a0107114a": ["¿Eliminar \"", ["title"], "\"?"],
   "916cac37cfe13e64": "Esta acción no se puede deshacer.",
   "b0526919863fa87e": "No se pudo actualizar la tarea programada",
-  "93efe2d31392f93f": "En pausa",
   "1c4e8f979f5fe1f0": "Escuchando",
+  "ee29435a561b86a5": "No programada",
   "9eef6c4b1c023fee": ["Activar ", ["title"]],
   "8e922e5211799412": ["Acciones de ", ["title"]],
   "8b56e0605e19e3dc": "Ejecución programada",
@@ -20189,7 +20519,6 @@
   "797a847b60405422": "Añade una API de modelos para escribir títulos de hilos, mensajes de commit y otros textos breves sin iniciar un agente de código.",
   "6cd8b646b9e46f4f": "Desactivado · ",
   "9f06f839d33cb550": ["Más acciones para ", ["name"]],
-  "1d487dc5b3bc2704": ["Activar ", ["name"]],
   "0faf99576edf98ea": "Añadir un generador de texto",
   "cb48e98d00817f82": "Escribe títulos de hilos, mensajes de commit y otros textos breves sin iniciar un agente de código. Tu clave de API se guarda en este entorno.",
   "cb36fd455e309749": "Servicio",
@@ -20216,7 +20545,6 @@
     ]
   ],
   "62ed9af1f3e53073": "Guardar y continuar",
-  "a08041ce01ad26cd": "Buscar modelos",
   "9ad488fdfbc6d6b0": ["No se pudieron cargar los modelos de ", ["name"]],
   "58515932773d9d0e": ["Modelos de ", ["name"]],
   "b396d0685d40620a": "No se pudo cargar la lista de modelos.",
@@ -20267,7 +20595,6 @@
     " respondió. Funciona."
   ],
   "74718b8533319acb": "Sigue al modelo de generación de texto",
-  "b2ae5ae37b088f1b": "Ningún modelo coincide.",
   "726e44c1a56e4a44": "Fondo",
   "89d6e86f80c8fc6b": "Fondo de la barra de herramientas",
   "27fa2e889df0f1ce": "Texto de la barra de herramientas",
@@ -20356,7 +20683,7 @@
   "962f37a526531b9b": "No se pudo guardar el tema.",
   "693e114c9f789723": "No se pudo crear el tema.",
   "c167a54bfb678882": "Nombre del tema",
-  "0be9c94f32dd62cd": "p. ej., Aurora",
+  "84eb7b3d58c53952": "p. ej., Rosewood",
   "8f4856b31829e80b": "Apariencia del tema",
   "879a50cb8891852d": "Filtrar colores",
   "bf893040e7e8c981": "Usar colores de tema avanzados",
@@ -20411,7 +20738,7 @@
   "2d5c2ae988aab0e2": "Ese archivo de tema no es válido.",
   "e0dba26c06830eb7": "Elegir archivos",
   "7a0519cb192a9918": "Leyendo…",
-  "5e1431cdb439a669": "Drop PseudoCode or VS Code .json files",
+  "5e1431cdb439a669": "Suelta archivos .json de PseudoCode o VS Code",
   "d9b33fc9ec6e71e5": "Añadir un tema",
   "bd980445dcea2bc1": "o importa un archivo",
   "00980f2deaad3a4c": "JSON del tema",
@@ -20458,9 +20785,7 @@
   "3d5a80b3632103bb": "Un tema de colores de la comunidad para tu editor.",
   "f02a82691ebf5309": ["Ver el código fuente de ", ["name"]],
   "7db56829d11fb697": ["Actualizando ", ["name"]],
-  "dd3b83e636657ab8": ["Actualizar ", ["name"]],
   "1edeca56924fd717": ["Instalando ", ["name"]],
-  "b262e505f1757e67": ["Instalar ", ["name"]],
   "ea5bf68561e439e3": "Actualizando...",
   "99e00c68ff416064": "Instalando...",
   "b2fa8f0ed78a0d2f": "Buscar temas de la comunidad",
@@ -20672,7 +20997,6 @@
   "c40923cf1430cbfe": "Tras 10 minutos",
   "4bd1a474bd649f6f": "Tras 15 minutos",
   "cbf46839bd191a3b": "Tras 1 hora",
-  "b04636a77e7686a9": "Recomendado",
   "2f66d69eba48ff4c": "Más rápido",
   "f354124cf85736d0": "Más preciso",
   "d6680863aecd5aad": "Equilibrio entre precisión y velocidad para los idiomas seleccionados en los benchmarks de referencia de Handy.",
@@ -20682,26 +21006,6 @@
   "a7e74fc6f2e96237": "Muestra las palabras en tu borrador mientras hablas, antes de que termine la grabación.",
   "0e49a875f4e8853c": "Traducir",
   "e8ec4ed1bb30bb41": "Puede escribir texto en inglés a partir de voz en otro idioma. Activa Traducir al inglés para usarlo.",
-  "d7a188a723ac7d5a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " idioma"],
-        "other": [["count"], " idiomas"]
-      }
-    ]
-  ],
-  "382b5d1725db7488": ["Progreso de la descarga de ", ["name"]],
-  "43585b71a2f6edd2": "Verificando la descarga…",
-  "f3df412f1662e110": [["percent"], "% descargado"],
-  "635dac88b4f0e978": ["Cancelar la descarga de ", ["name"]],
-  "0387aace40c65bee": [
-    "Dejar de usar tu archivo de ",
-    ["name"],
-    "; el archivo se queda en el disco"
-  ],
-  "d810ec7c6078968a": ["Eliminar ", ["name"]],
   "07eef13e9bd59a25": "Añade palabras separadas por comas",
   "79bd76f73cb78738": ["Añadir una palabra o frase a ", ["label"]],
   "77c7740b0f77268b": ["Alias de ", ["term"]],
@@ -20737,21 +21041,14 @@
   "41672160686ac197": "Descargar modelo de memoria",
   "df473787d3255703": "Libera la memoria del modelo en el entorno cuando lleva un rato inactivo.",
   "8b1eae2b2d097c84": "No se pudo cambiar cuándo se descarga el modelo",
-  "4c322a734555389a": "Más pequeño",
   "7093490e3e3d7f13": "Más preciso",
   "b0666712d61dddd1": "Más rápido",
-  "4d8e39af5dac3ee2": "Todos los idiomas",
   "49948e775d2c43a0": ["Este entorno no puede transcribir audio: ", ["reason"], "."],
   "5dfc522fe7e3f728": [
     "Las notas y los segundos por cada 30 s se basan en la ",
     ["tier"],
     " de referencia de Handy, no en tu hardware. Selecciona idiomas para obtener recomendaciones equilibradas."
   ],
-  "09239b357ef4f844": ["Filtrar por idioma: ", ["languagesLabel"]],
-  "8718916fbebbc891": "Buscar idiomas",
-  "77dce8bc4cb85009": "Explorar modelos por idioma",
-  "ef01f3dbff322a51": ["Ordenar y filtrar modelos: ", ["sort"], ", solo descargados"],
-  "4b3d0128311d3d2f": ["Ordenar y filtrar modelos: ", ["sort"]],
   "23604cafef636979": ["Más preciso en ", ["language"]],
   "fe315230bfb476ef": "Modelos de transcripción",
   "75aebd806f505fd2": "No se pudo descargar el modelo",
@@ -20759,14 +21056,11 @@
   "d3d4ee48c1a1c271": "No se pudo cancelar la descarga",
   "61dcc4eb4e4ea337": "No se pudo eliminar el modelo",
   "fcd0d677469f083a": "No se pudo usar un modelo de esa ruta",
-  "f604a0ac7b8d5637": "Ruta a un archivo o carpeta de modelo que ya está en este entorno",
-  "18cdcfdb859e8bde": "¿Ya lo descargaste en otro sitio? Pega la ruta del archivo o la carpeta del modelo",
   "798b900ac3d8496c": "Esperando a que se conecte el entorno",
   "87f5a4a50c13781c": "Transcripción de prueba",
   "8315d9aff8b15b04": "No se reconoció voz. Inténtalo de nuevo.",
   "170505c0489f4421": "Cerrar prueba del modelo",
   "a836a4f621b15434": "Apple Speech (no disponible)",
-  "b12c91a8ad1a965e": "Gestionar OpenRouter",
   "f08f50f15e5fb4d4": "Gestionar clave",
   "84f46bbfb6d142e3": "Entrada",
   "c24ee4d1a8a1787a": "La entrada de voz usa el primer micrófono conectado de esta lista.",
@@ -20776,8 +21070,8 @@
   "4bd49aa9ad3673e4": "Transcribir con",
   "d8f0cf01b570f653": [["label"], " no puede transcribir audio localmente. Elige otro destino."],
   "74f386d545336418": "Dónde se convierte tu voz en texto.",
-  "2852779774344558": "Entorno elegido (no disponible)",
-  "53e6bb4bce806746": "entorno no disponible",
+  "466fedece1f482ae": "Modelo",
+  "b04d07a7e53f477b": "El modelo de OpenRouter que transcribe tu dictado.",
   "5e9c9a38a3605adb": "Comprobando qué idiomas admite el modelo…",
   "93fbea9e08d34925": "Automático usa el idioma de tu Mac. La primera vez que se usa un idioma, se descarga.",
   "366c2e196d62d437": "El proveedor detecta tu idioma automáticamente.",
@@ -20806,37 +21100,14 @@
   "c0669001abafbec7": "Instrucciones de limpieza personalizadas",
   "aee29150e98ad30c": "Frase de corrección",
   "a828c1aab4c856c6": "La frase que dices para corregir un error, como «borra eso».",
-  "41713934f94f2521": [
-    "Usando tu archivo en ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "bff944189ba9c100": "Descargar",
-  "b3976c9787134fd1": "Seleccionado",
-  "f4c5cba0cd5dbb68": "Usar modelo",
   "38b344bfa7d50343": "Alias",
   "c893707203cb6aee": "Primero conecta un entorno.",
   "adbdddea9a7ee3ec": "Liberar ahora",
   "a4f43ec3d6dbdef6": "Automático",
-  "dc4980666a27677e": "Todos los idiomas",
-  "111dbc8f88feacff": "Ningún idioma coincide.",
-  "003aa9115365f752": "Ordenar por",
-  "736406a96ddadcd8": "Solo descargados",
-  "0b5ab0399461fdbd": "Usar existente",
   "790951b4fc82052f": "Probar modelo",
   "a3eda37e8d337ebb": "Di una frase. Se omite la limpieza, así que ves exactamente lo que oyó el modelo.",
   "c613b9c5d54f3c91": "Actualizar micrófonos",
   "1119a2b45988a069": "En este Mac",
-  "23196cabaa71f1da": "En un entorno",
-  "0380a55af2abd035": [
-    "En la nube con ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "625f25278bc683ba": "Entorno elegido (no disponible)",
   "e69e34d4f44d4136": "Integrado",
   "cddc988a3dec56bf": "Usa el último commit de la rama remota a la que sigue la rama base, aunque su nombre sea distinto. Si no, usa la rama con el mismo nombre en origin. Usa tu rama local si falta esa rama remota.",
@@ -20867,7 +21138,7 @@
   "6c454ad3dfb0f8f3": "Razonamiento",
   "3b240ec4e6df5717": "Desactivado",
   "a520461deea14bce": "Mínimo",
-  "9c53bd6985434b6b": "Build",
+  "9c53bd6985434b6b": "Compilar",
   "6ed51e90d2c55baf": "Plan",
   "9e38d44d094d1f21": ["La opción ", ["position"], " necesita un ID."],
   "83a7ec0c25191300": ["Opción ", ["position"], ": el ID \"", ["id"], "\" se usa dos veces."],
@@ -20902,7 +21173,7 @@
   "d0e96f3fe761fab8": "Endpoint de API personalizado",
   "8666717172688da8": "Comprobando el estado del proveedor",
   "e855a298a345f695": "Esperando a que el servidor informe de los detalles de instalación y autenticación.",
-  "214b2db1d84dd368": "This provider is installed but disabled for new sessions in PseudoCode.",
+  "214b2db1d84dd368": "Este proveedor está instalado, pero desactivado para las nuevas sesiones de PseudoCode.",
   "0e32cc7d63961210": "No encontrado",
   "f07b905ec4f8c3cb": "No se detectó la CLI en el PATH.",
   "08edaeb8f59af541": ["No autenticado · ", ["method"]],
@@ -20949,6 +21220,10 @@
   "422484200eafc3e7": "Demasiado antigua",
   "f7dd19c838cedc00": "Ventana abierta",
   "501f7cad16bb6365": "Ejecutada",
+  "91c0fe1419e4a850": "en menos de un minuto",
+  "7137f6f0bd5b92f5": ["en ", ["minutes"], " min"],
+  "6a7f69bef2f46ade": ["en ", ["hours"], " h"],
+  "1f2255cd761b5a11": ["en ", ["days"], " d"],
   "78f1a93496fc08c7": "Este ajuste afecta a todo el entorno y un proyecto no puede anularlo.",
   "2cd5344147152fed": "Conecta los checkouts seleccionados, o actualiza sus entornos, para guardar una anulación del proyecto.",
   "7adfab5b775b2fbe": ["Conecta ", ["environment"], " para guardar este ajuste."],
@@ -21053,6 +21328,7 @@
   "f64cfb78d6194173": "beta alfa simlock callstack simulador emulador ios android grupo préstamo gateway",
   "53893f6abff70b43": "beta worktree rápido checkout clonar apfs copy-on-write caché macos velocidad",
   "7980d0b2268783f3": "enviar audio del micrófono dictado destino voz habla stt transcripción entorno máquina consentimiento privacidad nube OpenAI Grok OpenRouter",
+  "e7099a2abf7a2773": "tts texto a voz hablar leer en voz alta voz reproducción Grok OpenRouter ElevenLabs",
   "3645943f4c91d7ff": "micrófono entrada audio dispositivo orden prioridad preferido",
   "a2fbf8687257120c": "voz habla teclado atajo mantener alternar automático",
   "4313846f0ecda368": "voz habla traducir inglés detectar automáticamente",
@@ -21268,7 +21544,7 @@
   "5d79960ab601b701": "Elegir atajo",
   "2fbd421139ce3c29": "Atrás",
   "c4828c33d09ed09c": "Adelante",
-  "12c27999e1621968": "PseudoCode home",
+  "12c27999e1621968": "Inicio de PseudoCode",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -21298,7 +21574,6 @@
   "363c45212a7c270b": [["count"], " máquinas están sobrecargadas"],
   "a5f1381358ff85c4": "Poca memoria",
   "17cd422cc04c96ad": [["name"], " tiene poca memoria"],
-  "73c1c19ec2b2398d": "Casi sin espacio en disco",
   "ac73cf5a2fe2e009": [["name"], " casi no tiene espacio en disco"],
   "d931ea4a823c5243": "Equipo sobrecargado",
   "20de429f218cecde": [["name"], " está sobrecargado"],
@@ -21850,11 +22125,11 @@
   "a7be9c004ebea0fa": ["No ha vuelto tras ", ["minutes"], " minutos"],
   "2d7f09fb99b5c4a9": "No se aplicó la actualización",
   "9a8a39ca5b6d7fea": [
-    "PseudoCode is still on ",
+    "PseudoCode sigue en ",
     ["current"],
-    ". Install ",
+    ". Vuelve a instalar ",
     ["version"],
-    " again from the update button."
+    " desde el botón de actualizar."
   ],
   "9e415f0ae5ad30e1": "Actualización del proveedor interrumpida",
   "aed147971ae54e39": "No se pudo copiar",
@@ -21892,7 +22167,7 @@
   "c23c1f8ee3808edb": "Permitir",
   "bdce0ad68690fdc1": "Lee su historial de sesiones y su inicio de sesión para asociar los límites a tu cuenta y consultar a Anthropic tus créditos de reinicio.",
   "693a46777fff9c2c": "Lee su base de datos de uso y su clave de Go para consultar a OpenCode tus límites de Go.",
-  "53e3445f40979e50": "Lee su historial de conversaciones.",
+  "642b2fc0473884a4": "Lee su historial de conversaciones y su inicio de sesión para consultar a Google tus límites.",
   "ac851baaceb7235d": "Consulta a Grok Build el uso de tu cuenta con la clave de API que diste a PseudoCode.",
   "dd05e52097323d6a": "Lee su historial de sesiones.",
   "7c9ec5cf59c9dbda": "Por encima del ritmo: gastas más rápido de lo que avanza la ventana",
@@ -22096,6 +22371,7 @@
   "6753deea17e91bf5": "Uso compartido de ChatGPT",
   "b3481abb98960bd9": "Totales",
   "8a86175b5560c0b4": "Desglose",
+  "8257030da7a4ad4e": "Modelo",
   "f144193ca84271f5": "Coste",
   "fc41173bcd7495a4": "Proporción",
   "b4ae29a86f8a6ade": "Tokens",

@@ -12,9 +12,9 @@ import { createThreadListEnvironmentsAtom } from "../../state/thread-list-enviro
 import { olderSettledThreads } from "../../state/threads";
 import { makeRawThreadShell } from "../../test-fixtures";
 import { useThreadRowProviderInstanceResolver } from "./thread-provider-instance";
-import { threadListV2ListItemsAreEqual } from "./threadListV2";
+import { buildThreadListV2ListItems, threadListV2ListItemsAreEqual } from "./threadListV2";
+import { isSimpleActiveInsertion } from "./thread-list-scroll-anchor";
 import { useThreadListV2, useThreadListV2SnoozePresets } from "./useThreadListV2";
-import { buildHomeProjectScopes } from "../home/homeThreadList";
 
 vi.mock("../../state/threads", () => ({
   olderSettledThreads: { shelfAtom: vi.fn() },
@@ -88,71 +88,20 @@ it("reuses a large thread list across tab renders and updates when its inputs ch
   expect(initial.layout.items).toHaveLength(160);
   expect(initial.layout.settledCount).toBe(1050);
 
-  const projectScopes = buildHomeProjectScopes({
-    projects: [environmentId, otherEnvironmentId].map((id) => ({
-      environmentId: id,
-      id: ProjectId.make("project-test"),
-      title: "Same project name",
-      workspaceRoot: `/workspace/${id}`,
-      repositoryIdentity: null,
-      defaultModelSelection: null,
-      scripts: [],
-      createdAt: input.now,
-      updatedAt: input.now,
-      pinnedAt: id === otherEnvironmentId ? input.now : null,
-    })),
-    environmentId: null,
-    projectGroupingMode: "separate",
-  });
-  const groupedInput = {
-    ...input,
-    projectFoldersEnabled: true,
-    projectScopes,
-    collapsedProjectKeys: projectScopes.map((scope) => scope.key),
-    selectedThreadKey: `${environmentId}:thread-0`,
-  };
-  await act(async () => root.render(<Probe input={groupedInput} tab="chats" />));
-  const grouped = seen.at(-1)!;
-  const folders = grouped.items.filter((item) => item.type === "v2-project-folder");
-  expect(folders.map((item) => item.scope.representative.environmentId)).toEqual([
-    otherEnvironmentId,
-    environmentId,
-  ]);
-  expect(grouped.items.filter((item) => item.type === "v2-thread")).toHaveLength(11);
-  expect(
-    grouped.items.find((item) => item.type === "v2-thread" && item.item.thread.id === "thread-0"),
-  ).toMatchObject({ canMoveUp: false, canMoveDown: false });
-  await act(async () => root.render(<Probe input={groupedInput} tab="settings" />));
-  expect(seen.at(-1)!.items).toBe(grouped.items);
-  await act(async () =>
-    root.render(<Probe input={{ ...groupedInput, searchQuery: "Thread 149" }} tab="chats" />),
-  );
-  expect(seen.at(-1)!.items.some((item) => item.type === "v2-project-folder")).toBe(false);
-  expect(
-    seen
-      .at(-1)!
-      .items.some((item) => item.type === "v2-thread" && item.item.thread.id === "thread-149"),
-  ).toBe(true);
-  await act(async () => root.render(<Probe input={groupedInput} tab="chats" />));
-  expect(seen.at(-1)!.items.filter((item) => item.type === "v2-project-folder")).toHaveLength(2);
-  await act(async () => root.render(<Probe input={input} tab="chats" />));
-  const restored = seen.at(-1)!;
-  expect(restored.items.some((item) => item.type === "v2-project-folder")).toBe(false);
-
   for (const tab of ["pullRequests", "chats", "settings", "chats"]) {
     await act(async () => root.render(<Probe input={{ ...input }} tab={tab} />));
     expect(seen.at(-1)!.olderSettledShelf.isListed).toBe(initial.olderSettledShelf.isListed);
     expect(seen.at(-1)!.olderSettledShelf.unloadedCount).toBe(
       initial.olderSettledShelf.unloadedCount,
     );
-    expect(seen.at(-1)!.layout).toBe(restored.layout);
-    expect(seen.at(-1)!.items).toBe(restored.items);
+    expect(seen.at(-1)!.layout).toBe(initial.layout);
+    expect(seen.at(-1)!.items).toBe(initial.items);
   }
 
   const nextMinute = { ...input, now: "2026-01-02T00:01:00.000Z" };
   await act(async () => root.render(<Probe input={nextMinute} tab="chats" />));
-  expect(seen.at(-1)!.layout).toBe(restored.layout);
-  expect(seen.at(-1)!.items).not.toBe(restored.items);
+  expect(seen.at(-1)!.layout).toBe(initial.layout);
+  expect(seen.at(-1)!.items).not.toBe(initial.items);
   expect(seen.at(-1)!.items.find((item) => item.type === "v2-thread")).toMatchObject({
     snoozePresetMinute: nextMinute.now,
   });
@@ -743,4 +692,41 @@ it("computes per-row reorderSupported accurately across single pinned, active, s
     "online-snoozed": false,
     "offline-active": false,
   });
+});
+
+it("anchors a scrolled thread list only when new active chats are inserted", () => {
+  const env = EnvironmentId.make("environment-1");
+  const row = (id: string, variant: "card" | "slim" = "card", pinned = false) => ({
+    thread: presentThreadShell(env, makeRawThreadShell({ id: ThreadId.make(id), title: id })),
+    variant,
+    snoozed: false,
+    pinned,
+    wokeAt: null,
+    isLast: false,
+  });
+  const list = (ids: ReadonlyArray<ReturnType<typeof row>>) =>
+    buildThreadListV2ListItems({
+      items: ids,
+      pendingTasks: [],
+      settledCount: 1,
+      settledShelfExpanded: true,
+      settledShelfHeaderIndex: ids.length - 1,
+    });
+  const [pinned, a1, a2, settled] = [
+    row("p1", "card", true),
+    row("a1"),
+    row("a2"),
+    row("s1", "slim"),
+  ];
+  const base = list([pinned, a1, a2, settled]);
+
+  expect(isSimpleActiveInsertion(base, list([pinned, row("n1"), row("n2"), a1, a2, settled]))).toBe(
+    true,
+  );
+  // A removal, a new pin or a moved row changes rows the reader sees, so the list does not anchor.
+  expect(isSimpleActiveInsertion(base, list([pinned, row("n1"), a2, settled]))).toBe(false);
+  expect(
+    isSimpleActiveInsertion(base, list([pinned, row("p2", "card", true), a1, a2, settled])),
+  ).toBe(false);
+  expect(isSimpleActiveInsertion(base, list([pinned, row("n1"), a2, a1, settled]))).toBe(false);
 });

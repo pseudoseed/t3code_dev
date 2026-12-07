@@ -211,8 +211,7 @@ export function WorkingSectionSettings() {
   const preferences = useAtomValue(mobilePreferencesAtom);
   const showPullRequestBadges = useAtomValue(threadListPullRequestBadgesEnabledAtom);
   const loaded = AsyncResult.isSuccess(preferences);
-  const projectFoldersEnabled =
-    loaded && preferences.value.threadListProjectFoldersEnabled === true;
+  const projectFoldersEnabled = loaded && preferences.value.boringSidebarEnabled === true;
   const workingShelfEnabled = loaded && preferences.value.workingShelfEnabled !== false;
 
   return (
@@ -225,7 +224,7 @@ export function WorkingSectionSettings() {
           value={projectFoldersEnabled}
           disabled={!loaded}
           onValueChange={(value) => {
-            void savePreferences({ threadListProjectFoldersEnabled: value });
+            void savePreferences({ boringSidebarEnabled: value });
           }}
         />
         <SettingsSwitchRow
