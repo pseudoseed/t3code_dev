@@ -17,6 +17,7 @@ import { subscribePreviewAction } from "./preview/previewActionBus";
 
 const setAudioMuted = vi.hoisted(() => vi.fn(async () => undefined));
 const navigateHistory = vi.hoisted(() => vi.fn());
+const showContextMenu = vi.hoisted(() => vi.fn());
 
 vi.mock(import("~/hooks/useTheme"), async (original) => ({
   ...(await original()),
@@ -30,6 +31,10 @@ vi.mock(import("./preview/previewBridge"), () => ({
   previewBridge: { setAudioMuted } as never,
 }));
 vi.mock("../navigationHistory", () => ({ canNavigateHistory: () => true, navigateHistory }));
+vi.mock(import("../localApi"), async (original) => ({
+  ...(await original()),
+  readLocalApi: () => ({ contextMenu: { show: showContextMenu } }) as never,
+}));
 
 const BROWSER_SURFACE: RightPanelSurface = {
   id: "browser:tab-1",
@@ -366,5 +371,63 @@ describe("preview tab audio toggle", () => {
   it("hides the toggle when no runtime tab id can be resolved", async () => {
     await using screen = await render(tabs(null, undefined, { audible: true }, null));
     expect(button(screen, "Mute Local site")).toBeUndefined();
+  });
+});
+
+describe("preview file tab context menu", () => {
+  it("offers Keep open on preview file tabs and omits it on kept file tabs", async () => {
+    showContextMenu.mockReset();
+    const previewFile: RightPanelSurface = {
+      id: "file:src/preview.ts",
+      kind: "file",
+      relativePath: "src/preview.ts",
+      revealLine: null,
+      revealRequestId: 1,
+      tabMode: "preview",
+    };
+    const keptFile: RightPanelSurface = {
+      id: "file:src/kept.ts",
+      kind: "file",
+      relativePath: "src/kept.ts",
+      revealLine: null,
+      revealRequestId: 2,
+    };
+    const onKeepFile = vi.fn();
+    await using screen = await render(
+      <RightPanelTabs
+        {...(panel(previewFile).props as RightPanelTabsProps)}
+        surfaces={[previewFile, keptFile]}
+        activeSurfaceId={previewFile.id}
+        onKeepFile={onKeepFile}
+      >
+        {null}
+      </RightPanelTabs>,
+    );
+
+    showContextMenu.mockResolvedValueOnce("keep-open");
+    await act(async () => {
+      screen
+        .getByRole("button", { name: "preview.ts" })
+        .element()
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    await vi.waitFor(() => {
+      expect(onKeepFile).toHaveBeenCalledWith("src/preview.ts");
+    });
+    const previewItems = showContextMenu.mock.calls[0]?.[0] as Array<{ id: string; label: string }>;
+    expect(previewItems).toContainEqual({ id: "keep-open", label: "Keep open" });
+
+    showContextMenu.mockResolvedValueOnce(null);
+    await act(async () => {
+      screen
+        .getByRole("button", { name: "kept.ts" })
+        .element()
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    await vi.waitFor(() => {
+      expect(showContextMenu).toHaveBeenCalledTimes(2);
+    });
+    const keptItems = showContextMenu.mock.calls[1]?.[0] as Array<{ id: string; label: string }>;
+    expect(keptItems.some((item) => item.id === "keep-open")).toBe(false);
   });
 });

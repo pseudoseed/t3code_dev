@@ -1,10 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
+import { useMemo } from "react";
 
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
-
-const EMPTY_COLLAPSED_PROJECT_KEYS: readonly string[] = [];
 
 export function useThreadListV2ShelfPreferences() {
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
@@ -14,16 +13,17 @@ export function useThreadListV2ShelfPreferences() {
     loaded && preferencesResult.value.threadListSnoozedShelfExpanded === true;
   const settledShelfExpanded =
     loaded && preferencesResult.value.threadListSettledShelfExpanded === true;
-  const projectFoldersEnabled =
-    loaded && preferencesResult.value.threadListProjectFoldersEnabled === true;
-  const workingShelfEnabled =
-    loaded && preferencesResult.value.workingShelfEnabled !== false && !projectFoldersEnabled;
-  const activeReorderEnabled = loaded && !workingShelfEnabled && !projectFoldersEnabled;
-  const collapsedProjectKeys = loaded
-    ? (preferencesResult.value.collapsedProjectGroups ?? EMPTY_COLLAPSED_PROJECT_KEYS)
-    : EMPTY_COLLAPSED_PROJECT_KEYS;
+  const workingShelfEnabled = loaded && preferencesResult.value.workingShelfEnabled !== false;
   const workingShelfExpanded =
     loaded && preferencesResult.value.threadListWorkingShelfExpanded === true;
+  const boringSidebarEnabled = loaded && preferencesResult.value.boringSidebarEnabled === true;
+  const collapsedFolders = loaded
+    ? preferencesResult.value.threadListCollapsedProjectFolders
+    : null;
+  const collapsedProjectFolderKeys = useMemo(
+    () => new Set(collapsedFolders ?? []),
+    [collapsedFolders],
+  );
 
   // Transforms read optimistic state so same-frame presses toggle twice.
   const toggleSnoozedShelf = () => {
@@ -50,29 +50,25 @@ export function useThreadListV2ShelfPreferences() {
       }),
     });
   };
-  const toggleProjectFolder = (projectKey: string) => {
+  const toggleProjectFolder = (folderKey: string) => {
     if (!loaded) return;
     void savePreferences({
       transform: (current) => {
-        const collapsed = current.collapsedProjectGroups ?? EMPTY_COLLAPSED_PROJECT_KEYS;
-        return {
-          collapsedProjectGroups: collapsed.includes(projectKey)
-            ? collapsed.filter((key) => key !== projectKey)
-            : [...collapsed, projectKey],
-        };
+        const next = new Set(current.threadListCollapsedProjectFolders ?? []);
+        if (!next.delete(folderKey)) next.add(folderKey);
+        return { threadListCollapsedProjectFolders: [...next] };
       },
     });
   };
 
   return {
     loaded,
-    projectFoldersEnabled,
-    collapsedProjectKeys,
-    activeReorderEnabled,
     settledShelfExpanded,
     snoozedShelfExpanded,
     workingShelfEnabled,
     workingShelfExpanded,
+    boringSidebarEnabled,
+    collapsedProjectFolderKeys,
     toggleSettledShelf,
     toggleSnoozedShelf,
     toggleWorkingShelf,

@@ -1,8 +1,5 @@
 import * as HomeProjectScopes from "@t3tools/client-runtime/state/home-project-scopes";
-import type {
-  EnvironmentProject,
-  EnvironmentThreadShell,
-} from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, SidebarProjectGroupingMode } from "@t3tools/contracts";
 
 import { m, type MessageResolver } from "../../i18n/messages";
@@ -25,18 +22,4 @@ export function buildHomeProjectScopes(
   resolve: MessageResolver = m,
 ): ReadonlyArray<HomeProjectScopes.HomeProjectScope> {
   return HomeProjectScopes.buildHomeProjectScopes(input, resolve);
-}
-
-export function hasHomeThreadListContent(input: {
-  readonly threads: ReadonlyArray<Pick<EnvironmentThreadShell, "archivedAt">>;
-  readonly pendingTaskCount: number;
-  readonly settledCount: number;
-  readonly items: ReadonlyArray<{ readonly type: string }>;
-}): boolean {
-  return (
-    input.threads.some((thread) => thread.archivedAt === null) ||
-    input.pendingTaskCount > 0 ||
-    input.settledCount > 0 ||
-    input.items.some((item) => item.type === "v2-project-folder")
-  );
 }

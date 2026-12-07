@@ -363,6 +363,8 @@
     ]
   ],
   "fdd298e5952bda51": "キューに入れたメッセージを編集するには質問に回答してください",
+  "efe351f7ec99eea8": "この応答を読み上げられませんでした。",
+  "15dd6ee655517763": "読み上げを再開できませんでした。",
   "84207cfdd492fd97": "コンテキストのみ、コードなし",
   "79ffc779b271fe0b": [
     [
@@ -2387,40 +2389,44 @@
     " に接続するには、アプリを更新するか、互換性のあるリリースを使用してください。"
   ],
   "4ebeb9bb8ffe15a4": [
-    "This client requires a newer server. Update PseudoCode on ",
+    "このクライアントには新しいサーバーが必要です。接続するには ",
     ["host"],
-    " to connect."
+    " の PseudoCode を更新してください。"
   ],
   "061db4286660c980": "このデバイスはオフラインです",
-  "a3dbd72ea0d169d0": "This device is still loading its Cloud Connect sign-in",
+  "a3dbd72ea0d169d0": "このデバイスは Cloud Connect のサインイン情報を読み込み中です",
   "bc1e9f13486ec3a5": [["host"], " はこのデバイスの承認を待っています"],
-  "c588f486d64dbedc": [["host"], " runs an older PseudoCode"],
+  "c588f486d64dbedc": [["host"], " の PseudoCode は古いバージョンです"],
   "1264a8595d7f54c0": "このデバイスの時計がずれています",
-  "4566e2a46eb720cc": [["host"], " is not linked to your Cloud Connect account"],
-  "ad75239b0e686f2a": "Cloud Connect returned an error",
+  "4566e2a46eb720cc": [["host"], " はあなたの Cloud Connect アカウントにリンクされていません"],
+  "ad75239b0e686f2a": "Cloud Connect がエラーを返しました",
   "9cb566bb725d2984": [["host"], " のトンネルはまだ設定中です"],
-  "82f4555aab6e881e": ["Cloud Connect is not turned on for ", ["host"]],
+  "82f4555aab6e881e": [["host"], " で Cloud Connect が有効になっていません"],
   "ec84381209552a7a": [["host"], " のトンネルはオフラインです"],
-  "586956901cfe0130": ["Tunnel works, but PseudoCode on ", ["host"], " did not answer"],
-  "28b7395db5239227": ["PseudoCode on ", ["host"], " sent an unexpected answer"],
+  "586956901cfe0130": [
+    "トンネルは動作していますが、",
+    ["host"],
+    " の PseudoCode が応答しませんでした"
+  ],
+  "28b7395db5239227": [["host"], " の PseudoCode から予期しない応答がありました"],
   "1eaee247ae41504e": [["host"], " のトンネルアドレスを解決できませんでした"],
   "e10f24b8aaffb6cc": [["host"], " のトンネルへの安全な接続に失敗しました"],
   "89afd6fd3f7e1da0": [["host"], " のトンネルが接続を拒否しました"],
   "b55a208cde6310e5": [["host"], " が時間内に応答しませんでした"],
   "0e7c41f9168ff3d4": "このデバイスは接続を準備できませんでした",
-  "a3bafd36f604ebdd": "Cloud Connect did not accept this device's sign-in",
-  "164cf2ff5a5fdf67": "This device can't reach Cloud Connect",
+  "a3bafd36f604ebdd": "Cloud Connect がこのデバイスのサインインを受け付けませんでした",
+  "164cf2ff5a5fdf67": "このデバイスから Cloud Connect に接続できません",
   "8f820ec6dbabefd2": ["このデバイスから ", ["host"], " のトンネルに接続できません"],
-  "79dfb160c98579bf": ["Cloud Connect could not reach ", ["host"], "'s tunnel"],
-  "bba9a5f0a125f23a": ["PseudoCode on ", ["host"], " did not accept this device"],
-  "aa4121ada08400bb": ["PseudoCode on ", ["host"], " did not answer"],
+  "79dfb160c98579bf": ["Cloud Connect が ", ["host"], " のトンネルに接続できませんでした"],
+  "bba9a5f0a125f23a": [["host"], " の PseudoCode がこのデバイスを受け付けませんでした"],
+  "aa4121ada08400bb": [["host"], " の PseudoCode が応答しませんでした"],
   "bb54c41bcdcd711b": [
     ["host"],
     " で [設定] > [共有とアクセス] を確認するか、`t3 connect status` を実行してください。"
   ],
-  "0c69f6b3dbc42e34": "Connect this device to the internet. PseudoCode reconnects on its own.",
-  "010812c68b2ef6e1": "Wait a moment. PseudoCode retries on its own.",
-  "a58b4398d7917155": "If it keeps waiting, reload or restart PseudoCode on this device.",
+  "0c69f6b3dbc42e34": "このデバイスをインターネットに接続してください。PseudoCode は自動的に再接続します。",
+  "010812c68b2ef6e1": "しばらくお待ちください。PseudoCode は自動的に再試行します。",
+  "a58b4398d7917155": "待機が続く場合は、このデバイスで PseudoCode を再読み込みまたは再起動してください。",
   "d8acbd125d2486c5": [
     ["host"],
     " に接続済みのデバイスで [設定] > [共有とアクセス] を開き、",
@@ -2438,37 +2444,39 @@
     ["code"],
     "` を実行してください。"
   ],
-  "dc101e3f64aa50b5": ["Update PseudoCode on ", ["host"], "."],
+  "dc101e3f64aa50b5": [["host"], " の PseudoCode を更新してください。"],
   "1bac9f2b328d0f1a": [
     "このデバイスと ",
     ["host"],
     " で日付と時刻の自動設定をオンにしてから、再試行してください。"
   ],
-  "1be6798ae2c33eb9": "Check that this device is signed in to the same Cloud Connect account as the host.",
+  "1be6798ae2c33eb9": "このデバイスがホストと同じ Cloud Connect アカウントにサインインしているか確認してください。",
   "12ab2162268a8b34": [
-    "On ",
     ["host"],
-    ", open Settings > Sharing & access and turn Cloud Connect on."
+    " で [設定] > [共有とアクセス] を開き、Cloud Connect をオンにしてください。"
   ],
-  "58192239dad71746": "Wait a minute. PseudoCode retries on its own.",
-  "5f180125d7944925": "Wait a few minutes. PseudoCode retries on its own.",
+  "58192239dad71746": "1 分ほどお待ちください。PseudoCode は自動的に再試行します。",
+  "5f180125d7944925": "数分お待ちください。PseudoCode は自動的に再試行します。",
   "e3f82d69d5f4af68": "失敗が続く場合は、診断情報をコピーして報告してください。",
-  "0e3c03d0e92b2e1a": ["Make sure ", ["host"], " is awake and PseudoCode is running on it."],
+  "0e3c03d0e92b2e1a": [
+    ["host"],
+    " がスリープしておらず、PseudoCode が実行中であることを確認してください。"
+  ],
   "39eb7a38b5f05efa": [
     ["host"],
     " の VPN や Tailscale の出口ノードがトンネル (ポート 7844) をブロックしている可能性があります。オフにするか、トンネルを許可してください。"
   ],
-  "2dce468e55499e2c": ["Open or restart PseudoCode on ", ["host"], "."],
+  "2dce468e55499e2c": [["host"], " で PseudoCode を開くか再起動してください。"],
   "9bf7e48e6694d2cf": [["host"], " がスリープしておらず、オンラインであることを確認してください。"],
-  "d3972296c0259be7": "Restart PseudoCode on this device.",
+  "d3972296c0259be7": "このデバイスで PseudoCode を再起動してください。",
   "a06bdd94d9a766d7": [
     "失敗が続く場合は、このデバイスから ",
     ["host"],
     " を削除して追加し直してください。"
   ],
-  "8dde09dbb7af9a71": "Sign out of Cloud Connect and sign in again.",
+  "8dde09dbb7af9a71": "Cloud Connect からサインアウトして、もう一度サインインしてください。",
   "e074b845dd506894": "このデバイスのインターネット接続を確認してください。",
-  "3618004a60a65841": "A VPN, firewall, or ad blocker on this device can block Cloud Connect.",
+  "3618004a60a65841": "このデバイスの VPN、ファイアウォール、広告ブロッカーが Cloud Connect をブロックしている可能性があります。",
   "78e71c35396e1200": "このデバイスの VPN、ファイアウォール、DNS フィルターがトンネルをブロックしている可能性があります。",
   "1a91e028fcc66d25": "別のネットワークを試すか、Tailscale アドレスなどの直接ルートを追加してください。",
   "a13e24621d73dee1": [
@@ -2478,11 +2486,11 @@
     ["host"],
     " の新しいペアリングリンクでもう一度ペアリングしてください。"
   ],
-  "9d1a48861db17651": ["Make sure PseudoCode is running on ", ["host"], "."],
+  "9d1a48861db17651": [["host"], " で PseudoCode が実行中であることを確認してください。"],
   "908211dc25baaa25": "再試行してください。失敗が続く場合は、診断情報をコピーしてください。",
   "d794ec1b0592d85a": "このデバイス",
   "febd60fc49e52e52": [["host"], " のトンネル"],
-  "87676fd689630d62": ["PseudoCode on ", ["host"]],
+  "87676fd689630d62": [["host"], " の PseudoCode"],
   "19525502f7f9d83d": "原因",
   "142615b813f083e3": "HTTP ステータス",
   "5097e97ca9105f0b": "試行回数",
@@ -2521,7 +2529,6 @@
   "9e0bfb0117e752dd": "環境の URL が無効です。",
   "78b74c9039fcde9a": "編集できるのは保存済みのベアラー環境のみです。",
   "3aebd53b885b54da": "保存済みのベアラー資格情報は利用できません。",
-  "91944040850cf263": "環境のラベルは空にできません。",
   "226278a4e8c5308e": [
     ["host"],
     " の PseudoCode は自動で更新できないため、手動で更新してください。"
@@ -2547,7 +2554,6 @@
     " を名乗っています。代わりにその環境の設定からルートとして追加してください。"
   ],
   "dbd54874f8c4c135": "ルートの順序には、保存されたすべてのルートを 1 回ずつ含める必要があります。",
-  "360b8f2b385cc941": "Cloud Connect の環境はここでは名前を変更できません。",
   "35ae3cbd471897be": ["接続プロファイル ", ["connectionId"], " はベアラー接続ではありません。"],
   "da5aa1c1c5cb3638": ["接続プロファイル ", ["connectionId"], " は SSH 接続ではありません。"],
   "05d5d32d5a866e9e": "Tailscale HTTPS",
@@ -2596,7 +2602,7 @@
   "4f334daae8d6f5fd": "このブラウザーはデバイスの WebRTC ストリームを受信できません。",
   "f1b60a28c714227b": "このブラウザーは Android のストリームをデコードできません (WebCodecs が利用できません)。",
   "65dacd78e64ee408": "このブラウザーはこのデバイスのストリームをデコードできません (WebCodecs が利用できません)。",
-  "62f2e4c22c1b668b": "Your DNS or firewall may be blocking Cloud Connect. Try another network, such as a different Wi-Fi or mobile data.",
+  "62f2e4c22c1b668b": "DNS またはファイアウォールが Cloud Connect をブロックしている可能性があります。別の Wi-Fi やモバイルデータなど、別のネットワークをお試しください。",
   "6fe2a1d2cdd2b639": "過負荷、スリープ中、またはネットワークから切断されている可能性があります。",
   "94bf1f38fc8b649e": [["host"], " は 60 秒以内にメッセージを確認しませんでした。"],
   "43f8b64a91308514": "Git URL",
@@ -2633,9 +2639,9 @@
   "c0f95819f7b40c4a": "リレーが認証済みリクエストを拒否しました。",
   "d97bd3895f42af39": "リレーが期限切れの環境リンク証明を拒否しました。",
   "ef1c3cc4ca798ef0": ["リレーが環境リンク証明を拒否しました (", ["reason"], ")。"],
-  "0dec4710a306fea8": "Relay has no active link for this environment. If it was deregistered from Cloud Connect, link it again on that machine.",
-  "c9fff584fcdefdb4": "The environment's Cloud Connect tunnel is still being set up.",
-  "3a3147f048f6e496": "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn Cloud Connect on.",
+  "0dec4710a306fea8": "リレーにこの環境の有効なリンクがありません。Cloud Connect から登録解除された場合は、そのマシンで再度リンクしてください。",
+  "c9fff584fcdefdb4": "この環境の Cloud Connect トンネルはまだ設定中です。",
+  "3a3147f048f6e496": "この環境はエージェントのアクティビティを公開するためだけにリンクされているため、接続を受け付けられません。そのコンピューターで [設定] > [共有とアクセス] を開き、Cloud Connect をオンにしてください。",
   "0185144978496216": ["リレーが環境への接続リクエストを拒否しました (", ["reason"], ")。"],
   "7862e9408c2e2094": "リレーが環境への接続リクエストを拒否しました。",
   "a7ae4d73f8f95762": ["リレーが環境のエンドポイントに到達できませんでした (", ["reason"], ")。"],
@@ -2654,13 +2660,13 @@
     ")。"
   ],
   "874bfa91fbc22b19": [
-    "Relay refused the link: this account already has its maximum of ",
+    "リレーがリンクを拒否しました: このアカウントのマネージドトンネルはすでに上限の ",
     ["maxTunnels"],
-    " managed tunnels. Unlink an environment, or link a paid T3 Chat account in your Cloud Connect account settings on web or desktop. Pro raises the default limit to ",
+    " 個に達しています。環境のリンクを解除するか、Web 版またはデスクトップ版の Cloud Connect アカウント設定で有料の T3 Chat アカウントをリンクしてください。Pro ではデフォルトの上限が ",
     ["pro"],
-    " and Premier to ",
+    " 個、Premier では ",
     ["premier"],
-    "."
+    " 個に増えます。"
   ],
   "393dd3ea657c1ffd": [
     "リレーがリンクを拒否しました: このアカウントのマネージドトンネルはすでに上限の ",
@@ -2673,10 +2679,15 @@
     ["reason"],
     ")。"
   ],
+  "60b223a4ed49fb07": "このマシンのキーが変わりました。更新してコードをもう一度照合してください。",
+  "93cd1976850fed52": ["リレーがマシンリクエストを拒否しました (", ["reason"], ")。"],
+  "2bd26446508bc312": "このマシンリクエストはもう存在しません。",
+  "c68e969fff89a16e": "このマシンリクエストはすでに処理されています。",
+  "6fc38d4f0413a5d5": "このアドレスで待機中のマシンが多すぎます。",
   "95690dfe04bff138": ["リレーで内部エラーが発生しました (", ["reason"], ")。"],
   "451052f59781a678": "リレーがリクエストを完了する前にタイムアウトしました (HTTP 504)。数分後にもう一度お試しください。失敗が続く場合は、報告時にトレース ID をコピーしてください。",
   "cd1b7f7fe4209f60": ["リレーが予期しない HTTP ", ["status"], " を返しました。"],
-  "907ca2e39517146f": "Offline for a while, so its Cloud Connect tunnel was removed. Start PseudoCode on that computer and update it to the latest version to reconnect.",
+  "907ca2e39517146f": "しばらくオフラインだったため、Cloud Connect トンネルが削除されました。再接続するには、そのコンピューターで PseudoCode を起動し、最新バージョンに更新してください。",
   "2047a3b7ca77f365": "リレーの DPoP 証明キーを読み込めませんでした。",
   "9516251633488486": "リレーの DPoP アクセストークンの交換がタイムアウトしました。",
   "1860144bdea16f13": "リレーの環境一覧の取得がタイムアウトしました。",
@@ -2693,6 +2704,9 @@
   "aac81e62cf8cd19b": "リレーの T3 Chat リンクの検索がタイムアウトしました。",
   "fd16edb8e14be650": "リレーの T3 Chat リンクのリクエストがタイムアウトしました。",
   "3757a7e7e6614061": "リレーの T3 Chat リンク解除がタイムアウトしました。",
+  "ee5ae0984a30bebf": "マシンリクエストの読み込みがタイムアウトしました。",
+  "d9496b9763a7f3b3": "マシンの追加がタイムアウトしました。",
+  "54466884913fc9fd": "マシンの拒否がタイムアウトしました。",
   "3972e190f347696f": "リレーの URL は安全な絶対 HTTPS オリジンである必要があります。",
   "ea5ada135b0ccf17": "リレーの DPoP アクセストークンを交換できませんでした。",
   "737d3906ffff5cc6": "リレーの DPoP アクセストークンを交換できませんでした:",
@@ -2724,17 +2738,24 @@
   "2a84feba2a5a0f50": "T3 Chat のリンクを開始できませんでした:",
   "2574c185a04794cc": "T3 Chat アカウントのリンクを解除できませんでした。",
   "9aede2e3f482a399": "T3 Chat アカウントのリンクを解除できませんでした:",
+  "3fee85a44fb6e14e": "マシンリクエストを読み込めませんでした。",
+  "56aab9a5adf8bd92": "マシンリクエストを読み込めませんでした:",
+  "64d07c90396d11ae": "マシンを追加できませんでした。",
+  "d94081fe7365f85b": "マシンを追加できませんでした:",
+  "a91876ba6f77c9da": "マシンを拒否できませんでした。",
+  "9d4f6d521e23b390": "マシンを拒否できませんでした:",
   "732a89aba392f0e2": "リレーが予期しない DPoP アクセストークンのスコープを付与しました。",
   "5f452876d6f22e93": "リレートークンの DPoP 証明を作成できませんでした。",
   "5ccb5d6ac62fb4c4": "リレーリクエストの DPoP 証明を作成できませんでした。",
-  "01e94d1cf3de24c6": "Could not obtain the Cloud Connect session token.",
-  "b879e2688eaf7241": "Timed out obtaining the Cloud Connect session token.",
-  "b2db77b265dd9a43": "The Cloud Connect session token is unavailable.",
-  "0f8190b5ff5522db": "Sign in to Cloud Connect before deregistering an environment.",
-  "74f0521328576370": "Sign in to Cloud Connect before linking T3 Chat.",
-  "e3c8e0585d345b18": "Sign in to Cloud Connect before unlinking T3 Chat.",
-  "3bdda6b063961ff7": "Sign in to Cloud Connect before loading relay data.",
-  "3bd7bdcd807bb62f": "Could not load Cloud Connect data.",
+  "01e94d1cf3de24c6": "Cloud Connect のセッショントークンを取得できませんでした。",
+  "b879e2688eaf7241": "Cloud Connect のセッショントークンの取得がタイムアウトしました。",
+  "b2db77b265dd9a43": "Cloud Connect のセッショントークンは利用できません。",
+  "0f8190b5ff5522db": "環境の登録を解除する前に Cloud Connect にサインインしてください。",
+  "74f0521328576370": "T3 Chat をリンクする前に Cloud Connect にサインインしてください。",
+  "e3c8e0585d345b18": "T3 Chat のリンクを解除する前に Cloud Connect にサインインしてください。",
+  "bfcfeb86b520b225": "マシンを追加または拒否する前に Cloud Connect にサインインしてください。",
+  "3bdda6b063961ff7": "リレーのデータを読み込む前に Cloud Connect にサインインしてください。",
+  "3bd7bdcd807bb62f": "Cloud Connect のデータを読み込めませんでした。",
   "3d04fa76db44a4c8": ["この接続には ", ["scope"], " が必要です。"],
   "849d98121b8e81c5": [["host"], " は接続されていません。"],
   "0521142bfed308ba": [
@@ -3082,7 +3103,7 @@
   "bebcd316dae945d9": "削除されるのはプロジェクトのエントリだけで、ディスク上のファイルは削除されません。",
   "35dbd4fa0d95b57e": "このグループ化されたプロジェクト内の他のエントリには影響しません。",
   "0e54bead1984a4c7": "この操作は元に戻せません。",
-  "ff6b29d0e7383768": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen PseudoCode.",
+  "ff6b29d0e7383768": "この環境のセッションは無効になりました (invalid_credential)。ページを再読み込みするか、PseudoCode を終了して開き直してください。",
   "f35ed412353e4761": "環境が PR のリクエストに応答しませんでした。",
   "fbd8f6c6e68baa18": "環境が削除されました。",
   "d08ccb18ce9f350f": "環境の HTTP 接続の準備ができていません。",
@@ -3257,6 +3278,7 @@
     ]
   ],
   "e9f7bbee69f6ff6b": [["items"], "、", ["last"]],
+  "9cbfb8fc9be6b579": ["プルリクエスト ", ["references"], " を監視中"],
   "6c9cb181dee397d3": ["待機中 · ", ["label"]],
   "d6e16bc660376879": ["実行中 · ", ["label"]],
   "82aeb2358dc16045": [["groups"], " を待っています"],
@@ -3471,7 +3493,6 @@
   "89e943b7b71b1bef": "この接続には診断情報と使用量へのアクセス権がありません。",
   "9f57a1daf0a75a15": "セッション履歴とサインイン情報",
   "a8c1a1e41c6653b5": "使用状況データベースと Go キー",
-  "a3bf51268bc1a6eb": "会話履歴",
   "38d3b175ee996092": "Cursor から取得するアカウントの使用状況",
   "991b6ef93df44316": "セッション履歴",
   "ffe2543835965fb9": [["provider"], " を更新しています…"],
@@ -5831,7 +5852,7 @@
   "6d29eb163aa86dc7": [["duration"], " 後に期限切れ"],
   "33097b99f6ffff3b": "このファイルはこのコンピューターでは利用できません。",
   "5e082ee6394012c0": "ファイルをドラッグできません",
-  "768cbc450a6a5ddf": "Version mismatch. Try syncing the client and server to the same PseudoCode version.",
+  "768cbc450a6a5ddf": "バージョンが一致しません。クライアントとサーバーを同じ PseudoCode バージョンに揃えてください。",
   "5a9071da109c45cb": "そのテーマファイルは有効な JSON ではありません。",
   "891e0ec4c7b45484": "VS Code テーマ",
   "a7bcc4ed3e4e3383": "その VS Code テーマには \"editor.background\" の色がないため、パレットを作成できません。",
@@ -5894,7 +5915,7 @@
     ["port"],
     " は別のマシンで動いており、現在このポートは転送できません。"
   ],
-  "8c9016fd048b1fac": "Could not read Cloud Connect link state.",
+  "8c9016fd048b1fac": "Cloud Connect のリンク状態を読み取れませんでした。",
   "1bd3d2043eeca3bf": "DPoP キーのストレージを開けませんでした。",
   "2921b05cd53a6a10": "DPoP キーを読み取れませんでした。",
   "5794512fbf5eb6cb": "DPoP キーを書き込めませんでした。",
@@ -5907,11 +5928,11 @@
   "3f9563182b529c14": "DPoP 証明に署名できませんでした。",
   "ff1dd4ea3170126c": "リレークライアントが利用可能か確認できませんでした。",
   "484cc24e01e9b6b0": [
-    "PseudoCode cannot install the relay client automatically on ",
+    "PseudoCode は ",
     ["platform"],
     "-",
     ["arch"],
-    "."
+    " にリレークライアントを自動インストールできません。"
   ],
   "d65253205c9f4a93": "リレークライアントのインストールを確認できませんでした。",
   "4a5bb477d80642f2": "リレークライアントのインストールがキャンセルされました。",
@@ -5941,15 +5962,15 @@
   "cd3a41b16e4b50ec": "Cloud Connect がタイムアウトしました。もう一度お試しください。",
   "dca9bd78540b5ed9": "Cloud Connect に接続できませんでした。ネットワークを確認してください。",
   "781a804ca8726b61": "Cloud Connect を利用できません。もう一度お試しください。",
-  "12bd0c2a9a896213": "Could not update Cloud Connect access.",
+  "12bd0c2a9a896213": "Cloud Connect のアクセスを更新できませんでした。",
   "385a9f8ad88f5675": [["message"], " トレース ID: ", ["traceId"]],
-  "5504c9fe1684ba79": "Could not update Cloud Connect",
+  "5504c9fe1684ba79": "Cloud Connect を更新できませんでした",
   "2ca15ba9ec14d00b": "トレース ID をコピー",
   "a5f88f29cfa6eec8": "先に環境を選択してください。",
-  "0288772cc60f9e10": "This connection needs permission to view and manage Cloud Connect settings.",
-  "162415f0786de927": "Wait until the current Cloud Connect settings can be read.",
-  "935199d7f4bf9e4e": "Disconnected here, but Cloud Connect still lists it. Remove it in Account.",
-  "5823d1662def842c": "Sign in to Cloud Connect before enabling this.",
+  "0288772cc60f9e10": "この接続には Cloud Connect 設定の表示と管理の権限が必要です。",
+  "162415f0786de927": "現在の Cloud Connect 設定を読み取れるようになるまでお待ちください。",
+  "935199d7f4bf9e4e": "ここでは切断しましたが、Cloud Connect にはまだ表示されています。アカウントで削除してください。",
+  "5823d1662def842c": "有効にする前に Cloud Connect にサインインしてください。",
   "fcdee8208e185528": "この接続から Cloud Connect を設定するには、リレーの設定権限が必要です。",
   "4dab407e4b5bb516": "相手のマシン上のフォルダーを選択してください。",
   "36ece9a6a959f73c": "クローンを開始できませんでした。",
@@ -6594,7 +6615,7 @@
   "2c7dd1701c1e4878": "プロバイダーは差分なしでファイルの内容を記録しました。",
   "7af7238975f15a8f": "コードを読み込んでいます...",
   "0b9f7b7a24d4faf3": ["マシン、", ["label"]],
-  "658fbe732fdf160e": "PseudoCode environment",
+  "658fbe732fdf160e": "PseudoCode 環境",
   "6f06b922ea9c03e7": "このアプリにないマシン",
   "ad68fc61081a248e": "クラウド VM",
   "4d1054ac404cc03d": "Linux/WSL",
@@ -6912,6 +6933,7 @@
   "105f99a4e5b6c362": "ファイル",
   "72c74536ea4cbbb4": "完了",
   "b0d6a54da63aa886": "編集",
+  "9bbecec926c3b695": "再試行",
   "f780864e3218484a": "なし",
   "df6dad594cd78417": "除外",
   "983426d3b3735ae3": "コミットメッセージ (省略可)",
@@ -7254,7 +7276,7 @@
   "d71dae2d1974f886": ["終了するにはもう一度 ", ["shortcut"], " を押します"],
   "95edd468c7119d8f": "ビューを再度開けませんでした",
   "158a785cabe10dda": "ワークスペースパネル",
-  "1824d15b3abbe2eb": "Browser previews are only available in the PseudoCode desktop app.",
+  "1824d15b3abbe2eb": "ブラウザーのプレビューは PseudoCode デスクトップアプリでのみ利用できます。",
   "0391227db64b87f9": "ターミナルはプロジェクトのスレッドからのみ利用できます。",
   "102c7f0fb471514a": "ファイルはプロジェクトが開いているときのみ利用できます。",
   "f50dec606ae09c8d": "差分は Git リポジトリ内のサーバースレッドでのみ利用できます。",
@@ -7293,6 +7315,7 @@
   "875970433cb2726c": "デバイスタブの名前",
   "7ce4f5a680529296": [["title"], "、", ["state"]],
   "21eea487049664c8": "メインビューで開く",
+  "5ecf4ad2b003c0c6": "開いたままにする",
   "c8f1a564df775b96": "名前を変更",
   "59ae8adc37d6edc8": "複製",
   "0d1065ad89bd06ba": "選択したタブを閉じる",
@@ -7396,9 +7419,8 @@
   ],
   "bb3c0629dd10fa7b": "更新コマンドをコピーできませんでした",
   "a070ffbc979fd554": [
-    "Update the PseudoCode desktop app that runs the ",
     ["serverLabel"],
-    "? It will close and relaunch on that machine."
+    " を実行している PseudoCode デスクトップアプリを更新しますか？そのマシンでアプリが終了し、再起動します。"
   ],
   "791034d8f578b489": "更新コマンドをコピー",
   "e57d9acafee56822": "再起動コマンドをコピー",
@@ -7579,6 +7601,7 @@
   "3cfff9baf0809826": "ゲストのリクエスト",
   "fdfb7966ab932a7c": "入力が必要です",
   "c14ef1651db95d7f": "スレッドを開く",
+  "f3de0e2fedbaace6": "このスレッドを読み込めませんでした",
   "70bdebaa3d291d3b": "スレッドを利用できません",
   "a351ebbdcf1a3f7a": "このスレッドは、このアプリが接続していない環境にあります。",
   "54fccb6e1ebbd42a": [["label"], ":"],
@@ -7961,9 +7984,9 @@
   "d8b012879dd4aea8": ["画像の添付ファイル、", ["name"], "、", ["size"]],
   "c8cd74c7315ff2e9": ["利用できないコンテキスト、", ["label"]],
   "37f1cbba3275d771": "このインストールは正しいアーキテクチャを使用しています。",
-  "1416285654cc54b4": "This Mac has Apple Silicon, but PseudoCode is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
-  "6a12b1f6ffc83d12": "This Mac has Apple Silicon, but PseudoCode is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.",
-  "c578f82d876f5f5e": "This Mac has Apple Silicon, but PseudoCode is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.",
+  "1416285654cc54b4": "この Mac は Apple Silicon ですが、PseudoCode はまだ Rosetta で Intel ビルドを実行しています。ネイティブの Apple Silicon ビルドに切り替えるには、利用可能な更新をダウンロードしてください。",
+  "6a12b1f6ffc83d12": "この Mac は Apple Silicon ですが、PseudoCode はまだ Rosetta で Intel ビルドを実行しています。ダウンロードした Apple Silicon ビルドをインストールするには再起動してください。",
+  "c578f82d876f5f5e": "この Mac は Apple Silicon ですが、PseudoCode はまだ Rosetta で Intel ビルドを実行しています。次回のアプリ更新でネイティブの Apple Silicon ビルドに置き換えられます。",
   "58403ab5a809153d": [
     "更新 ",
     ["version"],
@@ -7999,11 +8022,11 @@
   "1d45e88138b4a837": "更新をダウンロードできます",
   "f44a122983fb1952": "更新をインストールできます",
   "3b49020eef43f869": [
-    "Install update ",
+    "更新 ",
     ["version"],
-    " and restart PseudoCode?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing."
+    " をインストールして PseudoCode を再起動しますか？\n\n実行中のタスクはすべて中断されます。準備ができていることを確認してから続行してください。"
   ],
-  "3f9344782528d033": "Install update and restart PseudoCode?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+  "3f9344782528d033": "更新をインストールして PseudoCode を再起動しますか？\n\n実行中のタスクはすべて中断されます。準備ができていることを確認してから続行してください。",
   "592fa6b64e637926": "このビルドでは自動更新を利用できません。",
   "21f3082feec7a4a3": "更新を利用できません",
   "785d723afe13e35d": "更新を確認",
@@ -8140,8 +8163,8 @@
     ["appVersion"],
     " を実行してから、再試行してください。"
   ],
-  "f996cbdfe82e6c29": "Sign in to Cloud Connect to connect this environment.",
-  "6ddac3817c0e529e": "The Cloud Connect session is unavailable.",
+  "f996cbdfe82e6c29": "この環境を接続するには Cloud Connect にサインインしてください。",
+  "6ddac3817c0e529e": "Cloud Connect のセッションを利用できません。",
   "584160a2f4e6cbc8": ["デスクトップのプライマリ資格情報を読み込めませんでした: ", ["cause"]],
   "a35015b99f6767d7": "SSH 環境はデスクトップアプリでのみ利用できます。",
   "56bf3393b6277ba5": ["SSH 環境を切断できませんでした: ", ["cause"]],
@@ -8164,10 +8187,12 @@
   ],
   "48a27989d7021873": ["ターゲットを一覧表示できませんでした: ", ["cause"]],
   "973e4a358c53313f": ["無効なターゲットを一覧表示できませんでした: ", ["cause"]],
+  "90dc1a10c5f91071": ["ピン留めしたターゲットを一覧表示できませんでした: ", ["cause"]],
   "85597037a07d509b": ["接続を登録できませんでした: ", ["cause"]],
   "23deac1c3ab0c1ab": ["接続のルートを設定できませんでした: ", ["cause"]],
   "a16c00b0b70123d2": ["接続を削除できませんでした: ", ["cause"]],
   "0aec0587f838a979": ["接続の有効状態を設定できませんでした: ", ["cause"]],
+  "a76c815f75905b7c": ["接続のピン留め状態を設定できませんでした: ", ["cause"]],
   "a07cfe14a1b67ee4": ["シェルを読み込めませんでした: ", ["cause"]],
   "63ad088bf0d29f54": ["シェルを保存できませんでした: ", ["cause"]],
   "dca14d90e7fef651": ["スレッドを読み込めませんでした: ", ["cause"]],
@@ -8296,6 +8321,10 @@
   "609cb65aa4b24ee9": "テキストをクリップボードにコピーできませんでした。",
   "a2e88c6000ce259f": "テキストを読み取る際にクリップボード API を利用できませんでした。",
   "29e03bbf849d87e3": "クリップボードからテキストを読み取れませんでした。",
+  "2738331b829934c0": "環境をピン留めできませんでした",
+  "97f8c83ea826b655": "環境のピン留めを解除できませんでした",
+  "fd9d8d170c75cbb5": "環境のピン留めに失敗しました。",
+  "4836930a469c8a9c": "環境のピン留め解除に失敗しました。",
   "d0615e8d78797816": [["label"], " のリポジトリを作成できませんでした"],
   "5c159f439485e134": [["error"], " Git メニューの [リポジトリを公開] から再試行してください。"],
   "2b0b172fde910204": [["label"], " に公開しました"],
@@ -8550,7 +8579,7 @@
     " に再接続してください。"
   ],
   "886648d451e3a22e": "プレビューはデスクトップ専用です",
-  "ca5a130bae8ffbd0": "Open PseudoCode in the desktop app to use the in-app preview.",
+  "ca5a130bae8ffbd0": "アプリ内プレビューを使うには、デスクトップアプリで PseudoCode を開いてください。",
   "ea57f4b5a0a6b25f": [
     [
       "mode",
@@ -8815,10 +8844,12 @@
   "9589508432b3f913": "引用をクリックして再試行してください。",
   "6d81f52fa8882a54": "引用されたテキストが変更されています",
   "e6314752a98ebf43": "元の応答を表示しています。保存された引用は変更されていません。",
+  "f6b33f6c6ccc404d": "選択範囲の操作",
   "ffabe82493bb2edc": "選択範囲が長すぎて引用できません",
   "9e1e62e0dcb6c4a6": "選択範囲を入力欄で引用",
   "3f14c9a413fb5094": "選択範囲を短くしてください",
   "66181bbbc33b88fc": "引用",
+  "a64fc1719e73c34e": "ここから読み上げ",
   "b4e94c16db1d9373": "サブエージェント",
   "a296bc3c238859b9": "コマンド",
   "b6ef047cb7b6c0dd": "モニター",
@@ -9219,6 +9250,7 @@
   "2b36dc7c5be8ad4e": "次のメディア",
   "49e543f73bb88d18": "この環境に再接続してから、もう一度メディアを開いてください。",
   "d6b607cda6d4b09c": "環境から無効なメディア URL が返されました。",
+  "f983c86e40757526": [["lineStart"], " 行目"],
   "a2d36524ccd2b5fb": [["lineStart"], "–", ["lineEnd"], " 行目"],
   "f63fb71a692af97e": "ファイルの内容",
   "a74ff7b09cc64019": [
@@ -9468,7 +9500,6 @@
       "v": "v"
     }
   ],
-  "9bbecec926c3b695": "再試行",
   "de5331276861cb54": "メッセージをコピー",
   "4e61e6a74e395adc": [
     [
@@ -9481,6 +9512,7 @@
   ],
   "42b5d2e261922d73": "置き換えられた試行",
   "c2cd1abeed1da46d": "コンテキストの圧縮",
+  "96596a9c1cf43dcc": "読み上げできませんでした",
   "b155a9a21242207e": "コンテキストの引用元",
   "fe3b3460786d3529": "親スレッド",
   "06eaa31e4413f4f0": "親スレッドを開く",
@@ -9675,6 +9707,12 @@
   "459bdd06ca72b5c2": "このプロバイダーで利用できるモデルはありません。",
   "76b7c1e02f8274aa": [["provider"], " プロバイダーを利用できません。"],
   "41d6c5d93adb0138": [["provider"], " プロバイダーの利用は制限されています。"],
+  "5361d09fdf72c0cd": "このコンピューター",
+  "54fa0bbc8be95432": [["provider"], " は ", ["computer"], " でセットアップされていません"],
+  "6b73fbb752c59656": [["provider"], " は ", ["computer"], " でサインインしていません"],
+  "4a14ba73f6dafbae": "インストールしてサインインします。1 分ほどかかります。",
+  "dee784c753004b05": "ここで使うにはサインインしてください。",
+  "c363944848453019": [["provider"], " のセットアップを閉じる"],
   "dce129cd3f56619c": [["provider"], " は認証されていません"],
   "cb0e108b39b89905": [["provider"], " ", ["version"], " には既知の不具合があります"],
   "a7c80eb2a41fc8e0": [["provider"], " ", ["version"], " はサポートされていません"],
@@ -9730,9 +9768,19 @@
   "0a390286be34ef82": "保存中",
   "aa48b4d278b7fae5": "入力欄で編集中",
   "49414ffb9aed57ab": "キューから削除",
-  "84ec20b8f19ee279": "Sent by PseudoCode",
+  "84ec20b8f19ee279": "PseudoCode から送信",
   "ded43a280aed9f20": "スレッドを開く",
   "7635dd64bbbe10ec": "自動化を開く",
+  "a5f0bcfda41e0b8c": "読み上げを再開",
+  "945aec5c9eb93728": "読み上げを一時停止",
+  "e8390228d598643b": "読み上げ",
+  "da71f3e542e592d1": "読み上げを準備中",
+  "93efe2d31392f93f": "一時停止中",
+  "1651b2b4470b3502": "読み上げ中",
+  "ee5965c6551e270b": "現在の位置へ移動",
+  "3156457de567e2e3": "読み上げ速度",
+  "88e63f144acff25e": "読み上げを停止",
+  "912fdb97fe4427d7": "音声の生成をキャンセル",
   "6f0e108a57a89d78": "プルリクエストを利用できません",
   "10450ace1fc75ff3": "プルリクエストを参照するには、この環境の PseudoCode サーバーを更新してください。",
   "9d4dd7d1d3c2c1bf": "Issue を利用できません",
@@ -9777,7 +9825,6 @@
   "7a154fc43cac9327": "Attempt",
   "7cff7db31832e851": "tool calls",
   "a004925201ea5f96": ["ターミナルの抜粋、", ["label"]],
-  "f983c86e40757526": [["lineStart"], " 行目"],
   "5ab46cb99970414f": "キャプチャしたターミナルの出力",
   "557a3ede45db441c": ["ターミナルの抜粋、", ["label"], "、期限切れ"],
   "ebd68575d384a0ee": [
@@ -9900,6 +9947,16 @@
   "0d10fae8b000d03a": ["担当者：", ["names"]],
   "42f634397f3960aa": "スレッドの詳細に表示",
   "e3738ef0423ddfe7": "デフォルトにリセット",
+  "378baf0052fef265": [["count"], " 台のディスクで ", ["free"], " 空き"],
+  "0ac46648469c172c": [["used"], " / ", ["total"], " 使用中 (", ["percent"], "%)"],
+  "dad537d19fd2b20d": [["total"], " 中 ", ["free"], " 空き"],
+  "db135655b9ec1f23": [["percent"], "% 使用中 · ディスク 1 台 · ", ["name"]],
+  "5e392fe6184a9cfd": [["percent"], "% 使用中"],
+  "6e3c8364346c2462": ["ディスク容量がほぼありません · 空き ", ["free"]],
+  "73c1c19ec2b2398d": "ディスク容量がほぼありません",
+  "dc7dde9e5aa8c55e": "ディスクがいっぱいになるとエージェントは失敗します。空き容量を増やすか、不要なワークツリーを削除してください。",
+  "58a95270c996a4c9": ["ディスク空き容量が少なくなっています · 空き ", ["free"]],
+  "8c4d63afc3ec27fc": "ディスク空き容量が少なくなっています",
   "6db1a671fe0d556c": "マシンの負荷",
   "a249c54a2e2de3b4": "CPU",
   "15166c1be00d83be": "利用不可",
@@ -9909,8 +9966,7 @@
   "1c528b5b00db717f": [["available"], " 使用可能"],
   "2a38ecc77815d9a8": "システムがメモリを解放する間、エージェントが待たされ続けています。",
   "b4d3e3d43fd03323": "ディスク",
-  "76e2fbdd0af19a6b": ["空き ", ["free"]],
-  "ff511391ac250777": "PseudoCode がデータとワークツリーを保存している場所",
+  "41301931ddd142c7": [["total"], " 中 ", ["used"], " 使用中、空き ", ["free"]],
   "8ab1235557b08956": "表示する項目を選択",
   "f3e7ef7251a8e6f4": "入力欄に追加しました",
   "14f9582ca9470f21": "タスクは入力欄にあります。内容を確認してから送信してください。",
@@ -10778,12 +10834,13 @@
   "d20f79d41609a48e": "チャットのコードブロック",
   "31b60d3150b19482": "この質問には添付ファイルを付けられません。",
   "ae7c801438d57a3c": ["「", ["name"], "」を画像として読み取れませんでした。"],
-  "422734bb99eac85f": ["1 つのメッセージに添付できるファイルは最大 ", ["max"], " 個です。"],
   "e6fe89c225496515": [
     "'",
     ["name"],
     "' はサポートされていない画像形式です。GIF、HEIC、HEIF、JPEG、PNG、WebP の画像を添付してください。"
   ],
+  "019717b4c58809c6": ["「", ["name"], "」は圧縮しても大きすぎるため、添付できません。"],
+  "422734bb99eac85f": ["1 つのメッセージに添付できるファイルは最大 ", ["max"], " 個です。"],
   "d4e09351930b6f94": ["'", ["name"], "' は空か、読み取れませんでした。"],
   "c6ccb0295c76cfbb": ["大きな貼り付けを ", ["name"], " として添付しました"],
   "e21de5544877528d": [
@@ -10792,7 +10849,6 @@
     ["shortcut"],
     " を使用します。"
   ],
-  "019717b4c58809c6": ["「", ["name"], "」は圧縮しても大きすぎるため、添付できません。"],
   "0fcedfe017ea763a": [
     ["names"],
     " を復元できませんでした: 入力欄の添付ファイルが上限の ",
@@ -11057,11 +11113,11 @@
   "5f22769ea6e0ca23": "モバイルクライアント",
   "e3fdf96d0915cc82": "環境から通知を受け取るモバイルデバイスです。",
   "fe4e834cd36123fe": "モバイルクライアントはありません",
-  "73685ecd8455cd07": "Install PseudoCode on your phone and sign in to Cloud Connect to get push notifications and Live Activities.",
+  "73685ecd8455cd07": "プッシュ通知とライブアクティビティを受け取るには、スマートフォンに PseudoCode をインストールして Cloud Connect にサインインしてください。",
   "de111af2fe5653a6": "モバイルクライアントを読み込めませんでした",
-  "4883b57cfb99a241": "Cloud Connect settings",
-  "41e9506d5aa1865e": "It's no longer on your Cloud Connect account.",
-  "7fa3e05e3272bee6": "Cloud Connect settings",
+  "4883b57cfb99a241": "Cloud Connect の設定",
+  "41e9506d5aa1865e": "Cloud Connect アカウントにはもう登録されていません。",
+  "7fa3e05e3272bee6": "Cloud Connect の設定",
   "9bcc27e193d36027": [
     {
       "i": 1,
@@ -11071,30 +11127,30 @@
   ],
   "e4881cc289fa945c": "ここに保存されているペアリング、資格情報、キャッシュされたスレッドが削除されます。",
   "0062b69af0856997": [
-    "It stays on your Cloud Connect account and keeps its host space. Deregister it in",
+    "Cloud Connect アカウントには残り、ホストの枠も使用し続けます。枠を空けるには",
     " ",
     {
       "i": 1,
       "v": "v"
     },
-    " to free it."
+    " で登録を解除してください。"
   ],
   "c4efeea6ad936cab": [
-    "This doesn't change your Cloud Connect account. To deregister it there, use",
+    "Cloud Connect アカウントは変更されません。そちらで登録を解除するには",
     " ",
     {
       "i": 1,
       "v": "v"
     },
-    "."
+    " を使用してください。"
   ],
   "3bd17825c03a079e": "このデバイスから削除",
   "370373fee56b36cc": [
-    "Link a paid T3 Chat account for more Cloud Connect tunnels: up to ",
+    "有料の T3 Chat アカウントをリンクすると、Cloud Connect トンネルを増やせます (Pro で最大 ",
     ["pro"],
-    " with Pro, ",
+    " 個、Premier で最大 ",
     ["premier"],
-    " with Premier."
+    " 個)。"
   ],
   "b585750ca136f35d": "リンクされていません",
   "9a17753b519411c1": "リンクは t3.chat で確認します。",
@@ -11141,7 +11197,7 @@
     "してトンネルを増やす"
   ],
   "c62b030942233a2e": "T3 Chat のリンクを読み込めませんでした",
-  "5bb991824dbb13b2": "This Cloud Connect server does not support T3 Chat linking.",
+  "5bb991824dbb13b2": "この Cloud Connect サーバーは T3 Chat のリンクをサポートしていません。",
   "ac298836b1483a1a": [
     {
       "t": "a",
@@ -11151,8 +11207,8 @@
     " で確認してから、[更新] を選択してください。"
   ],
   "31fadd485ae00e09": "Cloud Connect",
-  "29e977f9f9604dd4": "Retry Cloud Connect",
-  "064643ea1fb86e84": "Sign in to Cloud Connect",
+  "29e977f9f9604dd4": "Cloud Connect を再試行",
+  "064643ea1fb86e84": "Cloud Connect にサインイン",
   "e6c774f715d65012": "リンク日は不明です",
   "94faa9bf76c95da8": [["date"], " にリンク"],
   "d72c13c30407b66f": "マネージドトンネル",
@@ -11161,7 +11217,7 @@
   "531e92cd18322177": "登録を解除しています…",
   "69ab232e17f6e4b2": "登録を解除",
   "5edb5dd2581f34f0": "サーバーの登録を解除しました",
-  "996fe7461970396d": "Cloud Connect access was revoked and a host space is now available.",
+  "996fe7461970396d": "Cloud Connect のアクセスが取り消され、ホストの枠が 1 つ空きました。",
   "899d14ca4313cbfc": "サーバーの登録を解除できませんでした。",
   "c99e8d1021a90ea8": "サーバーの登録を解除できませんでした",
   "e8205a3b0f0edb04": "Environments registered to your account. Connections on this device are managed in Settings.",
@@ -11175,25 +11231,25 @@
     },
     "」はこのアカウントから削除されます。"
   ],
-  "27793907f434685c": "Cloud Connect access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.",
+  "27793907f434685c": "Cloud Connect のアクセスが取り消され、マネージドトンネルは削除され、ホストの枠が 1 つ空きます。デバイスのローカル接続は変更されません。",
   "7364ee75aca1673d": "T3 Chat でアップグレード",
-  "045ce1eab8de4296": "Could not load Cloud Connect environments",
+  "045ce1eab8de4296": "Cloud Connect の環境を読み込めませんでした",
   "6e9c36110fff2893": "環境を読み込んでいます…",
-  "ffd50be810584d9e": "No Cloud Connect environments",
-  "73fc0b9e9a9299f0": "Link an environment from its local Settings to make it available through Cloud Connect.",
+  "ffd50be810584d9e": "Cloud Connect の環境はありません",
+  "73fc0b9e9a9299f0": "環境のローカルの設定からリンクすると、Cloud Connect 経由で利用できるようになります。",
   "48beca36dbecf6fa": "リンクを開始できませんでした",
   "242daa80a976a113": "T3 Chat のリンクを解除できませんでした",
-  "b64346e745f79355": "Cloud Connect route added",
+  "b64346e745f79355": "Cloud Connect のルートを追加しました",
   "3012aa4f77a3c1cb": "環境を追加しました",
   "880d72c303ff64d4": [
     ["environment"],
     " は、他のルートに到達できない場合に Cloud Connect にフォールバックします。"
   ],
-  "88739285e22b0ab2": ["Connecting to ", ["environment"], " through Cloud Connect."],
-  "e88bc3a100bdb5d8": "Could not connect the Cloud Connect environment.",
+  "88739285e22b0ab2": ["Cloud Connect 経由で ", ["environment"], " に接続しています。"],
+  "e88bc3a100bdb5d8": "Cloud Connect の環境に接続できませんでした。",
   "2b8428279389cdb2": "環境に接続できませんでした",
   "a96f5ab812199261": "オフラインのようです。",
-  "e92988c10c80adf4": "Saved without Cloud Connect",
+  "e92988c10c80adf4": "Cloud Connect なしで保存しました",
   "3f8d665962f5a2a4": "追加されていません",
   "129078f5268de503": "リレーはオンライン",
   "05ef30f104d234b1": "リレーはオフライン",
@@ -11211,14 +11267,14 @@
   "44a4ac4b96c80f53": "リンクに承認リクエストがありません。ターミナルで `t3 connect` を再実行し、新しく表示された URL を開いてください。",
   "07f8d431b51259fc": "ブラウザーでの承認",
   "4875506ed308b0d1": "ターミナルを接続しています",
-  "5a0350f763c6f3c2": "Redirecting to authorize Cloud Connect for your CLI…",
-  "20be55ecee5a7558": "Sign in to continue authorizing Cloud Connect for your CLI.",
+  "5a0350f763c6f3c2": "CLI 用の Cloud Connect を承認するためにリダイレクトしています…",
+  "20be55ecee5a7558": "CLI 用の Cloud Connect の承認を続けるには、サインインしてください。",
   "b3a5fbbe45a4bf16": "公開",
   "08f25beb431e8577": "デバイスを接続",
-  "707e40480431b1b0": "Cloud Connect enabled",
+  "707e40480431b1b0": "Cloud Connect が有効です",
   "9eb861b0a6cabe3d": "この環境は Cloud Connect 経由で他のデバイスから利用できます。",
   "383fb443fa6bb964": "この環境はエージェントのアクティビティをモバイルクライアントに公開しています。",
-  "de41ee7b52b26136": "Set up Cloud Connect",
+  "de41ee7b52b26136": "Cloud Connect をセットアップ",
   "087be4f220cd9c0d": "有効にしています…",
   "f60a8d6d329437a6": "この環境を公開",
   "3f3c9dc747364bda": "Cloud Connect 経由で、この環境を他のデバイスから利用できるようにします。",
@@ -11230,6 +11286,46 @@
   "caaf2ca5395728f5": "今後表示しない",
   "fb4516dffeebe159": "完了",
   "a4461ecfdea68985": "あなたのアカウントに公開されている他の環境はまだありません。別のデバイスから公開すると、ここに表示されます。",
+  "f86e7e678621647e": "マシンを追加できませんでした",
+  "8b883c038d6b98a6": "マシンを拒否できませんでした",
+  "d87189f4efe88d9a": "しばらくしてからもう一度お試しください。",
+  "cd54512f1e4f9f95": "参加を待っているマシン",
+  "d151913ebd88e2c5": [
+    "申告: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "、PseudoCode ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "e68641b96cc3941d": [
+    "接続元: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b8993e80e33c44b6": [
+    "リクエスト ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b8cdfff5c128f754": "拒否",
+  "826346d0d6895dd7": "マシンを追加",
+  "60886391b6fa0380": "このリクエストのキーが一致しません。拒否してください。",
+  "53d86c6c1d6bd54c": "マシンにこのコードが表示されている場合のみ追加してください。",
+  "ed5a32eddd489a9d": "マシンの接続を待っています",
   "1a8f76b3aee18b3c": "現在のインストールを確認しています",
   "eff1b91c43c2b398": "インストーラーを待っています",
   "5e9af86ca862bfd6": "リレークライアントをダウンロードしています",
@@ -11238,20 +11334,20 @@
   "cc1b93a186ef9ecd": "実行ファイルを検証しています",
   "3d8d39f959fa89d0": "インストールを有効化しています",
   "3b60fb128c3c1e17": "リレークライアントをインストールしますか？",
-  "989453cedb9a849c": "PseudoCode is preparing this environment for secure access through Cloud Connect.",
-  "3d6ad08c78028355": "PseudoCode needs the relay client to make this environment available through Cloud Connect.",
+  "989453cedb9a849c": "PseudoCode は、Cloud Connect 経由で安全にアクセスできるよう、この環境を準備しています。",
+  "3d6ad08c78028355": "この環境を Cloud Connect 経由で利用できるようにするには、リレークライアントが必要です。",
   "6ea64dac7a097177": [["step"], " / ", ["total"]],
   "8ad71d41ce8a808e": "リレークライアントのインストールの進行状況",
-  "4cd1e787da384f6b": "Keep PseudoCode open while the relay client is installed.",
+  "4cd1e787da384f6b": "リレークライアントのインストール中は PseudoCode を開いたままにしてください。",
   "0932e0330e2f409d": "マネージドリレークライアント",
   "89e5ec36c055de31": [
-    "PseudoCode will download and install version",
+    "PseudoCode はバージョン",
     " ",
     {
       "i": 1,
       "v": "v"
     },
-    " locally."
+    " をローカルにダウンロードしてインストールします。"
   ],
   "f042fc0f38af7e57": "ダウンロードしてインストール",
   "07aba5247a9f1d38": [
@@ -11274,7 +11370,7 @@
     " 個のトンネルを使えます。"
   ],
   "72ed38b42795f9db": [["limit"], " 個中 ", ["used"], " 個のトンネルを使用中"],
-  "7a5315c878da239d": "Cloud Connect tunnels in use",
+  "7a5315c878da239d": "使用中の Cloud Connect トンネル",
   "be7772d0ebb06b2d": "Tailscale に切り替えるか、T3 Chat のサブスクリプションをリンクしてトンネルを増やしてください (ごめんなさい!)",
   "a774184c3c531c9b": "Tailscale に切り替えるか、T3 Chat のサブスクリプションをアップグレードしてトンネルを増やしてください (ごめんなさい!)",
   "a9a310f1ecb28055": "Tailscale に切り替えるか、使わなくなった環境の登録を解除してください (ごめんなさい!)",
@@ -11302,8 +11398,6 @@
   "525b4957642458df": "この SSH の確認プロンプトは期限切れです。もう一度接続してください。",
   "f76ea65218a25f9f": "SSH の確認が必要です",
   "74de53bd9db60185": [
-    "Enter the password or verification code required by",
-    " ",
     {
       "t": "code",
       "i": 1,
@@ -11312,7 +11406,7 @@
         "v": "v"
       }
     },
-    ". PseudoCode passes your response to the local SSH process and keeps it in memory to reuse for this host. PseudoCode does not write it to disk."
+    " が要求するパスワードまたは確認コードを入力してください。PseudoCode は応答をローカルの SSH プロセスに渡し、このホストで再利用するためにメモリに保持します。ディスクには書き込みません。"
   ],
   "1c26f62937f27d39": "SSH キーでパスワードを代用できる場合もありますが、サーバーによっては確認コードが必要です。",
   "542ef10ed251b050": "折りたたみコマンドがタイムアウトしました。",
@@ -11593,6 +11687,7 @@
   "5795a0816a769bb2": "HTML のソースを表示",
   "e72b61666a3eb635": "レンダリングしたページを表示",
   "66251caf5c62b282": "このファイルを読み込めませんでした。",
+  "13d102953829974d": "ファイルをコピーできませんでした",
   "17152036324b3d69": "ファイルを読み込めませんでした。もう一度お試しください。",
   "844e7289a3f27db4": "ファイルを保存できませんでした",
   "6c987c36a20ce867": "もう一度お試しください。",
@@ -11603,7 +11698,6 @@
   "cd5b9b44450869c0": "折り返しを有効にする",
   "ee361b7450085f83": "プレビューをコピー",
   "537ec701af9e7cd6": "内容をコピー",
-  "13d102953829974d": "ファイルをコピーできませんでした",
   "54367c72c33f08aa": "コピーする前に、ファイルの読み込みが終わるまでお待ちください。",
   "194297f5a3784c22": "ファイルを準備しています…",
   "875b2caa1031dd9a": "ファイルを保存",
@@ -11685,7 +11779,6 @@
   "8fb4451717425201": "動画のプレビュー",
   "2d65ecab1d4b2e9e": "音声プレビュー",
   "6b15826a94660c9d": "読み上げを一時停止",
-  "e8390228d598643b": "読み上げ",
   "db2ceba8607de735": "音声を再生できませんでした。",
   "23bbde5000dbfcac": ["第 ", ["number"], " 章"],
   "2eadad21918d4f2e": "前の章",
@@ -12229,7 +12322,7 @@
   "599e3a01a4516ff9": "No description.",
   "ec040fa2ee754018": "This conversation is longer than what is shown.",
   "0fa9e450272e45a2": "New issue in",
-  "7b0aa21dde485b57": "Open",
+  "7b0aa21dde485b57": "開く",
   "cc61c0e08d01bcfe": "すべて",
   "ac29b0467dc525e8": "Recent",
   "519b5d35bf48ecba": "Oldest",
@@ -12391,9 +12484,75 @@
   "a57764994115b134": "Your saved settings could not be loaded.",
   "6126d38e342fa1ac": [["product"], " could not confirm this workspace."],
   "cc423ba542c74378": "再読み込み",
+  "148cf2b3cf1dc68a": "サインインコードのコピー中にクリップボード API を利用できません。",
+  "462408c0af7ee994": "サインインコードをクリップボードにコピーできませんでした。",
+  "b9c52595a28114dd": "インストールできませんでした。",
+  "9b69b797e414b981": [["agent"], " へのサインインを開始できませんでした。"],
+  "c870f332717d2183": "サインインできませんでした。もう一度お試しください。",
+  "4591b4cd227d043e": "インストール済み · 次に設定",
+  "0275eb1124b6ad4a": "次に設定",
+  "8eacea665a81477b": "未設定",
+  "2fd5c6bab62300f4": "更新",
+  "c1e424b1544bf550": "詳細",
+  "5104a3fd52b9baa2": [["agent"], " をセットアップ"],
+  "263bbf1f89b24081": ["インストール中 · ", ["downloaded"], " / ", ["total"], " MB"],
+  "dda722035074c27b": ["ステップ ", ["step"], "/", ["total"]],
+  "b7a51955fca275ca": ["セットアップをキャンセル: ", ["agent"]],
+  "8301f8ff80b05204": "サインインページを開けませんでした。リンクをコピーしてブラウザーで開いてください。",
+  "fca4fee455eb9f83": ["インストール済み · ", ["version"]],
+  "621605b2a21e3ef5": "インストール済み",
+  "f05e14274ba999ff": [["agent"], " をインストール"],
+  "3cb18bcc0f51cfd2": "公式インストーラーを起動しています…",
+  "fafa2027faa4bc6f": "公式インストーラーでインストールします。",
+  "1f9bc880de61009e": "インストール",
+  "f171602fc732804c": "コマンドを隠す",
+  "baeff3aad0343559": "コマンドを表示",
+  "173661b658bcef5b": [["agent"], " にサインイン"],
+  "80a8c489bfe923f6": "サインインできませんでした。",
+  "da3538849237eff4": "サインインを確認しています…",
+  "30e0e6c6c14637ab": "サインインが停止しました。",
+  "1dc0940634d324a9": "サインインページを準備しています…",
+  "7b87ecd5d1497d56": "サインインページ",
+  "32f61b4fa30d9d3e": [["host"], " でサインイン"],
+  "e960190b2d7ffefd": [["host"], " を開きました"],
+  "f1163af4ee00a757": [
+    ["host"],
+    " でサインインを完了してください。完了するとこのページが更新されます。"
+  ],
+  "2cf71d200399706e": [
+    "新しいタブで ",
+    ["host"],
+    " を開きます。アカウントでサインインしてから、ここに戻ってください。"
+  ],
+  "68cefbce5ffdea09": [["host"], " を開く"],
+  "d06020f3ae92e53d": [
+    "完了すると ",
+    ["host"],
+    " にコードが表示されます。ここに貼り付けてください。"
+  ],
+  "f7fb3d2fbe739eec": "完了",
+  "842e4cebfe93d23f": [["host"], " のコード"],
+  "e59a86a0ed250222": [["host"], " で入力"],
+  "a8ada2e08c85bfec": [["host"], " で完了してください。完了するとこのページが更新されます。"],
+  "c5425ea5ecdf5fcf": [
+    "新しいタブで ",
+    ["host"],
+    " を開きます。そこにコードを貼り付けてください。"
+  ],
+  "0c9ac171477867e2": "あなたのコード",
+  "38d0ce562f196c74": "コードをコピー",
+  "2eb756ce7da7d95d": "準備完了",
+  "4ed27bf946e504db": "セットアップ",
+  "c89526a757823139": "このサーバーではインストールできません。ここのターミナルでインストールしてください。",
+  "245104e37f2b1ee4": "ここのターミナルでサインインしてください。完了するとこのページが更新されます。",
+  "6a33b3b66c6e7b3a": "やり直す",
+  "9f273d9038db2df4": "もう一度開く",
+  "5925b078f4b29d31": "初めての場合は、ChatGPT のセキュリティ設定でデバイスコードによるサインインをオンにしてください。",
+  "be77eeb30301c795": "コードをコピー",
+  "334f545e31230af8": "ほかのサインイン方法",
+  "082d6b5048cbd8b4": "ターミナルを使う",
   "d3552539c76d387a": "スキャンの上限に達しました。一部のプロジェクトや会話が表示されていない可能性があります。",
   "27e2c59b9e59f246": "この接続ではプロジェクトやスレッドの履歴をインポートできません。",
-  "5361d09fdf72c0cd": "このコンピューター",
   "6ac430698dc9d51d": "セットアップを完了しています",
   "a8ee96b0bd7d584c": "しばらくお待ちください。",
   "b08f0a4eb88f4f02": "一部の履歴はインポートされませんでした",
@@ -12409,6 +12568,7 @@
   "b56e9401514cd4dd": "セットアップを完了できませんでした",
   "33d42c9d59f5feb3": "設定を保存できませんでした。もう一度お試しください。",
   "271368293f28803c": "ようこそ",
+  "6736fa884520a914": "プロジェクト · 最初のエージェントの準備ができたら",
   "20ef7845b99603bb": "インポートしています…",
   "e15b25bd53fb80a4": [
     [
@@ -12421,13 +12581,23 @@
   ],
   "642ecfa8af2c8496": "スレッドをインポートして開始",
   "ac9167d5a510730a": "開始",
+  "6bb4f61dd7ada5b5": "準備完了です。",
+  "7d5509b89344d487": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 個のエージェントが利用できます。"]
+      }
+    ]
+  ],
+  "43849f5989514f7f": "エージェントをセットアップしましょう。",
+  "5305bbc5e369b63b": [["computer"], " のエージェントをセットアップしましょう。"],
+  "379879dcccc4b8de": "インストール、サインイン、コードを貼り付け。",
   "1c91c20dd24869e1": [["agent"], " をオンにできませんでした"],
   "3389f948f6b748a9": [["action"], ": ", ["agent"]],
   "1f0fe4c400e5f57d": ["オンにする: ", ["agent"]],
-  "2fd5c6bab62300f4": "更新",
-  "850c0ee1a4e84cdc": ["セットアップ: ", ["agent"]],
   "d2c60c72dce56502": "サインイン",
-  "c1e424b1544bf550": "詳細",
   "c3d8d2c3bec5635f": "セットアップ",
   "5efc72c86adec3f5": "この接続ではターミナルを操作できません。",
   "441292fac46ad155": "この接続ではエージェントを管理できません。",
@@ -12436,7 +12606,7 @@
   "df94c015517e1027": "エージェントをセットアップ",
   "1f8486f9b5a75976": "使用状況へのアクセスを保存できませんでした",
   "76b95046237ec3d3": ["プロジェクトを確認できませんでした。", ["error"]],
-  "86035892a3da1db2": [
+  "9af3044441db5f02": [
     [
       "count",
       "plural",
@@ -12468,14 +12638,12 @@
   "7f07dbeb56cf7789": ["プロジェクトを再確認できませんでした。", ["error"]],
   "37594e7aadec2c39": "スマートフォン",
   "9c0c570c6fe21996": [["product"], " app for iPhone and Android"],
-  "d0fa5dc53acbed95": "Check Cloud Connect",
-  "7830d2abc2013f9d": "Cloud Connect is on, but the app cannot reach this computer.",
+  "d0fa5dc53acbed95": "Cloud Connect を確認",
+  "7830d2abc2013f9d": "Cloud Connect はオンですが、アプリからこのコンピューターに接続できません。",
   "2a87380f9cfca8b4": "サインインしました。アプリから接続できるよう、このコンピューターを共有してください。",
-  "1f756cddcf5cbbd2": "Codex のセットアップを保存できませんでした",
   "cbd74fb932556cd7": "コマンドを確認してから、Enter を押して実行してください。",
   "e0d076c5eb27f9e9": "セットアップ用のターミナルを開けませんでした。",
   "3bc215a0bf819a72": "コマンドを準備しています...",
-  "f05e14274ba999ff": [["agent"], " をインストール"],
   "b4279af606b15e73": [
     [
       "count",
@@ -12517,26 +12685,7 @@
     ]
   ],
   "e91952ce5869d80c": "たった今",
-  "851f15eec2ea8e4e": [
-    "Welcome to ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "85e54785ad23f0a9": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " をセットアップしています。"
-  ],
   "216ab7514aea1d61": "エージェントなしで開始",
-  "501ce2d99da8bfd1": "開始するにはエージェントを 1 つセットアップしてください。",
   "b84208e7f1456dde": [
     {
       "i": 1,
@@ -12545,7 +12694,7 @@
     " sends no usage data, traces, or crash reports off your machine."
   ],
   "f77d000c0710f066": "オンにする",
-  "4ed27bf946e504db": "セットアップ",
+  "867aad9fa51d58df": "すべてセットアップ",
   "d45aa3e45e1f98e3": [
     {
       "i": 1,
@@ -12589,11 +12738,10 @@
     " on your phone"
   ],
   "37c66042ce1906da": "スマートフォンでスキャンしてアプリを入手してください。",
-  "a26c1816d8749d9e": "Could not check Cloud Connect.",
+  "a26c1816d8749d9e": "Cloud Connect を確認できませんでした。",
   "7b10d40dd15938e5": "スマートフォンからこのコンピューターに接続できます。同じアカウントでアプリにサインインしてください。",
-  "41d3659c75862c5b": "Cloud Connect is on for this computer. Sign in to the app with the same account.",
-  "14d65fd6cdae7b9d": "Sign in to Cloud Connect here, then in the app with the same account.",
-  "2eb756ce7da7d95d": "準備完了",
+  "41d3659c75862c5b": "このコンピューターでは Cloud Connect がオンです。同じアカウントでアプリにサインインしてください。",
+  "14d65fd6cdae7b9d": "ここで Cloud Connect にサインインしてから、同じアカウントでアプリにサインインしてください。",
   "fc05a3512bf05489": "確認しています…",
   "8ea6b18a95b11d41": [
     "このターミナルで",
@@ -12690,7 +12838,7 @@
   ],
   "ea8745cfdf25286d": "Cookie を消去",
   "2f7b5572591cd41e": "キャッシュを消去",
-  "97e850a9ec5e8db1": "Preview is only available in the PseudoCode desktop app.",
+  "97e850a9ec5e8db1": "プレビューは PseudoCode デスクトップアプリでのみ利用できます。",
   "4c3c081c81a78125": "ブラウザーのプレビューを操作するには、プレビューへのアクセス権を付けてこのクライアントをもう一度ペアリングしてください。",
   "62b5ae473fdf126c": [["url"], " を履歴から削除"],
   "88520f583bd9918c": "詳細を非表示",
@@ -12789,7 +12937,7 @@
   "38227f5b6b4c543f": "このプロンプトを開く",
   "167cf684e9d85641": "下書きとして開きます。[送信] を押すまで何も実行されません。",
   "7c0f0bd5e505a698": "このスレッドを開く",
-  "33588c2a8d790c01": "It opens in PseudoCode if you're connected to the machine it runs on.",
+  "33588c2a8d790c01": "実行中のマシンに接続していれば、PseudoCode で開きます。",
   "cbc73ea0c2e9b6cb": "あなたのスレッドの 1 つを開きます。",
   "368639f5fb5b6e49": ["プルリクエスト ", ["pullRequest"]],
   "b70691c3397cbb6f": ["リポジトリ ", ["repository"]],
@@ -12818,7 +12966,7 @@
   "60abb7032bfcfda5": "デスクトップアプリで開く",
   "74da45ffb53c3ab1": "このプロンプトには隠し文字が含まれていました。悪意がある可能性があります",
   "2053d7c11214c657": "ここで続行",
-  "a0f7b1449452b041": "Get PseudoCode",
+  "a0f7b1449452b041": "PseudoCode を入手",
   "d2e48075c05360e5": "選択を記憶する",
   "9c9d13d0c1f24ee6": [["product"], " could not open a new thread."],
   "f3498c9e655a4498": [
@@ -13469,6 +13617,18 @@
     ]
   ],
   "8c5f332ff347a550": "チェックアウトの準備完了",
+  "34bb5bc6948a02bf": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "変更リクエスト",
+        "mr": "マージリクエスト",
+        "other": "プルリクエスト"
+      }
+    ],
+    "のアクティビティを読み込めませんでした"
+  ],
   "1517e82329a0bdd1": ["ブランチ ", ["branch"], " を削除しますか？"],
   "c4d6af780a065085": [
     ["repository"],
@@ -14793,6 +14953,7 @@
   "92dc35c84197a455": "アクセントカラー",
   "a32bedfa7112003e": "選択メニューに表示される任意のマーカーです。",
   "a48b34d1adb829b6": "追加しています...",
+  "2d83ef9a9653d5cc": "Codex にサインイン",
   "90678cefd1e1704a": "サインインに進む",
   "8e7ed4a9fd24edb6": "インスタンスを追加",
   "7d7b55d8d56519b0": [
@@ -14802,6 +14963,7 @@
     },
     " でアカウントを追加するか、プロバイダーを構成します。"
   ],
+  "ad7e13b5449c0e58": "代わりに ChatGPT アカウントを接続",
   "87885e38700e366f": "または ACP Registry から選択",
   "2b69552f9e747c4e": "レジストリを検索",
   "9588289bb956e0d6": "ドキュメント",
@@ -14811,7 +14973,7 @@
   "251dfec07b7c3612": "このドライバーに必須の構成はありません。今すぐインスタンスを追加できます。",
   "08fe32f007e788f1": "手動で構成",
   "29a6a6d521123af2": "CLIProxyAPI hub",
-  "49d25a72875dfca5": "Hub URL",
+  "49d25a72875dfca5": "ハブの URL",
   "cb2df4c28429cc8b": "Every account the hub pools, read through its management API.",
   "2a942f0bc16dcc63": "HTTP クォータソース",
   "f5b1b8a844c0bd76": "エンドポイント URL",
@@ -14831,7 +14993,7 @@
     },
     ". The key stays on that server."
   ],
-  "35dfd187a3f73c68": "Kind",
+  "35dfd187a3f73c68": "種類",
   "e4e5b75bba51396c": "Bearer トークン（任意）",
   "e62cedcbcdbafc75": "管理キー",
   "f1b3d0634ec035cb": "ラベル (省略可)",
@@ -14933,7 +15095,7 @@
   "21a479a4e2ae9e93": [["time"], " に作成されたリンク"],
   "9e63ae73ea8df3f1": "ペアリングリンクのスコープ",
   "dbe183a9dbab32db": "リンクを表示",
-  "1beaf4a85c14844b": "Pairing code",
+  "1beaf4a85c14844b": "ペアリングコード",
   "433cae14fadad2c9": "Clipboard copy is unavailable here. Open or manually copy this full pairing URL on the device you want to connect.",
   "d9f4dc4452ea2a59": "Clipboard copy is unavailable here. Manually copy this code into another client.",
   "e3b779ad4005fa71": "ペアリングリンク。スキャンして別のデバイスで開きます",
@@ -14959,7 +15121,6 @@
   "95e792b0c8b0121a": "このクライアントから共有する新しいリンクを作成します。",
   "c70997735272aa6c": "トークンをコピーし、このバックエンドに到達可能なホストを使って別のクライアントからペアリングしてください。",
   "13488d9b83ff07dc": "共有",
-  "be77eeb30301c795": "コードをコピー",
   "5adbfd44f824ee4e": "このマシンへの接続方法",
   "8da0cf9e4d783da6": "コードのみコピー",
   "ee9a4237b04b3cf5": "このエンドポイントには QR コードがありません。別のデバイスがループバックのリンクをスキャンすると、自分自身に接続してしまいます。代わりに、このマシンで使うために URL をコピーしてください。",
@@ -15319,7 +15480,6 @@
   "73076e4b1abe7154": "OpenRouter のモデル",
   "3dd684fce2f7fd48": "文字起こしモデルを検索",
   "d6a83a50104ff552": "この変更を保存できませんでした。接続を確認して、もう一度お試しください。",
-  "5b0a41a3a0a0caba": "API キーを置き換え",
   "e1a304bf7c2b8eb1": "API キー",
   "4c5ece9751576cc4": [["company"], " の API キー"],
   "0dc44541671c825b": [["company"], " の API キーの参照"],
@@ -15327,12 +15487,7 @@
   "715783d9968a9d2d": "URL やシークレットの参照ではなく、API キーを入力してください。",
   "8edea18701ee8b41": "キーを更新しても音声入力は有効のままです。",
   "92c8d5032c9246f6": "保存済みのキーを維持するには空欄のままにします。",
-  "5b2c6347bde9c5e5": [
-    ["environment"],
-    " の音声入力にアクセスできるユーザーは誰でも、このキーに課金できます。"
-  ],
   "822380c2ff0a8309": [["company"], " のキーを削除しますか？"],
-  "e22c03de4e764460": "OpenRouter の音声入力を管理",
   "4be7d75a16e7a2a4": [["company"], " のキーを管理"],
   "1802ae99e5708939": ["音声入力に ", ["name"], " を使用しますか？"],
   "157d15b1d1012d1b": [
@@ -15374,7 +15529,6 @@
     " を更新してください。"
   ],
   "d7acad5dde4c1d1b": "API キーを確認しています…",
-  "8257030da7a4ad4e": "モデル",
   "e3202f9db28aaf1c": [
     {
       "i": 1,
@@ -15399,12 +15553,6 @@
     },
     " を使用"
   ],
-  "ed66a38561f3551f": "アカウントのメールアドレスの表示を切り替え",
-  "b7dfcbdfda54b4e4": "クリックしてメールアドレスを表示",
-  "7d0ec1fcdf687fe3": "クリックしてメールアドレスを非表示",
-  "8198a326afacb515": "Codex CLI で接続しました。",
-  "3910d7460bbb090c": "Codex CLI を確認しています...",
-  "d231933c667aec40": "ChatGPT のサブスクリプションでコーディングします。",
   "a875ca0320fde4a2": "ChatGPT アカウント",
   "96e0b0d8c9ffbc58": "サインインを準備しています。",
   "94906bc2c1703d86": "Codex のセットアップに失敗しました。もう一度お試しください。",
@@ -15423,6 +15571,9 @@
   "66f98835467ce801": "サインインを完了しています...",
   "222f13f4adfb81ed": ["OpenAI で ", ["email"], " として続行してください。"],
   "ba40572040ee5f0f": "ブラウザーでサインインを完了してください。",
+  "ed66a38561f3551f": "アカウントのメールアドレスの表示を切り替え",
+  "b7dfcbdfda54b4e4": "クリックしてメールアドレスを表示",
+  "7d0ec1fcdf687fe3": "クリックしてメールアドレスを非表示",
   "41fced39ff944767": "ChatGPT でサインインしました。",
   "fad27a16da82f2b0": "ChatGPT のサブスクリプションを使用します。",
   "d5f214a66343da58": "接続を再試行",
@@ -15432,11 +15583,9 @@
   "4013359d1e4b68ef": "ChatGPT のサインインのリダイレクト URL",
   "7199856a5d1f82f9": "サインインタブの URL を貼り付けてください",
   "28b88ea0d7fa181a": "サインインで問題が発生していますか？",
-  "b44b7feeda729d88": "セットアップの状態を読み取れませんでした。再接続して、もう一度お試しください。",
-  "6d23170d98e6ecbb": "ChatGPT に接続しました。",
+  "9556324c52e143d4": "Codex のセットアップ",
   "e9f0097131f9f67a": "セットアップしています...",
   "06356117a40f80ea": "アカウントを再接続",
-  "9556324c52e143d4": "Codex のセットアップ",
   "564d9e9e3de4ea8d": "Codex のセットアップの状態を読み取れませんでした。再接続して、もう一度お試しください。",
   "9a12ec418f919ea5": "バイナリのパス",
   "ff572632061b194a": ["Selected by ", ["product"], "."],
@@ -15459,10 +15608,6 @@
     },
     " としてサインインしています。"
   ],
-  "a697d09d9d25dd04": "準備完了",
-  "71adc93e24141120": "確認しています...",
-  "adb02e7b08c65a4a": "ChatGPT で続行",
-  "ad6392ce4488c5dc": "既存の CLI を使用",
   "6e7f6cc445b7f75d": [
     "If sign-in doesn't return to ",
     {
@@ -15478,6 +15623,7 @@
   "ee07cdc25d1562d0": "Codex を更新",
   "c4e68ca143d1cb28": "アカウントを変更",
   "d356add77d113720": "切断",
+  "ad6392ce4488c5dc": "既存の CLI を使用",
   "309dbd9366bb1bc7": "Cloud Connect のデバイス",
   "9cadf972da80c2d7": [["name"], " を取り消しますか？"],
   "495adccdce09ec07": "デバイスを取り消せませんでした",
@@ -15609,7 +15755,7 @@
   "4b3ae2362abf9fda": "WSL バックエンド",
   "40054beb65cb31c5": "(デフォルト)",
   "d239ed7c6e542da6": "WSL のみ",
-  "89f8ef8eabde01e0": "Run only the WSL backend. PseudoCode restarts when this changes.",
+  "89f8ef8eabde01e0": "WSL バックエンドのみを実行します。変更すると PseudoCode が再起動します。",
   "ba3bf51fa2a6ae22": "WSL のみを実行",
   "6a8d63ab52d247dd": "Tailscale Serve を使用して、このバックエンドを MagicDNS の HTTPS URL で公開します。",
   "98d6a6eacdf5ff2b": "Tailscale HTTPS を有効にする",
@@ -15627,6 +15773,8 @@
   "4014c9f0505a6337": "ネットワークの公開情報を利用できません。",
   "49811d498a77ce28": "プライマリ環境",
   "7174ec78d27b54d4": "このマシンのその他の操作",
+  "70cf445fcddd0a13": "ピン留めを解除",
+  "a0264063c718257f": "ピン留め",
   "32f50e2de26da758": "バージョン",
   "7bc4713b617218c1": "サーバー",
   "a6fb12d3c1a0859c": "更新を再試行",
@@ -15636,8 +15784,8 @@
   "a353886ba6693ab7": "承認済みクライアント",
   "320abbac2c297ca3": "ネットワークアクセスを有効にしますか？",
   "e3f8e8aa11137a18": "ネットワークアクセスを無効にしますか？",
-  "42599eade9dbbd0c": "Let your other devices connect to PseudoCode over the network. Pair devices to give them access. PseudoCode will restart.",
-  "dc4f4839e2bc3094": "Devices connected over your local network will disconnect. Existing tunnels, such as Cloud Connect or Tailscale HTTPS, keep working. PseudoCode will restart.",
+  "42599eade9dbbd0c": "他のデバイスからネットワーク経由で PseudoCode に接続できるようにします。アクセスを許可するにはデバイスをペアリングしてください。PseudoCode が再起動します。",
+  "dc4f4839e2bc3094": "ローカルネットワーク経由で接続しているデバイスは切断されます。Cloud Connect や Tailscale HTTPS などの既存のトンネルは引き続き動作します。PseudoCode が再起動します。",
   "cbe80eca0e698d0a": "再起動して有効にする",
   "2628614d596fcd69": "再起動して無効にする",
   "a2d5eb6f5a1d67ea": "WSL をオフにして Windows に戻しますか？",
@@ -15646,12 +15794,12 @@
   "25514bc3306419ab": "WSL バックエンドを起動",
   "05274816cd0b8669": "WSL バックエンドのみを実行しますか？",
   "c3e67c8230a47a12": "Windows バックエンドを再度有効にしますか？",
-  "41bd6d3024b9dac9": "PseudoCode will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.",
-  "07ede0089a3d5b41": "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in PseudoCode until you re-enable WSL.",
-  "7cefefaff3db8c0e": "PseudoCode will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.",
+  "41bd6d3024b9dac9": "PseudoCode は Windows バックエンドで再起動します。WSL で開いたスレッドとプロジェクトはディストリビューション内に安全に残り、WSL を再度有効にすると再び利用できるようになります。",
+  "07ede0089a3d5b41": "WSL バックエンドが停止します。WSL で開いたスレッドとプロジェクトはディストリビューション内に安全に残りますが、WSL を再度有効にするまで PseudoCode では利用できません。",
+  "7cefefaff3db8c0e": "PseudoCode は新しいディストリビューションで WSL バックエンドを再起動します。現在のディストリビューションで実行中のセッションは中断されます。",
   "bf5ef5a44a36a059": "WSL バックエンドを Windows バックエンドと並行して実行しますか？それとも Windows バックエンドを停止して WSL のみを使用しますか？後で設定から変更できます。",
-  "e65a8bca71db140c": "PseudoCode will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.",
-  "b7d7e6b7b2a1d50e": "PseudoCode will restart and bring the Windows backend back up alongside WSL.",
+  "e65a8bca71db140c": "PseudoCode が再起動し、WSL バックエンドのみを起動します。この設定をオフに戻すまで、Windows 側のプロジェクトにはアクセスできません。",
+  "b7d7e6b7b2a1d50e": "PseudoCode が再起動し、WSL と並行して Windows バックエンドを再び起動します。",
   "033c5775e5fb5b00": "WSL のみを使用",
   "c920939b5c6dd8af": "両方のバックエンドを実行",
   "81c78109f4ae0e38": "Windows に切り替え",
@@ -15677,16 +15825,19 @@
   ],
   "2b382086196fdd96": "デフォルトのディストリビューション",
   "dd2ebe5b11195240": "ネットワークの公開設定を変更するとバックエンドが再起動するため、サーバープロセスを起動する場所で制御する必要があります。",
+  "a7f525695195f5b3": "名前を変更…",
   "5efa21c55ba2ac54": "この接続ではアクセスリンクを作成できますが、承認済みクライアントは表示できません。",
   "40335d08877bc746": "適用しています…",
   "84fc63fcbcce915e": "Tailscale HTTPS を無効にしますか？",
-  "30afed75c13f30a0": "PseudoCode will restart the local backend without Tailscale Serve.",
+  "30afed75c13f30a0": "PseudoCode は Tailscale Serve なしでローカルバックエンドを再起動します。",
   "336b538d6e55ed78": "再起動しています…",
   "cd7ad8d91a063d09": "Tailscale HTTPS をセットアップしますか？",
-  "8bc3a805a9d26c34": "PseudoCode will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend.",
+  "8bc3a805a9d26c34": "PseudoCode は Tailscale Serve を有効にしてローカルバックエンドを再起動し、HTTPS トラフィックをこのバックエンドにプロキシするよう Tailscale に依頼します。",
   "2a0148ea9068a814": "HTTPS ポート",
   "7f4f2ba57d3d1c76": "1〜65535 のポートを入力してください。",
   "82af9c66caf2f40c": "HTTPS エンドポイント",
+  "3f48a92617b7e6ce": "ピン留め済み",
+  "f505b62311ba6476": "その他の環境",
   "7925ae502ce5cf55": "値",
   "ed9c8f4da4edf8e3": "選択肢の値",
   "05464c1206795a4e": "選択肢のラベル",
@@ -16081,7 +16232,7 @@
   ],
   "6085dba9a39d941f": [
     ["label"],
-    ", on your Cloud Connect account, not added to this app. ",
+    "、Cloud Connect アカウントにあり、このアプリには未追加。",
     ["status"]
   ],
   "386326d53cb75a3d": [["status"], "。リンクは不明"],
@@ -16323,8 +16474,8 @@
   "82af8a0e0d14fc69": "カスタム検索 URL",
   "31d7676b713825e4": "検索語句が入る位置に %s を使用します。",
   "a34a786b38317a5a": "%s を含む http または https の URL を入力してください。それまでは DuckDuckGo で検索します。",
-  "ff287084054bb0cc": "Clicking a pull request link opens it in PseudoCode. Turn off to open pull request links like any other link, on your git host.",
-  "1f50cce10b75e0e7": "Reset open pull requests in PseudoCode to default",
+  "ff287084054bb0cc": "プルリクエストのリンクをクリックすると PseudoCode で開きます。オフにすると、他のリンクと同様に Git ホストで開きます。",
+  "1f50cce10b75e0e7": "「プルリクエストを PseudoCode で開く」をデフォルトにリセット",
   "1fae0df038fd15a3": "プルリクエストを PseudoCode で開く",
   "62017ef7b25bf4cd": "一部の環境でデバイス設定を保存できませんでした",
   "1fa14cc049b3d8bc": [["environments"], " を更新できませんでした。"],
@@ -16551,7 +16702,7 @@
   "0d1271defa812dae": "keybindings.json を開く",
   "ba861fd9cbf4595e": "キーボードショートカットを変更するには環境に接続してください。",
   "d2579ef5c9a5da83": "この接続ではキーボードショートカットを表示できますが、変更はできません。",
-  "1fe448e96a216acb": "PseudoCode does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.",
+  "1fe448e96a216acb": "PseudoCode はこの条件をまだ認識していません。保存はできますが、ランタイムが提供しない限り一致しない可能性があります。",
   "be1f3ea0fa490562": "両方の条件が当てはまる場合は、最後に一致した割り当てが優先されます。",
   "bc73d7a0c9ccc021": "ビジュアル編集を続けるには、上の式を修正してください。",
   "7189314b73d9fe61": "未割り当て",
@@ -16564,7 +16715,7 @@
   "ccc1e5c173b087a2": "シンプルなサイドバー(プロジェクトでグループ化)",
   "d15c3375b72fa1de": "フォルダー内のスレッドを 2 行で表示します。1 行目にタイトル、2 行目に「外観」でサイドバーのスレッドカードに配置した項目を表示します。",
   "6601877529f4e924": "2 行のフォルダー行",
-  "5e292ba45240a7a2": "Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to Cloud Connect to use guest links.",
+  "5e292ba45240a7a2": "スレッドをゲストと共有します。ゲストはブラウザーでライブで閲覧し、あなたが承認したメッセージを送信できます。ゲストリンクを使うには Cloud Connect にサインインしてください。",
   "8d64869059ad6f90": "ゲストリンク",
   "1c1929d5704758d3": "リンクされた環境",
   "612cd1682e2c6ea7": "このサーバーの T3 ホームにある workflows フォルダーのファイルから、複数ステップのワークフローを実行します。コマンドパレットから開けます。オフの間はそのフォルダーの内容は実行されず、実行はオンに戻るまで待機します。",
@@ -16601,7 +16752,14 @@
     " でリンクしてください。オフの間はリンク経由で新しい処理は開始されませんが、実行中のタスクは完了します。"
   ],
   "52b3268abd8378b8": [
-    "Let the Device panel lease simulators and emulators from your own",
+    "デバイスパネルが、",
+    " ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "デバイス"
+    },
+    " で追加した自分の",
     " ",
     {
       "t": "a",
@@ -16609,14 +16767,7 @@
       "c": "Simlock"
     },
     " ",
-    "pool, added in",
-    " ",
-    {
-      "t": "Link",
-      "i": 2,
-      "c": "Devices"
-    },
-    ". An alpha that may change or break. PseudoCode never installs Simlock."
+    "プールからシミュレーターとエミュレーターを借りられるようにします。アルファ版のため、変更されたり動作しなくなったりする可能性があります。PseudoCode が Simlock をインストールすることはありません。"
   ],
   "3836976622328d61": "ここのエージェントがリンク先でできること",
   "b20c269e7ad96f42": "エージェントがリンク先で得られるアクセス権は、ここでのモードを超えることはありません。フルアクセス未満の場合、このリンクが開始したスレッドだけを変更でき、そのマシン自体のスレッド、プロジェクト、設定は変更できません。",
@@ -16698,7 +16849,7 @@
   "03860d65c4052ab5": "リンク済みのマシンを確認しています…",
   "6ae265d3fb660da8": "リンクされた環境を読み込めませんでした",
   "0b6c86f601844b68": "リンクされた環境はありません",
-  "f7f8a54546e7edfb": "Link another machine running PseudoCode, such as a VPS, so agents here can launch and drive threads there.",
+  "f7f8a54546e7edfb": "VPS など PseudoCode を実行している別のマシンをリンクすると、ここのエージェントがそこでスレッドを起動して操作できます。",
   "193ef0f7d070bed2": [["via"], " は ", ["target"], " からペアリングコードを取得できませんでした"],
   "bd3cdefd7c725f7f": "代わりに、そのアドレスとそこで発行したペアリングコードを入力してください。",
   "0e731b3862330fb5": "環境をリンクできませんでした",
@@ -16728,9 +16879,9 @@
   ],
   "0c2beb684fd0c722": [["label"], " が応答しませんでした"],
   "b40655febfcc8215": [
-    "Revoke \"PseudoCode · …\" in ",
+    "そこでのセッションも終了するには、",
     ["label"],
-    "'s Sharing & access to end the session there too."
+    " の「共有とアクセス」で \"PseudoCode · …\" を取り消してください。"
   ],
   "135dc50eb50cd920": "リンクを削除できませんでした",
   "130e51beb6cf5aad": "環境をリンク",
@@ -16843,18 +16994,29 @@
   "0be6b2546df12f66": "停止",
   "7dbd7e8943e8931f": "マイクを起動しています…",
   "efa31f38b611e912": "この録音を再生できませんでした。もう一度録音してください。",
+  "4d8e39af5dac3ee2": "すべての言語",
+  "a08041ce01ad26cd": "モデルを検索",
+  "09239b357ef4f844": ["言語で絞り込む: ", ["languagesLabel"]],
+  "8718916fbebbc891": "言語を検索",
+  "77dce8bc4cb85009": "言語別にモデルを表示",
+  "ef01f3dbff322a51": ["モデルの並べ替えと絞り込み: ", ["sort"], "、ダウンロード済みのみ"],
+  "4b3d0128311d3d2f": ["モデルの並べ替えと絞り込み: ", ["sort"]],
+  "dc4980666a27677e": "すべての言語",
+  "111dbc8f88feacff": "一致する言語はありません。",
+  "003aa9115365f752": "並べ替え",
+  "736406a96ddadcd8": "ダウンロード済みのみ",
   "abf1f8aaa88e6d09": [
-    "We do not recommend managing multiple ",
+    "PseudoCode で複数の ",
     {
       "i": 1,
       "v": "v"
     },
-    " accounts in PseudoCode.",
+    " アカウントを管理することはお勧めしません。",
     " ",
     {
       "t": "a",
       "i": 2,
-      "c": "More info"
+      "c": "詳細"
     }
   ],
   "3e91c6c47ae89fc5": [
@@ -16866,6 +17028,16 @@
   "ef17f1556922239b": "このブラウザーでは通知を利用できません。「サウンドのみ」は引き続き使用できます。",
   "9ee6f063bf6f5ed6": "ブラウザーまたはシステムの設定で通知を許可してから、このオプションをもう一度選択してください。「サウンドのみ」は引き続き使用できます。",
   "492e983fffbd2d95": "スレッドの通知",
+  "09b131a81b2a523b": "OpenRouter へのサインインを開始できませんでした。もう一度お試しください。",
+  "02157f2744ed96c4": "OpenRouter がこのサインインを受け付けませんでした。もう一度サインインしてください。",
+  "293d38ac52586556": "OpenRouter に接続できませんでした。もう一度お試しください。",
+  "e395a22746810e5d": "この OpenRouter のサインインは期限切れです。もう一度サインインしてください。",
+  "f4abbd30baa9742f": "OpenRouter がこのコードを受け付けませんでした。もう一度サインインしてください。",
+  "3b93e2367d454a12": "OpenRouter のコード",
+  "efe494823426a7f9": "もう一度サインイン",
+  "fa06965dfd9ea0d0": "OpenRouter でサインイン",
+  "afbadb4e8f9cf280": "OpenRouter でサインインを完了してから、ここに戻ってください。",
+  "394673f8222519ae": "または API キーを貼り付ける",
   "6fecb28c9edcca49": [
     "ライセンスマニフェストのリクエストがステータス ",
     ["status"],
@@ -17115,7 +17287,6 @@
   "3447b7e316cd3161": [["environment"], " でサインインしてください。"],
   "2ff57f87e8109ebd": "プロバイダーへのサインインに失敗しました。もう一度お試しください。",
   "445d87468187ff0e": "このサインインリンクは Web アドレスではないため、開きませんでした。",
-  "8301f8ff80b05204": "サインインページを開けませんでした。リンクをコピーしてブラウザーで開いてください。",
   "fc4d22d805be5987": "アカウント",
   "50528e41401a698f": "サインイン方法",
   "1327f20ad8a52cb1": "プロバイダーのデフォルト",
@@ -17390,19 +17561,19 @@
   "8692642720160391": [["provider"], " プロバイダーの設定をデフォルトにリセット"],
   "1a0c999db1e9896a": "プロバイダーを追加",
   "5f4280344b1853ea": "プロバイダーのステータスを更新",
-  "4cf0b3f33d06a841": "Antigravity のセットアップ",
+  "2aa206bd0360e04e": [["name"], " のセットアップ"],
   "adee23dfba3ea5b5": "このプロバイダーを実行するデバイス。",
+  "1d487dc5b3bc2704": [["name"], " を有効にする"],
   "c5dc359ae97ce1e9": "セットアップを利用できません",
   "a7480b33edca5a5a": "プロバイダーのセットアップは読み取り専用です。",
   "4a5322248e3eb6a1": "更新が必要です",
-  "27d6b47d06fe4af6": "Antigravity を管理するには、この環境を更新してください。",
-  "fd92bce32a0965f3": "Antigravity のランタイムを確認しています。",
+  "fb86ececef091faa": [["name"], " を管理するには、この環境を更新してください。"],
+  "4737b0dad5c901c7": [["name"], " を確認しています。"],
   "194825587b4774fd": [["total"], " MB 中 ", ["downloaded"], " MB をダウンロードしています。"],
-  "d072dc45541c7eba": "Antigravity を展開しています。",
-  "4a5552a96b6b96c3": "ダウンロードしたランタイムを確認しています。",
+  "db6a463e0ab588d4": [["name"], " を展開しています。"],
   "0d638292306b307d": "インストール済みです。",
-  "1ec29f1f7d559e0f": "設定された Antigravity のランタイムを利用できません。",
-  "df1177f86abd8b79": "設定された Antigravity のランタイムはまだ確認されていません。",
+  "724c25945d4c04d5": ["設定された ", ["name"], " のバイナリを利用できません。"],
+  "15ad1883cffd8252": ["設定された ", ["name"], " のバイナリはまだ確認されていません。"],
   "c43633124300955f": [["size"], " MB のダウンロード。"],
   "a910641d182b4244": "インストールされていません。",
   "cd5668bfc4cbc581": "プロバイダーのセットアップに失敗しました。もう一度お試しください。",
@@ -17413,17 +17584,16 @@
     " から削除しますか？Google のサインインとスレッドの履歴は保持されます。"
   ],
   "f4bdaf05eef27e2a": "ランタイムを削除しています",
-  "74c54131272cc171": "Antigravity をインストールして管理します。",
-  "d272c89b1bd1efcf": "Antigravity のダウンロード",
+  "5238c68d252eb7bf": [["name"], " をインストールして管理します。"],
+  "eacca1311c486942": [["name"], " のダウンロード"],
   "0f617530b2649b5d": "インストールをキャンセルしています",
   "69c610cad71bf4d5": "インストールを開始しています",
-  "bc85bb8d4aef91a2": "Antigravity を更新",
-  "71d9dcb4ac0430f8": "Antigravity を再インストール",
+  "dd3b83e636657ab8": [["name"], " を更新"],
+  "94a0ee4100b8c7f5": [["name"], " を再インストール"],
   "60e3ffec40c4e36a": "インストールを再試行",
   "d0fc32ed0bc10add": "管理対象のランタイムをインストール",
-  "9171a17ebce5bfc3": "Antigravity をインストール",
+  "b262e505f1757e67": [["name"], " をインストール"],
   "d7e47f109b65f645": "ダウンロードしたランタイムを削除",
-  "1608adbee6a360c8": "Antigravity を有効にする",
   "38ba1e4df20cf7d1": "下のカスタムのバイナリパスを使用します。インストールしてもそのパスは維持されます。",
   "562e6d8722eaec1e": "自動インストールは利用できません。バイナリパスを設定するか、別の環境を使用してください。",
   "b66d68c080ce9070": "インストールをキャンセル",
@@ -17438,10 +17608,166 @@
   "db1e3734340dd332": "プルリクエストのルーティング権限を保存できませんでした",
   "e91d7f236678f00d": [["environment"], " のプルリクエストのルーティング"],
   "ae4761ddc038b102": "ここで信頼したマシン同士は、互いのソース管理のアクセス権を通じて PR のデータを読み取れます。両方のマシンで有効にしてください。「読み取りと操作」では、所有するマシンより広い権限が使われる場合があります。この設定はこのデバイスにのみ適用されます。",
-  "e5998552f8cae195": "環境の名前を変更できませんでした",
-  "f0e9c50b8128116f": "ラベルは保存されませんでした。",
+  "06b1ecea7b15828d": [["name"], " で返信を読み上げますか？"],
+  "bee4ec4cd3cfddf7": "キーを更新しても読み上げはオンのままです。",
+  "d714166664a03cf0": [
+    {
+      "c": {
+        "i": 3,
+        "v": "v"
+      },
+      "i": 2,
+      "t": "strong"
+    },
+    " で音声入力または読み上げに ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " を使っているすべてのユーザーがアクセスできなくなります。"
+  ],
+  "6a2aa7285096e11d": [
+    "再生する返信は ",
+    {
+      "c": {
+        "i": 3,
+        "v": "v"
+      },
+      "i": 2,
+      "t": "strong"
+    },
+    " を通じて ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " に送信され、その API キーに課金されます。このキーは音声入力と共有されます。"
+  ],
+  "82c3fa468dc6423c": [
+    "続行するには ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " に接続してください。"
+  ],
+  "b0900f4938210634": "API キー",
+  "0387aace40c65bee": [["name"], " ファイルの使用を停止します。ファイルはディスクに残ります"],
+  "d810ec7c6078968a": [["name"], " を削除"],
+  "d36051f565e7adbe": "モデルをダウンロードできませんでした。環境の接続とディスク容量を確認してください。",
+  "0a75e07822f0a9dc": "モデルを変更できませんでした。もう一度お試しください。",
+  "b04636a77e7686a9": "推奨",
+  "d7a188a723ac7d5a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 言語"]
+      }
+    ]
+  ],
+  "382b5d1725db7488": [["name"], " のダウンロードの進行状況"],
+  "43585b71a2f6edd2": "ダウンロードを検証しています…",
+  "f3df412f1662e110": [["percent"], "% ダウンロード済み"],
+  "635dac88b4f0e978": [["name"], " のダウンロードをキャンセル"],
+  "71c234bec79ffadf": "単語のタイミング",
+  "3c7e71927fd34fac": "読み上げ中の単語を正確に追い、選んだ単語からそのまま読み上げを始めます。モデルがない場合、ハイライトの位置は推定になります。このモデルは非商用目的でのみ使用できます。",
+  "6824eba4ad58e35a": "単語タイミングのダウンロードをキャンセル",
+  "6914a3bab90407f8": "単語タイミングのモデルを削除",
+  "28b12cbfd2d8ff59": ["ダウンロード（", ["size"], "）"],
+  "5980af7915ca477f": "そのパスに音声モデルのファイルが見つかりませんでした。",
+  "f604a0ac7b8d5637": "この環境にすでにあるモデルファイルまたはフォルダーのパス",
+  "18cdcfdb859e8bde": "別の場所でダウンロード済みですか？モデルファイルまたはフォルダーのパスを貼り付けてください",
+  "4c322a734555389a": "最小",
+  "7cf85962765685ae": "選択した環境に一度だけダウンロードされ、テキストを外部に出さずに返信を読み上げます。",
+  "5022f68899d7f68b": "音声モデルを検索",
+  "a895ce2cca36dcc5": "読み上げモデル",
+  "885e0aee8c35a656": "音声モデルを読み込めませんでした。選択した環境とプロバイダーの設定を確認してください。",
+  "261386581f512a13": "音声プロバイダー",
+  "9ed2e7d282523c0e": [
+    ["environment"],
+    " には ",
+    ["company"],
+    " の API キーがありません。キーボタンから追加してください。"
+  ],
+  "effc8d20d853fff8": [
+    "この環境には ",
+    ["company"],
+    " の API キーがありません。キーボタンから追加してください。"
+  ],
+  "281d3070965b1ad3": "完了した返信は、コピーの横にある再生ボタンで読み上げます。ホスト型プロバイダーは選択した環境を通じて応答テキストを受け取り、ローカルモデルはその環境で実行されます。",
+  "6245b7bc0bbe2c25": "読み上げプロバイダー",
+  "2852779774344558": "選択した環境 (利用不可)",
+  "53e6bb4bce806746": "利用できない環境",
+  "16686b85fec51704": "システムの音声",
+  "dae732e30148d98c": "オフ",
+  "d5d3f2346f187a20": "読み上げ用キーを管理",
+  "b4ce3aedbbaf7da7": "モデル",
+  "22ad648f364e866c": ["返信を読み上げる ", ["company"], " のモデルです。"],
+  "46358e5ef2c56554": "読み上げモデル",
+  "19e2a9ff13a49122": "音声",
+  "eebf4c72cea52c81": "空欄の場合はプロバイダーの既定の音声を使います。",
+  "3a00471c7a24c9ca": "デフォルト",
+  "191adbb054026bc0": "読み上げの音声",
+  "97f5396b2104de65": "音声を検索",
+  "95392c8b9041ca83": "既定の音声",
+  "b971c34c2a6001c1": "速度",
+  "b406fdff78ca6204": "再生速度。",
+  "06159fe223ae0433": "コードブロックをスキップ",
+  "8e581086faee8a75": "本文とインラインの識別子を読み上げ、コードブロックは読み上げません。",
+  "a7ed9f047a895afc": "読み上げ時にコードブロックをスキップ",
+  "c4bc14284dfb850e": "プレビュー",
+  "327315889483ee44": "選択した音声プロバイダーで短いサンプルを再生します。",
+  "d1e974d92077d574": "PseudoCode です。エージェントの応答を読み上げる準備ができました。",
+  "95be9183d2878d55": "プレビューを停止",
+  "92d17671e6a4dff8": "プレビューを再生",
+  "41713934f94f2521": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " のファイルを使用中"
+  ],
+  "bff944189ba9c100": "ダウンロード",
+  "b3976c9787134fd1": "選択済み",
+  "f4c5cba0cd5dbb68": "モデルを使用",
+  "0b5ab0399461fdbd": "既存のものを使用",
+  "b2ae5ae37b088f1b": "一致するモデルはありません。",
+  "3b7e02db063aee0c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    {
+      "c": [
+        "(",
+        {
+          "i": 3,
+          "v": "v"
+        },
+        " 経由)"
+      ],
+      "i": 2,
+      "t": "span"
+    }
+  ],
+  "26aafec418058787": "このデバイス上",
+  "23196cabaa71f1da": "環境上",
+  "0380a55af2abd035": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 経由のクラウド"
+  ],
+  "6793112a0a873441": "キーを管理",
+  "172bd168010e1783": "一致する音声モデルはありません。",
+  "15cf1e5f6faf65ee": "一致する音声はありません。",
+  "add9fe899cdbb545": "名前を変更するには、この環境に接続してください。",
+  "485b287d2047d3f5": "名前を変更するには、この環境の PseudoCode を更新してください。",
+  "d9b307729a2ddeaf": "マシン名",
   "7a5b4572ef7aeae7": "環境の名前を変更",
-  "12213bee093a9859": "ラベル",
   "5316e9d9a5da0eb9": [["value"], "秒"],
   "0c53d0b57b217d4b": [["value"], "分"],
   "23fe7d8dce85d3f8": [["value"], "時間"],
@@ -17624,6 +17950,8 @@
   ],
   "356a351409aa54b5": [["label"], " サーバー"],
   "7c16da895b8f6c2a": "更新",
+  "36fe056f9e13d36f": [["label"], " のピン留めを解除"],
+  "b71568956ab7ff02": [["label"], " をピン留め"],
   "b0c86b3130480d20": [["label"], " をオフにする"],
   "84cc62623bcaa084": [["label"], " をオンにする"],
   "9e36adf4dc5897ed": "オフにする",
@@ -17680,7 +18008,6 @@
   "74e07ef595e2da40": "これらの設定を編集するには、「リレーの表示」と「リレーの管理」の両方の権限でこの接続をペアリングしてください。",
   "e7bfaf3156e3e12a": "「環境を追加」をクリックして別の環境をペアリングするか、Cloud Connect から接続してください。",
   "65bd4de1da736b95": "「環境を追加」をクリックして別の環境をペアリングしてください。",
-  "a7f525695195f5b3": "名前を変更…",
   "579a261154e2db62": "MCP URL をコピー",
   "4a1e6124e121d54f": "トレース ID をコピー",
   "ffd3cdd328e21c9d": "コピー",
@@ -17700,11 +18027,6 @@
   "0f484a0f0e6fd385": [["environments"], " のスケジュールタスクを読み込んでいます"],
   "b8a4f85c2d1fe38e": ["スケジュールタスクを読み込めませんでした: ", ["environments"]],
   "8e9ec7138b378b59": [["environments"], " にタスクはありません"],
-  "ee29435a561b86a5": "スケジュールなし",
-  "91c0fe1419e4a850": "1 分以内",
-  "7137f6f0bd5b92f5": [["minutes"], " 分後"],
-  "6a7f69bef2f46ade": [["hours"], " 時間後"],
-  "1f2255cd761b5a11": [["days"], " 日後"],
   "c234d189cb320d47": "未実行",
   "fc52382a95ac165d": "実行中",
   "5ff891d376a6312e": "成功",
@@ -17729,8 +18051,8 @@
   "5c31830a0107114a": ["「", ["title"], "」を削除しますか？"],
   "916cac37cfe13e64": "この操作は元に戻せません。",
   "b0526919863fa87e": "スケジュールタスクを更新できませんでした",
-  "93efe2d31392f93f": "一時停止中",
   "1c4e8f979f5fe1f0": "待機中",
+  "ee29435a561b86a5": "スケジュールなし",
   "9eef6c4b1c023fee": [["title"], " を有効にする"],
   "8e922e5211799412": [["title"], " の操作"],
   "8b56e0605e19e3dc": "スケジュール実行",
@@ -19298,7 +19620,6 @@
   "797a847b60405422": "モデル API を追加すると、コーディングエージェントを起動せずにスレッドのタイトル、コミットメッセージ、その他の短いテキストを作成できます。",
   "6cd8b646b9e46f4f": "オフ · ",
   "9f06f839d33cb550": [["name"], " のその他の操作"],
-  "1d487dc5b3bc2704": [["name"], " を有効にする"],
   "0faf99576edf98ea": "テキスト生成を追加",
   "cb48e98d00817f82": "コーディングエージェントを起動せずに、スレッドのタイトル、コミットメッセージ、その他の短いテキストを作成します。API キーはこの環境に保存されます。",
   "cb36fd455e309749": "サービス",
@@ -19319,7 +19640,6 @@
     ]
   ],
   "62ed9af1f3e53073": "保存して続行",
-  "a08041ce01ad26cd": "モデルを検索",
   "9ad488fdfbc6d6b0": [["name"], " のモデルを読み込めませんでした"],
   "58515932773d9d0e": [["name"], " のモデル"],
   "b396d0685d40620a": "モデル一覧を読み込めませんでした。",
@@ -19364,7 +19684,6 @@
     " が応答しました。正常に動作しています。"
   ],
   "74718b8533319acb": "テキスト生成モデルに従う",
-  "b2ae5ae37b088f1b": "一致するモデルはありません。",
   "726e44c1a56e4a44": "背景",
   "89d6e86f80c8fc6b": "ツールバーの背景",
   "27fa2e889df0f1ce": "ツールバーのテキスト",
@@ -19465,7 +19784,7 @@
   "962f37a526531b9b": "テーマを保存できませんでした。",
   "693e114c9f789723": "テーマを作成できませんでした。",
   "c167a54bfb678882": "テーマ名",
-  "0be9c94f32dd62cd": "例: Aurora",
+  "84eb7b3d58c53952": "例: Rosewood",
   "8f4856b31829e80b": "テーマの外観",
   "879a50cb8891852d": "色を絞り込む",
   "bf893040e7e8c981": "テーマの詳細な色を使用",
@@ -19519,7 +19838,7 @@
   "2d5c2ae988aab0e2": "そのテーマファイルは無効です。",
   "e0dba26c06830eb7": "ファイルを選択",
   "7a0519cb192a9918": "読み込んでいます…",
-  "5e1431cdb439a669": "Drop PseudoCode or VS Code .json files",
+  "5e1431cdb439a669": "PseudoCode または VS Code の .json ファイルをドロップ",
   "d9b33fc9ec6e71e5": "テーマを追加",
   "bd980445dcea2bc1": "またはファイルをインポート",
   "00980f2deaad3a4c": "テーマの JSON",
@@ -19564,9 +19883,7 @@
   "3d5a80b3632103bb": "エディター用のコミュニティ製カラーテーマ。",
   "f02a82691ebf5309": [["name"], " のソースを表示"],
   "7db56829d11fb697": [["name"], " を更新しています"],
-  "dd3b83e636657ab8": [["name"], " を更新"],
   "1edeca56924fd717": [["name"], " をインストールしています"],
-  "b262e505f1757e67": [["name"], " をインストール"],
   "ea5bf68561e439e3": "更新しています...",
   "99e00c68ff416064": "インストールしています...",
   "b2fa8f0ed78a0d2f": "コミュニティのテーマを検索",
@@ -19792,7 +20109,6 @@
   "c40923cf1430cbfe": "10 分後",
   "4bd1a474bd649f6f": "15 分後",
   "cbf46839bd191a3b": "1 時間後",
-  "b04636a77e7686a9": "推奨",
   "2f66d69eba48ff4c": "より高速",
   "f354124cf85736d0": "より正確",
   "d6680863aecd5aad": "Handy の参照ベンチマークで、選択した言語の精度と速度のバランスが取れています。",
@@ -19802,21 +20118,6 @@
   "a7e74fc6f2e96237": "録音が終わる前から、話した言葉を下書きに表示します。",
   "0e49a875f4e8853c": "翻訳",
   "e8ec4ed1bb30bb41": "他の言語の音声から英語のテキストを作成できます。使うには「英語に翻訳」をオンにしてください。",
-  "d7a188a723ac7d5a": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 言語"]
-      }
-    ]
-  ],
-  "382b5d1725db7488": [["name"], " のダウンロードの進行状況"],
-  "43585b71a2f6edd2": "ダウンロードを検証しています…",
-  "f3df412f1662e110": [["percent"], "% ダウンロード済み"],
-  "635dac88b4f0e978": [["name"], " のダウンロードをキャンセル"],
-  "0387aace40c65bee": [["name"], " ファイルの使用を停止します。ファイルはディスクに残ります"],
-  "d810ec7c6078968a": [["name"], " を削除"],
   "07eef13e9bd59a25": "単語をカンマ区切りで追加",
   "79bd76f73cb78738": [["label"], " に単語またはフレーズを追加"],
   "77c7740b0f77268b": [["term"], " の別名"],
@@ -19852,21 +20153,14 @@
   "41672160686ac197": "モデルをアンロード",
   "df473787d3255703": "アイドル状態が続いたら、環境上のモデルのメモリを解放します。",
   "8b1eae2b2d097c84": "モデルをアンロードするタイミングを変更できませんでした",
-  "4c322a734555389a": "最小",
   "7093490e3e3d7f13": "最も正確",
   "b0666712d61dddd1": "最速",
-  "4d8e39af5dac3ee2": "すべての言語",
   "49948e775d2c43a0": ["この環境では音声を文字起こしできません: ", ["reason"], "。"],
   "5dfc522fe7e3f728": [
     "評価と 30 秒あたりの秒数は、お使いのハードウェアではなく Handy の参照 ",
     ["tier"],
     " に基づきます。言語を選択すると、バランスの取れた推奨が表示されます。"
   ],
-  "09239b357ef4f844": ["言語で絞り込む: ", ["languagesLabel"]],
-  "8718916fbebbc891": "言語を検索",
-  "77dce8bc4cb85009": "言語別にモデルを表示",
-  "ef01f3dbff322a51": ["モデルの並べ替えと絞り込み: ", ["sort"], "、ダウンロード済みのみ"],
-  "4b3d0128311d3d2f": ["モデルの並べ替えと絞り込み: ", ["sort"]],
   "23604cafef636979": [["language"], " で最も正確"],
   "fe315230bfb476ef": "文字起こしモデル",
   "75aebd806f505fd2": "モデルをダウンロードできませんでした",
@@ -19874,14 +20168,11 @@
   "d3d4ee48c1a1c271": "ダウンロードをキャンセルできませんでした",
   "61dcc4eb4e4ea337": "モデルを削除できませんでした",
   "fcd0d677469f083a": "そのパスのモデルを使用できませんでした",
-  "f604a0ac7b8d5637": "この環境にすでにあるモデルファイルまたはフォルダーのパス",
-  "18cdcfdb859e8bde": "別の場所でダウンロード済みですか？モデルファイルまたはフォルダーのパスを貼り付けてください",
   "798b900ac3d8496c": "環境の接続を待っています",
   "87f5a4a50c13781c": "テストの文字起こし",
   "8315d9aff8b15b04": "音声を認識できませんでした。もう一度お試しください。",
   "170505c0489f4421": "モデルのテストを閉じる",
   "a836a4f621b15434": "Apple Speech（利用不可）",
-  "b12c91a8ad1a965e": "OpenRouter を管理",
   "f08f50f15e5fb4d4": "キーを管理",
   "84f46bbfb6d142e3": "入力",
   "c24ee4d1a8a1787a": "音声入力には、この一覧で最初に接続されているマイクを使用します。",
@@ -19894,8 +20185,8 @@
     " ではローカルで音声を文字起こしできません。別の実行場所を選択してください。"
   ],
   "74f386d545336418": "音声をテキストに変換する場所です。",
-  "2852779774344558": "選択した環境 (利用不可)",
-  "53e6bb4bce806746": "利用できない環境",
+  "466fedece1f482ae": "モデル",
+  "b04d07a7e53f477b": "音声入力を文字起こしする OpenRouter のモデル。",
   "5e9c9a38a3605adb": "モデルが対応している言語を確認しています…",
   "93fbea9e08d34925": "「自動」では Mac の言語を使用します。言語は初回使用時にダウンロードされます。",
   "366c2e196d62d437": "プロバイダーが言語を自動的に検出します。",
@@ -19924,37 +20215,14 @@
   "c0669001abafbec7": "カスタムの整形指示",
   "aee29150e98ad30c": "訂正の合図",
   "a828c1aab4c856c6": "間違いを訂正するときに言うフレーズ (例: 「今のなし」)。",
-  "41713934f94f2521": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " のファイルを使用中"
-  ],
-  "bff944189ba9c100": "ダウンロード",
-  "b3976c9787134fd1": "選択済み",
-  "f4c5cba0cd5dbb68": "モデルを使用",
   "38b344bfa7d50343": "別名",
   "c893707203cb6aee": "まず環境に接続してください。",
   "adbdddea9a7ee3ec": "今すぐアンロード",
   "a4f43ec3d6dbdef6": "自動",
-  "dc4980666a27677e": "すべての言語",
-  "111dbc8f88feacff": "一致する言語はありません。",
-  "003aa9115365f752": "並べ替え",
-  "736406a96ddadcd8": "ダウンロード済みのみ",
-  "0b5ab0399461fdbd": "既存のものを使用",
   "790951b4fc82052f": "モデルをテスト",
   "a3eda37e8d337ebb": "文を 1 つ話してください。整形はスキップされるため、モデルが聞き取った内容がそのまま表示されます。",
   "c613b9c5d54f3c91": "マイクを更新",
   "1119a2b45988a069": "この Mac",
-  "23196cabaa71f1da": "環境上",
-  "0380a55af2abd035": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 経由のクラウド"
-  ],
   "625f25278bc683ba": "選択した環境 (利用不可)",
   "e69e34d4f44d4136": "組み込み",
   "cddc988a3dec56bf": "ベースブランチが追跡しているリモートブランチの最新コミットを使用します (名前が異なる場合も含む)。それ以外の場合は origin 上の同名ブランチを使用します。そのリモートブランチがない場合はローカルブランチを使用します。",
@@ -19984,8 +20252,8 @@
   "6c454ad3dfb0f8f3": "思考",
   "3b240ec4e6df5717": "オフ",
   "a520461deea14bce": "最小",
-  "9c53bd6985434b6b": "Build",
-  "6ed51e90d2c55baf": "Plan",
+  "9c53bd6985434b6b": "ビルド",
+  "6ed51e90d2c55baf": "プラン",
   "9e38d44d094d1f21": ["オプション ", ["position"], " には ID が必要です。"],
   "83a7ec0c25191300": [
     "オプション ",
@@ -20024,7 +20292,7 @@
   "d0e96f3fe761fab8": "カスタム API エンドポイント",
   "8666717172688da8": "プロバイダーのステータスを確認しています",
   "e855a298a345f695": "サーバーからインストールと認証の詳細が報告されるのを待っています。",
-  "214b2db1d84dd368": "This provider is installed but disabled for new sessions in PseudoCode.",
+  "214b2db1d84dd368": "このプロバイダーはインストールされていますが、PseudoCode の新しいセッションでは無効になっています。",
   "0e32cc7d63961210": "見つかりません",
   "f07b905ec4f8c3cb": "PATH に CLI が見つかりません。",
   "08edaeb8f59af541": ["未認証 · ", ["method"]],
@@ -20071,6 +20339,10 @@
   "422484200eafc3e7": "古すぎます",
   "f7dd19c838cedc00": "期間を開始",
   "501f7cad16bb6365": "実行済み",
+  "91c0fe1419e4a850": "1 分以内",
+  "7137f6f0bd5b92f5": [["minutes"], " 分後"],
+  "6a7f69bef2f46ade": [["hours"], " 時間後"],
+  "1f2255cd761b5a11": [["days"], " 日後"],
   "78f1a93496fc08c7": "この設定は環境全体に適用され、プロジェクトで上書きすることはできません。",
   "2cd5344147152fed": "プロジェクトの上書きを保存するには、選択したチェックアウトに接続するか、その環境を更新してください。",
   "7adfab5b775b2fbe": ["この設定を保存するには ", ["environment"], " に接続してください。"],
@@ -20165,7 +20437,7 @@
   "87826b0c9c56666e": "非表示 ツール呼び出し コマンド 編集 検索 作業ログ アクティビティ 静か チャット zen 最終回答のみ tool calls",
   "c5fe746ec731243f": "アクセシビリティ a11y スクリーンリーダー NVDA JAWS VoiceOver Orca ナレーター 音声 読み上げ メッセージ アクティビティ ステップ accessibility",
   "6a6e92b79568d715": "アクセシビリティ a11y スクリーンリーダー NVDA JAWS VoiceOver Orca ナレーター ウィンドウタイトル タブタイトル Alt+Tab タスクバー スレッド ステータス 順序 作業中 承認 accessibility",
-  "88a0f175a2ee5030": "ベータ 共有 ゲスト 招待 リンク チームメイト 閲覧 T3 Connect トンネル beta share guest",
+  "88a0f175a2ee5030": "ベータ 共有 ゲスト 招待 リンク チームメイト 閲覧 Cloud Connect トンネル beta share guest",
   "5100b41c18d510a4": "ベータ リンク 別のマシン VPS ピア エージェント そこで作業 委任 beta link machine",
   "250a9fc4b7e8bbda": "ベータ ワークフロー 永続 実行 自動化 ステップ スケジュール webhook フォルダー beta workflow",
   "ad9c3407cab83d7a": "ワークフロー 履歴 保持 削除 古い スキップ 実行 webhook workflow history retention skipped runs",
@@ -20175,6 +20447,7 @@
   "f64cfb78d6194173": "ベータ アルファ simlock callstack シミュレーター エミュレーター iOS Android プール リース ゲートウェイ simulator",
   "53893f6abff70b43": "ベータ 高速 ワークツリー チェックアウト クローン APFS コピーオンライト キャッシュ macOS 速度 fast worktree",
   "7980d0b2268783f3": "送信 マイク 音声 音声入力 送信先 発話 STT 文字起こし 環境 マシン 同意 プライバシー クラウド OpenAI Grok OpenRouter dictation",
+  "e7099a2abf7a2773": "tts 音声合成 読み上げ 音声 再生 Grok OpenRouter ElevenLabs",
   "3645943f4c91d7ff": "マイク 入力 オーディオ デバイス 順序 優先 優先度 mic",
   "a2fbf8687257120c": "音声 キーボード ホットキー 長押し 切り替え 自動 hotkey",
   "4313846f0ecda368": "音声 翻訳 英語 自動検出 translate",
@@ -20300,15 +20573,15 @@
   "8e35418e7d8df684": "マネージドトンネル クラウド 他のデバイス リモート トンネル 上限 T3 Chat tunnel",
   "cbd886a9eb4918dc": "MCP URL",
   "7d0153532b939385": "外部 エージェント chatgpt claude codex ホスト型 ボット oauth サーバー アドレス コピー",
-  "837fdf5088c8882a": "T3 Connect デバイス 承認 拒否 信頼 取り消し ペアリングコード セキュリティ アカウント devices",
+  "837fdf5088c8882a": "Cloud Connect デバイス 承認 拒否 信頼 取り消し ペアリングコード セキュリティ アカウント devices",
   "8ff171e5aaff7018": "オフライン中の Webhook を保持",
-  "60669bf712200346": "Webhook オートメーション オフライン キュー メールボックス T3 Connect webhook",
+  "60669bf712200346": "Webhook オートメーション オフライン キュー メールボックス Cloud Connect webhook",
   "2871d7ead7da3488": "モバイル プッシュ通知 ライブアクティビティ クラウド トンネル push",
   "918229b38ab2c831": "プレビュートンネル",
   "f3ad6fb1c4a347e5": "localhost ループバック ポートフォワーディング このデバイスで開く ブラウザ タブ ストリーミング セキュリティ port forwarding",
   "c9830652a255727f": "接続 サーバー バックエンド ローカル リモート アクセス 管理者 権限 スコープ ペアリングリンク QR コード 認可済みクライアント セッション 取り消し エンドポイント connections",
   "7a08bf5ecf7df3eb": "リンク ピア 別のマシン VPS エージェント そこで作業 引き継ぎ ペアリングコード link machine",
-  "e20f0878193be8ee": "追加 ペアリング バックエンド ホスト コード SSH 構成 エージェント トンネル 保存済み T3 Connect add pair",
+  "e20f0878193be8ee": "追加 ペアリング バックエンド ホスト コード SSH 構成 エージェント トンネル 保存済み Cloud Connect add pair",
   "4bfcc5874edbfbc4": "負荷分散",
   "71d313d6073a3f20": "自動 マシン 環境 リソース CPU メモリ 容量 優先 重み 共有 プロジェクト automatic machine",
   "27c0cd860622936f": "プルリクエストの共有",
@@ -20383,7 +20656,7 @@
   "5d79960ab601b701": "ショートカットを選択",
   "2fbd421139ce3c29": "戻る",
   "c4828c33d09ed09c": "進む",
-  "12c27999e1621968": "PseudoCode home",
+  "12c27999e1621968": "PseudoCode ホーム",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -20412,7 +20685,6 @@
   "363c45212a7c270b": [["count"], " 台のマシンが過負荷です"],
   "a5f1381358ff85c4": "メモリ不足",
   "17cd422cc04c96ad": [["name"], " のメモリが不足しています"],
-  "73c1c19ec2b2398d": "ディスク容量がほぼありません",
   "ac73cf5a2fe2e009": [["name"], " のディスク容量がほぼありません"],
   "d931ea4a823c5243": "マシンが過負荷です",
   "20de429f218cecde": [["name"], " が過負荷です"],
@@ -20930,11 +21202,11 @@
   "a7be9c004ebea0fa": [["minutes"], " 分経っても復帰しません"],
   "2d7f09fb99b5c4a9": "更新は適用されませんでした",
   "9a8a39ca5b6d7fea": [
-    "PseudoCode is still on ",
+    "PseudoCode はまだ ",
     ["current"],
-    ". Install ",
+    " です。更新ボタンからもう一度 ",
     ["version"],
-    " again from the update button."
+    " をインストールしてください。"
   ],
   "9e415f0ae5ad30e1": "プロバイダーの更新が中断されました",
   "aed147971ae54e39": "コピーできませんでした",
@@ -20972,7 +21244,7 @@
   "c23c1f8ee3808edb": "許可",
   "bdce0ad68690fdc1": "セッション履歴と、上限をアカウントに紐づけて Anthropic にリセットクレジットを問い合わせるためのサインイン情報を読み取ります。",
   "693a46777fff9c2c": "使用状況データベースと、OpenCode に Go の上限を問い合わせるための Go キーを読み取ります。",
-  "53e3445f40979e50": "会話履歴を読み取ります。",
+  "642b2fc0473884a4": "会話履歴と、Google に上限を問い合わせるためのサインイン情報を読み取ります。",
   "ac851baaceb7235d": "PseudoCode に設定した API キーを使って、Grok Build にアカウントの使用状況を問い合わせます。",
   "dd05e52097323d6a": "セッション履歴を読み取ります。",
   "7c9ec5cf59c9dbda": "ペース超過: 期間の経過より速く消費しています",
@@ -21138,6 +21410,7 @@
   "6753deea17e91bf5": "ChatGPT の共有使用量",
   "b3481abb98960bd9": "合計",
   "8a86175b5560c0b4": "内訳",
+  "8257030da7a4ad4e": "モデル",
   "f144193ca84271f5": "コスト",
   "fc41173bcd7495a4": "割合",
   "b4ae29a86f8a6ade": "トークン",
