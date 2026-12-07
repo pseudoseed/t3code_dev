@@ -335,7 +335,7 @@ describe("shareable thread links", () => {
 
   it("writes a copied link a reader can follow, labeled when it has a title", () => {
     expect(formatShareableThreadLink(ref("e", "t1"), "Fix [ci]", server)).toBe(
-      `[Fix ci](${server}/threads/e/t1)`,
+      `[Fix \\[ci\\]](${server}/threads/e/t1)`,
     );
     expect(formatShareableThreadLink(ref("e", "t1"), " ", null)).toBe("t3code://threads/e/t1");
   });

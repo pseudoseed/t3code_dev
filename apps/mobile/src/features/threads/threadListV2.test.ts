@@ -332,9 +332,11 @@ describe("getThreadListV2OrderedSection", () => {
 
 describe("buildThreadListV2Items", () => {
   it("keeps working threads in project order without changing their saved active order", () => {
+    const projectId = ProjectId.make("project-1");
     const earlier = makeThread({
       id: ThreadId.make("earlier"),
       title: "Earlier",
+      projectId,
       activeOrderKey: "b",
       latestUserAuthoredMessageAt: "2026-06-01T09:00:00.000Z",
       latestRun: {
@@ -349,6 +351,7 @@ describe("buildThreadListV2Items", () => {
     const later = makeThread({
       id: ThreadId.make("later"),
       title: "Later",
+      projectId,
       activeOrderKey: "z",
       latestUserAuthoredMessageAt: "2026-06-01T10:00:00.000Z",
       runtime: {
@@ -369,7 +372,7 @@ describe("buildThreadListV2Items", () => {
     const grouped = buildThreadListV2Items({
       ...input,
       projectFolders: {
-        groups: [],
+        groups: [{ key: "project-1", memberProjectRefs: [{ environmentId, projectId }] }],
         collapsedKeys: new Set<string>(),
         showAllKeys: new Set<string>(),
       },
