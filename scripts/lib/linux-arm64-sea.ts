@@ -1,7 +1,3 @@
-// Node's --build-sea output can fail to load on Linux arm64 kernels with 16 or 64 KiB pages:
-// https://github.com/nodejs/node/issues/67048. build-cli-archive.ts runs this on every arm64 build.
-// Don't inject with postject instead: on Node's PIE Linux builds (26.14+) addons lose N-API symbols.
-
 // Kernels map LOAD segments in whole pages. Checking at 64 KiB covers 4, 16, and 64 KiB kernels.
 export function assertLinuxArm64PageCompatibility(bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

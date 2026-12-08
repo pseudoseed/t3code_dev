@@ -126,7 +126,7 @@ export default mergeConfig(
         // The SEA main can only resolve built-ins; bin.ts serves the CLI's chunks from SEA assets.
         ...(packBootstrap ? { codeSplitting: false } : {}),
       },
-      ...(packMode === "1"
+      ...(packBootstrap
         ? {
             exe: {
               fileName: "t3",

@@ -283,6 +283,7 @@ describe("V2 environment commands", () => {
             branch: "feature",
             worktreePath: "/workspace/project-worktrees/feature",
             createdAt: "2026-06-20T00:00:00.000Z",
+            group: { id: "group-1", name: "Launch" },
           },
         },
       }).pipe(Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor));
@@ -292,6 +293,8 @@ describe("V2 environment commands", () => {
         title: "Continue here",
         subagentModelSelection: { ...v2Projection.thread.modelSelection, model: "codex-mini" },
         generateTitle: true,
+        // A group draft's thread starts in its group.
+        group: { id: "group-1", name: "Launch" },
         workspaceStrategy: {
           type: "existing_worktree",
           worktreePath: "/workspace/project-worktrees/feature",

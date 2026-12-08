@@ -70,11 +70,10 @@ The CLI release repository and `pseudocode-v` tag prefix in `packages/shared/src
 (and in `scripts/install.sh` and `scripts/install.ps1`) stay on the fork. Taking upstream's lines
 makes SSH installs and `t3 update` install upstream's build; `cliRelease.test.ts` fails if they do.
 
-Linux arm64 `t3` builds with Node's `--build-sea` like every other target. Upstream may still inject
-it with `postject`, which breaks add-on loading on Node 26.14+. Until upstream drops `postject`
-itself, keep the fork's `scripts/lib/linux-arm64-sea.ts`, keep the arm64-only branch out of
-`apps/server/scripts/cli.ts`, and keep `linux-arm64` in `SEA_TARGETS` in `apps/server/vite.config.ts`.
-Nothing before merge catches this; the Linux workflow's arm64 smoke test fails on the release.
+Linux arm64 `t3` builds with Node's `--build-sea` like every other target. Upstream dropped its
+`postject` injection in `8a21c8651e`. If a sync brings `postject` back, keep it out: it breaks add-on
+loading on Node 26.14+, and nothing before merge catches that; the Linux workflow's arm64 smoke test
+fails on the release.
 
 ### 4. Bump the version
 
