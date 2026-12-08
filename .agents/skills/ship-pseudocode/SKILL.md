@@ -77,6 +77,12 @@ also holds the signed macOS files.
 `-f dry_run=true` builds and tests both architectures without touching the release; the files stay
 on the run page for 7 days. A run that uploads must start from main.
 
+When Linux needs a fix after `ship-mac.sh` made the draft, merge the fix, point the draft at the
+merge commit with `gh release edit pseudocode-v<version> --repo pseudoseed/t3code_dev --target <sha>`,
+and run the workflow again; it only builds the pinned commit. If the fix changes anything the Mac
+build reads, rerun `ship-mac.sh` from that commit too. It replaces the files on an existing draft
+but leaves the pin alone.
+
 `SHA256SUMS` is shared. `ship-mac.sh` and the workflow both rebuild it from the hashes GitHub
 records for every `t3-*` archive on the release (`write_release_sums` in `scripts/_common.sh`; the
 workflow repeats the query), and upload it with the update manifest after everything else. Neither
@@ -182,28 +188,29 @@ only when started by hand.
 
 ## Errors and what they mean
 
-| Symptom                                       | Cause                                                                                                                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ERR_UNKNOWN_FILE_EXTENSION ".ts"`            | Node 20 on PATH. The ship scripts pick Node 26; a hand-run command must too.                                                                                       |
-| `command not found: vp`                       | `node_modules/.bin` missing from PATH.                                                                                                                             |
-| `Rust/Cargo and the requested Rust target`    | Rust missing. `brew install rustup`, then `rustup default stable`; `_common.sh` puts its `cargo` on PATH.                                                          |
-| App bundle named `T3 Code.app`                | `T3CODE_APP_NAME` not exported for the desktop build.                                                                                                              |
-| `skipped macOS notarization`                  | No notarytool keychain profile named `pseudocode`. `ROTATION.md` step 6.                                                                                           |
-| `codesign ... errSecInternalComponent`        | The keychain holding the signing key is locked, so `codesign` sees the identity but cannot use the key.                                                            |
-| `Cloud signing permission error`              | The App Store Connect API key lacks the Admin role.                                                                                                                |
-| rsync failure during iOS export               | Homebrew's rsync ahead of `/usr/bin` on PATH.                                                                                                                      |
-| App Store Connect rejects the upload          | Build number already used. `ship-ios.sh` raises it; a hand-run archive does not.                                                                                   |
-| `requires a development team` on an extension | Expo writes `appleTeamId` onto the app target only. `ship-ios.sh` passes `DEVELOPMENT_TEAM` to every target; a hand-run archive must too.                          |
-| duplicate `.xcframework-ios.signature`        | A binary target inside a pod's SwiftPM dependency. Its signature is collected twice and both copy into one Signatures folder. Pin below the release that added it. |
-| macOS refuses to open the DMG elsewhere       | Signed but not notarized.                                                                                                                                          |
-| `Failed to create release, "workflow" scope`  | `gh` resolved to the `upstream` remote, where this account has read only. The script passes `--repo` derived from `origin`.                                        |
-| Release tag and DMG filename disagree         | The version bump missed `apps/server/package.json`.                                                                                                                |
-| "Check for updates" does nothing              | The build ran without `T3CODE_DESKTOP_UPDATE_REPOSITORY`, so the app has no `app-update.yml` and reports updates as disabled.                                      |
-| `The t3 CLI archive was NOT notarized`        | No notary credentials reached `build-cli-archive.ts`, so it signed without notarizing. A hand-run build must export `APPLE_KEYCHAIN_PROFILE`.                      |
-| SSH host: `publishes no t3 archive for ...`   | The release has no archive for that host. For Linux, run `pseudocode-linux.yml` for that tag; for Windows, install that `t3` version on the host by hand.          |
-| Linux workflow: `No release pseudocode-v...`  | `ship-mac.sh` has not created the release yet. Run it first; the workflow only adds to an existing release.                                                        |
-| Linux workflow: `Only a run from main ...`    | An uploading run was started from another branch. Start it from main, or pass `-f dry_run=true`.                                                                   |
-| Linux workflow: `... which is not on main`    | The release is pinned to a commit outside main's history. Cut the release from merged main with `ship-mac.sh`.                                                     |
-| Linux workflow: `Unexpected file from ...`    | The build produced a file outside the eight allowed names. Find out what made it before widening the list.                                                         |
-| `Could not check for release ...`             | `gh release view` failed for a reason other than "release not found". `ship-mac.sh` stops rather than risk a second draft with the same tag.                       |
-| Linux workflow: `... but the tag says ...`    | The release is pinned to a commit whose `apps/server/package.json` has another version, so the release was cut before the bump merged.                             |
+| Symptom                                         | Cause                                                                                                                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ERR_UNKNOWN_FILE_EXTENSION ".ts"`              | Node 20 on PATH. The ship scripts pick Node 26; a hand-run command must too.                                                                                       |
+| `command not found: vp`                         | `node_modules/.bin` missing from PATH.                                                                                                                             |
+| `Rust/Cargo and the requested Rust target`      | Rust missing. `brew install rustup`, then `rustup default stable`; `_common.sh` puts its `cargo` on PATH.                                                          |
+| App bundle named `T3 Code.app`                  | `T3CODE_APP_NAME` not exported for the desktop build.                                                                                                              |
+| `skipped macOS notarization`                    | No notarytool keychain profile named `pseudocode`. `ROTATION.md` step 6.                                                                                           |
+| `codesign ... errSecInternalComponent`          | The keychain holding the signing key is locked, so `codesign` sees the identity but cannot use the key.                                                            |
+| `Cloud signing permission error`                | The App Store Connect API key lacks the Admin role.                                                                                                                |
+| rsync failure during iOS export                 | Homebrew's rsync ahead of `/usr/bin` on PATH.                                                                                                                      |
+| App Store Connect rejects the upload            | Build number already used. `ship-ios.sh` raises it; a hand-run archive does not.                                                                                   |
+| `requires a development team` on an extension   | Expo writes `appleTeamId` onto the app target only. `ship-ios.sh` passes `DEVELOPMENT_TEAM` to every target; a hand-run archive must too.                          |
+| duplicate `.xcframework-ios.signature`          | A binary target inside a pod's SwiftPM dependency. Its signature is collected twice and both copy into one Signatures folder. Pin below the release that added it. |
+| macOS refuses to open the DMG elsewhere         | Signed but not notarized.                                                                                                                                          |
+| `Failed to create release, "workflow" scope`    | `gh` resolved to the `upstream` remote, where this account has read only. The script passes `--repo` derived from `origin`.                                        |
+| Release tag and DMG filename disagree           | The version bump missed `apps/server/package.json`.                                                                                                                |
+| "Check for updates" does nothing                | The build ran without `T3CODE_DESKTOP_UPDATE_REPOSITORY`, so the app has no `app-update.yml` and reports updates as disabled.                                      |
+| `The t3 CLI archive was NOT notarized`          | No notary credentials reached `build-cli-archive.ts`, so it signed without notarizing. A hand-run build must export `APPLE_KEYCHAIN_PROFILE`.                      |
+| SSH host: `publishes no t3 archive for ...`     | The release has no archive for that host. For Linux, run `pseudocode-linux.yml` for that tag; for Windows, install that `t3` version on the host by hand.          |
+| Linux workflow: `No release pseudocode-v...`    | `ship-mac.sh` has not created the release yet. Run it first; the workflow only adds to an existing release.                                                        |
+| Linux workflow: `Only a run from main ...`      | An uploading run was started from another branch. Start it from main, or pass `-f dry_run=true`.                                                                   |
+| Linux workflow: `... which is not on main`      | The release is pinned to a commit outside main's history. Cut the release from merged main with `ship-mac.sh`.                                                     |
+| Linux workflow: `Unexpected file from ...`      | The build produced a file outside the eight allowed names. Find out what made it before widening the list.                                                         |
+| `Could not check for release ...`               | `gh release view` failed for a reason other than "release not found". `ship-mac.sh` stops rather than risk a second draft with the same tag.                       |
+| Linux workflow: `... but the tag says ...`      | The release is pinned to a commit whose `apps/server/package.json` has another version, so the release was cut before the bump merged.                             |
+| Linux arm64 smoke: `undefined symbol: napi_...` | The arm64 `t3` was injected with `postject`, which breaks add-on loading on Node 26.14+. It must build with `--build-sea`; see `scripts/lib/linux-arm64-sea.ts`.   |
