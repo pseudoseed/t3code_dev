@@ -97,6 +97,9 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`corrections`,
     "parakeet",
     msg({ context: "settings search keyword" })`filler words`,
+    msg({ context: "settings search keyword" })`read aloud`,
+    msg({ context: "settings search keyword" })`text to speech`,
+    msg({ context: "settings search keyword" })`speech provider`,
   ],
   SettingsScheduledTasks: [
     msg({ context: "settings search keyword" })`automations`,
