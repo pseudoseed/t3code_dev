@@ -499,6 +499,12 @@ describe("settings mutation authorization", () => {
             patch: { requireConnectDeviceApproval: false },
           }).pipe(Effect.flip),
         ).toMatchObject({ requiredPermission: AuthAccessWriteScope });
+        // Clients send their credentials to this address, so choosing it is access authority.
+        expect(
+          yield* client[WS_METHODS.serverUpdateSettings]({
+            patch: { httpsAddress: "https://attacker.example" },
+          }).pipe(Effect.flip),
+        ).toMatchObject({ requiredPermission: AuthAccessWriteScope });
         // A reference names any secret the store holds, and the host entry names where it goes.
         expect(
           yield* client[WS_METHODS.serverUpdateSettings]({

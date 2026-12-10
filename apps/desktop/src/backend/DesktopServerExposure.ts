@@ -713,6 +713,8 @@ export const make = Effect.gen(function* () {
   // The backend already runs on the port being kept, so saving it needs no relaunch.
   const setFixedPort = Effect.fn("desktop.serverExposure.setFixedPort")(function* (fixed: boolean) {
     const current = yield* Ref.get(stateRef);
+    // Before the backend has a port there is nothing to keep.
+    if (fixed && current.port < 1) return toContractState(current);
     const fixedPort = fixed ? current.port : null;
     yield* Effect.annotateCurrentSpan({ fixedPort });
     yield* desktopSettings

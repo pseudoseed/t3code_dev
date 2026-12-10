@@ -271,6 +271,7 @@ describe("DirectEndpoints HTTPS address", () => {
       // A hand-edited settings file can hold anything; plain http would carry credentials in the clear.
       expect(yield* resolveWith("http://lilpeep.home.example")).toEqual([]);
       expect(yield* resolveWith("https://lilpeep.home.example/t3")).toEqual([]);
+      expect(yield* resolveWith("https://localhost:8443")).toEqual([]);
     }),
   );
 });

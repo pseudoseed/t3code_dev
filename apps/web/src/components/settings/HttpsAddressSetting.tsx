@@ -40,6 +40,10 @@ export function HttpsAddressSetting(props: {
           maxLength={HTTPS_ADDRESS_MAX_LENGTH}
           disabled={!props.canWrite}
           value={props.value}
+          normalizeDraft={(_previous, next) => {
+            setRejected(null);
+            return next;
+          }}
           onCommit={(next) => {
             const trimmed = next.trim();
             const baseUrl = trimmed === "" ? "" : httpsAddressBaseUrl(trimmed);

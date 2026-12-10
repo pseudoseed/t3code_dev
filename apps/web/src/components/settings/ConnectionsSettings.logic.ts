@@ -456,6 +456,9 @@ export function endpointDefaultPreferenceKey(endpoint: AdvertisedEndpoint): stri
   if (isTailscaleHttpsEndpoint(endpoint)) {
     return "tailscale:magicdns:https";
   }
+  if (endpoint.id.startsWith("https-address:")) {
+    return "https-address:https";
+  }
 
   let scheme = "unknown";
   try {

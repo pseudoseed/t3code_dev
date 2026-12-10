@@ -385,14 +385,13 @@ const withLateConfigDiscovery = <E, R>(
   liveUpdates: Stream.Stream<ServerConfigStreamEvent, E, R>,
   launcher: EditorDiscovery,
   remoteOpenTargets: Pick<RemoteOpenTargets.RemoteOpenTargets["Service"], "resolveTargets">,
-  directEndpoints: Pick<DirectEndpoints.DirectEndpoints["Service"], "resolve" | "resolveAvailable">,
+  directEndpoints: Pick<DirectEndpoints.DirectEndpoints["Service"], "resolve">,
   environmentLabel: Effect.Effect<string>,
   scratchRoot: Effect.Effect<Option.Option<string>>,
   options?: { readonly discoveryDeltas?: boolean },
 ) => {
   const discoveryDeltas = options?.discoveryDeltas === true;
-  let reportedHttpsAddress = config.settings.httpsAddress;
-  // A settings change can rename the environment or change its HTTPS address; both ride along.
+  // A settings change can rename the environment; its label rides along to the accumulator.
   const labelledUpdates = liveUpdates.pipe(
     Stream.mapEffect(
       (
@@ -403,25 +402,15 @@ const withLateConfigDiscovery = <E, R>(
             readonly type: "settingsUpdatedWithLabel";
             readonly event: Extract<ServerConfigStreamEvent, { type: "settingsUpdated" }>;
             readonly label: string;
-            readonly directEndpoints: ReadonlyArray<ServerDirectEndpoint> | undefined;
           }
-      > => {
-        if (event.type !== "settingsUpdated") return Effect.succeed(event);
-        const httpsAddress = event.payload.settings.httpsAddress;
-        const addressChanged = httpsAddress !== reportedHttpsAddress;
-        reportedHttpsAddress = httpsAddress;
-        return Effect.all({
-          label: environmentLabel,
-          directEndpoints: addressChanged ? directEndpoints.resolveAvailable() : Effect.undefined,
-        }).pipe(
-          Effect.map(({ label, directEndpoints }) => ({
-            type: "settingsUpdatedWithLabel" as const,
-            event,
-            label,
-            directEndpoints,
-          })),
-        );
-      },
+      > =>
+        event.type === "settingsUpdated"
+          ? Effect.map(environmentLabel, (label) => ({
+              type: "settingsUpdatedWithLabel" as const,
+              event,
+              label,
+            }))
+          : Effect.succeed(event),
     ),
   );
   const lateEditorConfig = Stream.fromEffect(launcher.resolveAvailableEditors()).pipe(
@@ -509,10 +498,15 @@ const withLateConfigDiscovery = <E, R>(
             ];
           }
           case "directEndpointsResolved": {
-            if (JSON.stringify(current.directEndpoints ?? []) === JSON.stringify(event.endpoints)) {
+            // Discovery read the address when it started; the settings this stream holds are newer.
+            const endpoints = DirectEndpoints.withHttpsAddressEndpoint(
+              event.endpoints,
+              current.settings.httpsAddress,
+            );
+            if (JSON.stringify(current.directEndpoints ?? []) === JSON.stringify(endpoints)) {
               return [current, []];
             }
-            const next = { ...current, directEndpoints: event.endpoints };
+            const next = { ...current, directEndpoints: endpoints };
             return [
               next,
               [
@@ -520,7 +514,7 @@ const withLateConfigDiscovery = <E, R>(
                   ? {
                       version: 1,
                       type: "discoveryUpdated",
-                      payload: { directEndpoints: event.endpoints },
+                      payload: { directEndpoints: endpoints },
                     }
                   : { version: 1, type: "snapshot", config: next },
               ],
@@ -535,11 +529,13 @@ const withLateConfigDiscovery = <E, R>(
           case "providerStatuses":
             return [{ ...current, providers: event.payload.providers }, [event]];
           case "settingsUpdatedWithLabel": {
+            const withAddress = DirectEndpoints.withHttpsAddressEndpoint(
+              current.directEndpoints ?? [],
+              event.event.payload.settings.httpsAddress,
+            );
             const endpoints =
-              event.directEndpoints !== undefined &&
-              JSON.stringify(current.directEndpoints ?? []) !==
-                JSON.stringify(event.directEndpoints)
-                ? event.directEndpoints
+              JSON.stringify(current.directEndpoints ?? []) !== JSON.stringify(withAddress)
+                ? withAddress
                 : undefined;
             const updated = {
               ...current,
@@ -4494,6 +4490,15 @@ export const layerWsRpc = (
                 ...(remoteResult?._tag === "Success"
                   ? { remoteOpenTargets: remoteResult.value }
                   : {}),
+                // Discovery may have read the address before these settings were read.
+                ...(config.directEndpoints === undefined
+                  ? {}
+                  : {
+                      directEndpoints: DirectEndpoints.withHttpsAddressEndpoint(
+                        config.directEndpoints,
+                        config.settings.httpsAddress,
+                      ),
+                    }),
               };
               const updates = withLateConfigDiscovery(
                 initialConfig,
@@ -4505,10 +4510,7 @@ export const layerWsRpc = (
                     externalLauncher.resolveSettledFileManagerRevealKind(),
                 },
                 { resolveTargets: () => remoteOpenTargets.resolveSettledTargets() },
-                {
-                  resolve: () => directDiscovery.settled,
-                  resolveAvailable: () => directEndpoints.resolveAvailable(),
-                },
+                { resolve: () => directDiscovery.settled },
                 serverEnvironment.getDescriptor.pipe(Effect.map((descriptor) => descriptor.label)),
                 managedFolders.settledScratchRoot,
                 { discoveryDeltas: input.discoveryDeltas === true },

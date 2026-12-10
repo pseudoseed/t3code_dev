@@ -47,6 +47,16 @@ export class DirectEndpoints extends Context.Service<
   }
 >()("t3/environment/DirectEndpoints") {}
 
+/** `endpoints` with the HTTPS address the user set as the custom one, replacing any earlier one. */
+export const withHttpsAddressEndpoint = (
+  endpoints: ReadonlyArray<ServerDirectEndpoint>,
+  httpsAddress: string,
+): ReadonlyArray<ServerDirectEndpoint> => {
+  const others = endpoints.filter((endpoint) => endpoint.kind !== "custom");
+  const httpBaseUrl = httpsAddressBaseUrl(httpsAddress);
+  return httpBaseUrl === null ? others : [...others, { kind: "custom", httpBaseUrl }];
+};
+
 // Credentials travel over HTTP; public IPs leak them and hostnames can resolve differently per client.
 // Wildcard binds stay IPv4: the private-network listener check accepts only IPv4 peers.
 const isAdvertisableAddress = (address: string): boolean =>
@@ -180,12 +190,9 @@ export const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const environmentId = yield* (yield* ServerEnvironment.ServerEnvironment).getEnvironmentId;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
-  const customEndpoints = serverSettings.getSettings.pipe(
-    Effect.map((settings) => httpsAddressBaseUrl(settings.httpsAddress)),
-    Effect.orElseSucceed(() => null),
-    Effect.map((httpBaseUrl): ReadonlyArray<ServerDirectEndpoint> =>
-      httpBaseUrl === null ? [] : [{ kind: "custom", httpBaseUrl }],
-    ),
+  const httpsAddress = serverSettings.getSettings.pipe(
+    Effect.map((settings) => settings.httpsAddress),
+    Effect.orElseSucceed(() => ""),
   );
   // Only the service default listens on every interface without being asked,
   // so only it checks once whether it runs in a cloud. The check starts now so
@@ -225,13 +232,12 @@ export const make = Effect.gen(function* () {
       latestBoundCapture !== null && captureSeq < latestBoundCapture.seq
         ? latestBoundCapture.endpoints
         : (latestBoundCapture = { seq: captureSeq, endpoints: bound }).endpoints;
-    return [
-      ...endpoints,
-      ...(Option.isSome(servedUrl)
-        ? [{ kind: "tailnet" as const, httpBaseUrl: servedUrl.value }]
-        : []),
-      ...(yield* customEndpoints),
-    ];
+    return withHttpsAddressEndpoint(
+      Option.isSome(servedUrl)
+        ? [...endpoints, { kind: "tailnet" as const, httpBaseUrl: servedUrl.value }]
+        : endpoints,
+      yield* httpsAddress,
+    );
   });
 
   const resolve = Effect.gen(function* () {

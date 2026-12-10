@@ -50,7 +50,6 @@ import {
   OrchestrationV2ThreadStreamItem,
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   ServerConfigStreamEvent,
-  type ServerDirectEndpoint,
   ServerSettingsUpdateResult,
   applyServerProviderDeltas,
   applyServerSettingsWirePatch,
@@ -91,7 +90,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
-import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
@@ -2142,7 +2140,6 @@ it.effect(
         ...bound,
         { kind: "tailnet" as const, httpBaseUrl: "https://test.ts.net/" },
       ];
-      const available = yield* Ref.make<ReadonlyArray<ServerDirectEndpoint>>(bound);
       const responses = yield* Queue.unbounded<ServerConfigStreamEvent>();
       const configRpcServices = Layer.mergeAll(
         layerUnusedConfigRpcServices,
@@ -2164,7 +2161,7 @@ it.effect(
           resolveSettledTargets: () => Deferred.await(finishRemote).pipe(Effect.as(targets)),
         }),
         Layer.mock(DirectEndpoints.DirectEndpoints)({
-          resolveAvailable: () => Ref.get(available),
+          resolveAvailable: () => Effect.succeed(bound),
           resolve: () => Deferred.await(finishDirect).pipe(Effect.as(endpoints)),
         }),
         Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
@@ -2241,12 +2238,25 @@ it.effect(
       });
       yield* acknowledge;
 
+      // A set HTTPS address is reported at once and survives discovery that started before it.
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const custom = { kind: "custom" as const, httpBaseUrl: "https://config-delta.example/" };
+      yield* settings.updateSettings({ httpsAddress: "https://config-delta.example" });
+      assert.equal((yield* Queue.take(responses)).type, "settingsUpdated");
+      yield* acknowledge;
+      assert.deepEqual(yield* Queue.take(responses), {
+        version: 1,
+        type: "discoveryUpdated",
+        payload: { directEndpoints: [...bound, custom] },
+      });
+      yield* acknowledge;
+
       yield* Deferred.succeed(finishDirect, undefined);
       const directEvent = yield* Queue.take(responses);
       assert.deepEqual(directEvent, {
         version: 1,
         type: "discoveryUpdated",
-        payload: { directEndpoints: endpoints },
+        payload: { directEndpoints: [...endpoints, custom] },
       });
       yield* acknowledge;
 
@@ -2266,20 +2276,13 @@ it.effect(
       const deltaBytes = JSON.stringify([remoteEvent, directEvent, editorsEvent]).length;
       assert.isBelow(deltaBytes, snapshotBytes * 0.25);
 
-      // Setting an HTTPS address changes this server's addresses without a reconnect.
-      const withAddress = [
-        ...endpoints,
-        { kind: "custom" as const, httpBaseUrl: "https://config-delta.example/" },
-      ];
-      yield* Ref.set(available, withAddress);
-      const settings = yield* ServerSettings.ServerSettingsService;
-      yield* settings.updateSettings({ httpsAddress: "https://config-delta.example" });
+      yield* settings.updateSettings({ httpsAddress: "" });
       assert.equal((yield* Queue.take(responses)).type, "settingsUpdated");
       yield* acknowledge;
       assert.deepEqual(yield* Queue.take(responses), {
         version: 1,
         type: "discoveryUpdated",
-        payload: { directEndpoints: withAddress },
+        payload: { directEndpoints: endpoints },
       });
       yield* acknowledge;
 

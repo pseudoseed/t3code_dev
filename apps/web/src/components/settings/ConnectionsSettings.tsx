@@ -1515,6 +1515,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             ) : null}
             {accessServerConfig?.environment.capabilities.httpsAddressSetting ? (
               <HttpsAddressSetting
+                key={accessEnvironmentId}
                 value={accessServerConfig.settings.httpsAddress}
                 canWrite={canWriteAccess}
                 managed={httpsAddressDenial}

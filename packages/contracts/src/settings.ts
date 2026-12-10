@@ -1036,9 +1036,22 @@ export type TextGeneratorKind = typeof TextGeneratorKind.Type;
  */
 export const httpsAddressBaseUrl = (value: string): string | null => {
   if (value === "") return null;
-  const url = URL.parse(value);
+  let url: URL;
+  try {
+    // Not `URL.parse`: clients run this unpolyfilled, and Safari before 18 lacks it.
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  const host = url.hostname;
+  // A loopback name reaches whichever device opens it, never this server.
+  const loopback =
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host === "[::1]" ||
+    /^127\.\d+\.\d+\.\d+$/.test(host);
   if (
-    url === null ||
+    loopback ||
     url.protocol !== "https:" ||
     url.username !== "" ||
     url.password !== "" ||
@@ -2434,7 +2447,12 @@ export function requiredScopesForServerSettingsPatch(
   let changesAccess = false;
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) continue;
-    if (key === "requireConnectDeviceApproval" || key === "enablePreviewTunnel") {
+    if (
+      key === "requireConnectDeviceApproval" ||
+      key === "enablePreviewTunnel" ||
+      // Clients send their credentials to this address.
+      key === "httpsAddress"
+    ) {
       changesAccess = true;
     } else if (
       key === "providers" ||
