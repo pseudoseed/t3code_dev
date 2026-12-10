@@ -16650,6 +16650,7 @@
       }
     ]
   ],
+  "8f4a879ea1fd02bf": "Dirección HTTPS",
   "a5352b78d2b927b7": "Dispositivos de la misma red",
   "bcc6fe6a75afe4c6": "Dispositivos de tu red privada",
   "ceeec3aac269c31b": "Accesible desde cualquier lugar",
@@ -17404,6 +17405,12 @@
   "6a328224de0502b9": "predeterminada",
   "3a6db4ed8fb7bb53": "Buscar fuentes…",
   "ea08337bcadd35b4": "No se encontraron fuentes.",
+  "5b84f5d2cbeb2007": "Dónde sirve tu propio proxy HTTPS esta máquina. La usan los enlaces desde otras máquinas, los enlaces de emparejamiento y los dispositivos.",
+  "1e7c2eae571f8fba": [
+    "No se puede usar ",
+    ["address"],
+    ". Introduce una dirección https sin ruta, como https://studio.example.com."
+  ],
   "552e844450a93349": "No hay datos del perfil del navegador que borrar.",
   "80015361e96c9fa9": "Sistema",
   "a5e20701f9d2dcdd": "Claro",
@@ -21592,6 +21599,7 @@
   "5c848638dd4603b3": "apagar encender desactivar activar servidor local agentes solo remoto reiniciar",
   "58a065da212cdd50": "Acceso a la red",
   "9664d6196205ab00": "exponer backend remoto emparejamiento máquina local interfaces host reiniciar",
+  "878a0cfc3aa2565c": "proxy caddy nginx tls certificado dominio dns url personalizada",
   "e40a92cba662a890": "serve magicdns endpoint remoto seguro red",
   "da569a02e37e8e7a": "windows subsistema linux distro segundo servidor proyectos detener backend de windows reiniciar solo wsl",
   "8e35418e7d8df684": "túnel gestionado nube otros dispositivos remoto túneles límite t3 chat",

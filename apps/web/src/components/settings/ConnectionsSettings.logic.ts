@@ -27,9 +27,11 @@ import {
   type DesktopUpdateState,
   type DesktopWslState,
   type EnvironmentId,
+  httpsAddressBaseUrl,
   type ServerAuthPolicy,
   type ServerDirectEndpoint,
 } from "@t3tools/contracts";
+import { createAdvertisedEndpoint } from "@t3tools/shared/advertisedEndpoint";
 import {
   getDesktopUpdateDownloadedVersion,
   resolveDesktopUpdateButtonAction,
@@ -409,6 +411,29 @@ export function isServerNetworkAccessible(input: {
 }): boolean {
   if (input.authPolicy === "remote-reachable") return true;
   return input.authPolicy === "loopback-browser" && (input.directEndpoints?.length ?? 0) > 0;
+}
+
+/** The HTTPS address set for a server, as a pairing link endpoint. */
+export function httpsAddressEndpoint(
+  serverConfig: {
+    readonly environment: { readonly capabilities: { readonly httpsAddressSetting?: boolean } };
+    readonly settings: { readonly httpsAddress: string };
+  } | null,
+  resolve: MessageResolver = m,
+): AdvertisedEndpoint | null {
+  if (serverConfig?.environment.capabilities.httpsAddressSetting !== true) return null;
+  const httpBaseUrl = httpsAddressBaseUrl(serverConfig.settings.httpsAddress);
+  if (httpBaseUrl === null) return null;
+  const label = resolve(msg("HTTPS address"));
+  return createAdvertisedEndpoint({
+    id: `https-address:${httpBaseUrl}`,
+    label,
+    provider: { id: "https-address", label, kind: "manual", isAddon: false },
+    httpBaseUrl,
+    reachability: "private-network",
+    hostedHttpsCompatibility: "compatible",
+    source: "server",
+  });
 }
 
 export function isTailscaleHttpsEndpoint(endpoint: AdvertisedEndpoint): boolean {

@@ -385,13 +385,14 @@ const withLateConfigDiscovery = <E, R>(
   liveUpdates: Stream.Stream<ServerConfigStreamEvent, E, R>,
   launcher: EditorDiscovery,
   remoteOpenTargets: Pick<RemoteOpenTargets.RemoteOpenTargets["Service"], "resolveTargets">,
-  directEndpoints: Pick<DirectEndpoints.DirectEndpoints["Service"], "resolve">,
+  directEndpoints: Pick<DirectEndpoints.DirectEndpoints["Service"], "resolve" | "resolveAvailable">,
   environmentLabel: Effect.Effect<string>,
   scratchRoot: Effect.Effect<Option.Option<string>>,
   options?: { readonly discoveryDeltas?: boolean },
 ) => {
   const discoveryDeltas = options?.discoveryDeltas === true;
-  // A settings change can rename the environment; its label rides along to the accumulator.
+  let reportedHttpsAddress = config.settings.httpsAddress;
+  // A settings change can rename the environment or change its HTTPS address; both ride along.
   const labelledUpdates = liveUpdates.pipe(
     Stream.mapEffect(
       (
@@ -402,15 +403,25 @@ const withLateConfigDiscovery = <E, R>(
             readonly type: "settingsUpdatedWithLabel";
             readonly event: Extract<ServerConfigStreamEvent, { type: "settingsUpdated" }>;
             readonly label: string;
+            readonly directEndpoints: ReadonlyArray<ServerDirectEndpoint> | undefined;
           }
-      > =>
-        event.type === "settingsUpdated"
-          ? Effect.map(environmentLabel, (label) => ({
-              type: "settingsUpdatedWithLabel" as const,
-              event,
-              label,
-            }))
-          : Effect.succeed(event),
+      > => {
+        if (event.type !== "settingsUpdated") return Effect.succeed(event);
+        const httpsAddress = event.payload.settings.httpsAddress;
+        const addressChanged = httpsAddress !== reportedHttpsAddress;
+        reportedHttpsAddress = httpsAddress;
+        return Effect.all({
+          label: environmentLabel,
+          directEndpoints: addressChanged ? directEndpoints.resolveAvailable() : Effect.undefined,
+        }).pipe(
+          Effect.map(({ label, directEndpoints }) => ({
+            type: "settingsUpdatedWithLabel" as const,
+            event,
+            label,
+            directEndpoints,
+          })),
+        );
+      },
     ),
   );
   const lateEditorConfig = Stream.fromEffect(launcher.resolveAvailableEditors()).pipe(
@@ -524,8 +535,33 @@ const withLateConfigDiscovery = <E, R>(
           case "providerStatuses":
             return [{ ...current, providers: event.payload.providers }, [event]];
           case "settingsUpdatedWithLabel": {
-            const updated = { ...current, settings: event.event.payload.settings };
-            if (event.label === current.environment.label) return [updated, [event.event]];
+            const endpoints =
+              event.directEndpoints !== undefined &&
+              JSON.stringify(current.directEndpoints ?? []) !==
+                JSON.stringify(event.directEndpoints)
+                ? event.directEndpoints
+                : undefined;
+            const updated = {
+              ...current,
+              settings: event.event.payload.settings,
+              ...(endpoints === undefined ? {} : { directEndpoints: endpoints }),
+            };
+            if (event.label === current.environment.label) {
+              if (endpoints === undefined) return [updated, [event.event]];
+              return [
+                updated,
+                discoveryDeltas
+                  ? [
+                      event.event,
+                      {
+                        version: 1,
+                        type: "discoveryUpdated",
+                        payload: { directEndpoints: endpoints },
+                      },
+                    ]
+                  : [{ version: 1, type: "snapshot", config: updated }],
+              ];
+            }
             // Clients read the environment's label from snapshots, so a rename resends one.
             const next = {
               ...updated,
@@ -4469,7 +4505,10 @@ export const layerWsRpc = (
                     externalLauncher.resolveSettledFileManagerRevealKind(),
                 },
                 { resolveTargets: () => remoteOpenTargets.resolveSettledTargets() },
-                { resolve: () => directDiscovery.settled },
+                {
+                  resolve: () => directDiscovery.settled,
+                  resolveAvailable: () => directEndpoints.resolveAvailable(),
+                },
                 serverEnvironment.getDescriptor.pipe(Effect.map((descriptor) => descriptor.label)),
                 managedFolders.settledScratchRoot,
                 { discoveryDeltas: input.discoveryDeltas === true },

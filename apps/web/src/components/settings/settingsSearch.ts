@@ -1502,6 +1502,13 @@ const SETTINGS_SEARCH_ITEMS = [
     localBackendManagementOnly: true,
   },
   {
+    id: "https-address",
+    title: msg("HTTPS address"),
+    to: "/settings/access",
+    targetId: "connections-environment",
+    searchTerms: [msg("proxy caddy nginx tls certificate domain dns custom url")],
+  },
+  {
     id: "tailscale-https",
     title: msg("Tailscale HTTPS"),
     to: "/settings/access",

@@ -18012,6 +18012,7 @@
       }
     ]
   ],
+  "8f4a879ea1fd02bf": "Adres HTTPS",
   "a5352b78d2b927b7": "Urządzenia w tej samej sieci",
   "bcc6fe6a75afe4c6": "Urządzenia w Twojej sieci prywatnej",
   "ceeec3aac269c31b": "Osiągalne z dowolnego miejsca",
@@ -18803,6 +18804,12 @@
   "6a328224de0502b9": "domyślna",
   "3a6db4ed8fb7bb53": "Szukaj czcionek…",
   "ea08337bcadd35b4": "Nie znaleziono czcionek.",
+  "5b84f5d2cbeb2007": "Adres, pod którym Twój własny serwer proxy HTTPS udostępnia ten komputer. Używają go powiązania z innych komputerów, linki parowania i urządzenia.",
+  "1e7c2eae571f8fba": [
+    "Nie można użyć ",
+    ["address"],
+    ". Wpisz adres https bez ścieżki, na przykład https://studio.example.com."
+  ],
   "552e844450a93349": "Brak danych profilu przeglądarki do wyczyszczenia.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Jasny",
@@ -23079,6 +23086,7 @@
   "5c848638dd4603b3": "wyłącz włącz wyłącz włącz lokalny serwer agenci tylko zdalnie restart",
   "58a065da212cdd50": "Dostęp sieciowy",
   "9664d6196205ab00": "eksponuj backend zdalne parowanie lokalna maszyna interfejsy host restart",
+  "878a0cfc3aa2565c": "proxy caddy nginx tls certyfikat domena dns własny url",
   "e40a92cba662a890": "serve magicdns punkt końcowy zdalny bezpieczna sieć",
   "da569a02e37e8e7a": "windows subsystem linux dystrybucja drugi serwer projekty stop windows backend restart tylko wsl",
   "8e35418e7d8df684": "zarządzany tunel chmura inne urządzenia zdalne tunele limit t3 chat",

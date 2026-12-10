@@ -1,4 +1,4 @@
-import type { ServerDirectEndpoint } from "@t3tools/contracts";
+import { httpsAddressBaseUrl, type ServerDirectEndpoint } from "@t3tools/contracts";
 import {
   buildTailscaleHttpsBaseUrl,
   probeTailscaleHttpsEndpoint,
@@ -25,6 +25,7 @@ import {
 } from "@t3tools/shared/hostClassification";
 
 import * as ServerConfig from "../config.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as ServerEnvironment from "./ServerEnvironment.ts";
 import {
   isLoopbackHost,
@@ -178,6 +179,14 @@ export const make = Effect.gen(function* () {
   const platform = yield* HostProcess.Platform;
   const fileSystem = yield* FileSystem.FileSystem;
   const environmentId = yield* (yield* ServerEnvironment.ServerEnvironment).getEnvironmentId;
+  const serverSettings = yield* ServerSettings.ServerSettingsService;
+  const customEndpoints = serverSettings.getSettings.pipe(
+    Effect.map((settings) => httpsAddressBaseUrl(settings.httpsAddress)),
+    Effect.orElseSucceed(() => null),
+    Effect.map((httpBaseUrl): ReadonlyArray<ServerDirectEndpoint> =>
+      httpBaseUrl === null ? [] : [{ kind: "custom", httpBaseUrl }],
+    ),
+  );
   // Only the service default listens on every interface without being asked,
   // so only it checks once whether it runs in a cloud. The check starts now so
   // the first client does not wait for its timeout.
@@ -216,9 +225,13 @@ export const make = Effect.gen(function* () {
       latestBoundCapture !== null && captureSeq < latestBoundCapture.seq
         ? latestBoundCapture.endpoints
         : (latestBoundCapture = { seq: captureSeq, endpoints: bound }).endpoints;
-    return Option.isSome(servedUrl)
-      ? [...endpoints, { kind: "tailnet" as const, httpBaseUrl: servedUrl.value }]
-      : endpoints;
+    return [
+      ...endpoints,
+      ...(Option.isSome(servedUrl)
+        ? [{ kind: "tailnet" as const, httpBaseUrl: servedUrl.value }]
+        : []),
+      ...(yield* customEndpoints),
+    ];
   });
 
   const resolve = Effect.gen(function* () {

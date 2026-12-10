@@ -37,6 +37,7 @@ import { isLocalEnvironmentDisabled } from "../../localEnvironment";
 import {
   applyWslEnableSelection,
   connectDeviceName,
+  httpsAddressEndpoint,
   isWslSettingsRowVisible,
   missingTailscaleEndpointDescription,
   resolveLocalVersionStatusLabel,
@@ -47,6 +48,7 @@ import { useAccessEnvironment } from "./useAccessEnvironment";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import { ManagedByOrganization } from "../ManagedPolicy";
 import { LocalEnvironmentSetting } from "./LocalEnvironmentSetting";
+import { HttpsAddressSetting } from "./HttpsAddressSetting";
 import { useSearchableSetting } from "./settingsSearch";
 import { ConnectDeviceApprovalSettings } from "./ConnectDeviceApprovalSettings";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
@@ -856,14 +858,31 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
   const visibleDesktopNetworkAdvertisedEndpoints = isLocalBackendNetworkAccessible
     ? desktopAdvertisedEndpoints.filter((endpoint) => !isTailscaleHttpsEndpoint(endpoint))
     : [];
-  const visibleDesktopAdvertisedEndpoints = tailscaleHttpsEndpoint
-    ? [...visibleDesktopNetworkAdvertisedEndpoints, tailscaleHttpsEndpoint]
-    : visibleDesktopNetworkAdvertisedEndpoints;
+  const accessHttpsAddressEndpoint = httpsAddressEndpoint(
+    accessEnvironment?.serverConfig ?? null,
+    m,
+  );
+  const visibleDesktopAdvertisedEndpoints = [
+    ...visibleDesktopNetworkAdvertisedEndpoints,
+    ...(tailscaleHttpsEndpoint ? [tailscaleHttpsEndpoint] : []),
+    ...(accessHttpsAddressEndpoint ? [accessHttpsAddressEndpoint] : []),
+  ];
   const defaultDesktopNetworkAdvertisedEndpoint = selectPairingEndpoint(
     visibleDesktopNetworkAdvertisedEndpoints,
     defaultAdvertisedEndpointKey,
   );
+  const chosenAdvertisedEndpoint =
+    defaultAdvertisedEndpointKey === null
+      ? undefined
+      : visibleDesktopAdvertisedEndpoints.find(
+          (endpoint) =>
+            endpoint.status !== "unavailable" &&
+            endpointDefaultPreferenceKey(endpoint) === defaultAdvertisedEndpointKey,
+        );
+  // An address the user set is where they mean pairing links to go, unless they picked another.
   const defaultDesktopAdvertisedEndpoint =
+    chosenAdvertisedEndpoint ??
+    accessHttpsAddressEndpoint ??
     defaultDesktopNetworkAdvertisedEndpoint ??
     selectPairingEndpoint(
       tailscaleHttpsEndpoint ? [tailscaleHttpsEndpoint] : [],
@@ -1308,6 +1327,11 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
     (accessPolicy !== undefined && isManagedSettingPath(accessPolicy, "enablePreviewTunnel")
       ? gt`Managed by ${{ organization: accessPolicy.organization }}.`
       : undefined);
+  const httpsAddressDenial =
+    managedCapabilityDenial(accessPolicy, "remoteClients", m) ??
+    (accessPolicy !== undefined && isManagedSettingPath(accessPolicy, "httpsAddress")
+      ? gt`Managed by ${{ organization: accessPolicy.organization }}.`
+      : undefined);
   const primarySettings = (
     <>
       {accessEnvironmentPicker}
@@ -1432,6 +1456,14 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
               </>
             ) : canManageLocalBackend ? (
               renderDisabledNetworkAccessRow()
+            ) : null}
+            {accessServerConfig?.environment.capabilities.httpsAddressSetting ? (
+              <HttpsAddressSetting
+                value={accessServerConfig.settings.httpsAddress}
+                canWrite={canWriteAccess}
+                managed={httpsAddressDenial}
+                onSave={(httpsAddress) => void updateAccessSettings({ httpsAddress })}
+              />
             ) : null}
             {canReadRelay || canManageRelay ? (
               <CloudLinkRow

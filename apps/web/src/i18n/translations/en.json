@@ -16445,6 +16445,7 @@
       }
     ]
   ],
+  "8f4a879ea1fd02bf": "HTTPS address",
   "a5352b78d2b927b7": "Devices on the same network",
   "bcc6fe6a75afe4c6": "Devices on your private network",
   "ceeec3aac269c31b": "Reachable from anywhere",
@@ -17194,6 +17195,12 @@
   "6a328224de0502b9": "default",
   "3a6db4ed8fb7bb53": "Search fonts…",
   "ea08337bcadd35b4": "No fonts found.",
+  "5b84f5d2cbeb2007": "Where your own HTTPS proxy serves this machine. Links from other machines, pairing links and devices use it.",
+  "1e7c2eae571f8fba": [
+    "Could not use ",
+    ["address"],
+    ". Enter an https address with no path, such as https://studio.example.com."
+  ],
   "552e844450a93349": "Browser profile data is not available to clear.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Light",
@@ -21336,6 +21343,7 @@
   "5c848638dd4603b3": "turn off on disable enable local server agents remote only restart",
   "58a065da212cdd50": "Network access",
   "9664d6196205ab00": "expose backend remote pairing local machine interfaces host restart",
+  "878a0cfc3aa2565c": "proxy caddy nginx tls certificate domain dns custom url",
   "e40a92cba662a890": "serve magicdns endpoint remote secure network",
   "da569a02e37e8e7a": "windows subsystem linux distro second server projects stop windows backend restart wsl only",
   "8e35418e7d8df684": "managed tunnel cloud other devices remote tunnels limit t3 chat",

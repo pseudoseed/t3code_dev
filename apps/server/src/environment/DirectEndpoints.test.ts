@@ -28,6 +28,7 @@ vi.mock("node:os", async (importOriginal) => {
 });
 
 import * as ServerConfig from "../config.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as DirectEndpoints from "./DirectEndpoints.ts";
 import * as ServerEnvironment from "./ServerEnvironment.ts";
 import { resolveBoundEndpoints } from "./DirectEndpoints.ts";
@@ -223,7 +224,7 @@ const serveProbeResponse = (request: HttpClientRequest.HttpClientRequest, status
     new Response(status === 200 ? T3_DESCRIPTOR_BODY : null, { status }),
   );
 
-const layerServeConfig = (host = "127.0.0.1") =>
+const layerServeConfig = (host = "127.0.0.1", settings: { readonly httpsAddress?: string } = {}) =>
   Layer.effect(
     ServerConfig.ServerConfig,
     Effect.map(ServerConfig.ServerConfig, (config) => ({
@@ -242,7 +243,37 @@ const layerServeConfig = (host = "127.0.0.1") =>
         getDescriptor: Effect.die("unused"),
       }),
     ),
+    Layer.merge(ServerSettings.ServerSettingsService.layerTest(settings)),
   );
+
+describe("DirectEndpoints HTTPS address", () => {
+  const resolveWith = (httpsAddress: string) =>
+    DirectEndpoints.make.pipe(
+      Effect.flatMap((service) => service.resolveAvailable()),
+      Effect.provide(
+        Layer.mergeAll(
+          layerServeConfig("127.0.0.1", { httpsAddress }),
+          NodeFileSystem.layer,
+          layerTailscaleUp,
+          Layer.succeed(
+            HttpClient.HttpClient,
+            HttpClient.make(() => Effect.die("unused")),
+          ),
+        ),
+      ),
+    );
+
+  effectIt.effect("reports the address the user set, and only an https origin", () =>
+    Effect.gen(function* () {
+      expect(yield* resolveWith("https://lilpeep.home.example")).toEqual([
+        { kind: "custom", httpBaseUrl: "https://lilpeep.home.example/" },
+      ]);
+      // A hand-edited settings file can hold anything; plain http would carry credentials in the clear.
+      expect(yield* resolveWith("http://lilpeep.home.example")).toEqual([]);
+      expect(yield* resolveWith("https://lilpeep.home.example/t3")).toEqual([]);
+    }),
+  );
+});
 
 describe("DirectEndpoints Tailscale Serve", () => {
   effectIt.effect(

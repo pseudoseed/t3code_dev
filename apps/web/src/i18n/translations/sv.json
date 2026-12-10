@@ -16563,6 +16563,7 @@
       }
     ]
   ],
+  "8f4a879ea1fd02bf": "HTTPS-adress",
   "a5352b78d2b927b7": "Enheter på samma nätverk",
   "bcc6fe6a75afe4c6": "Enheter på ditt privata nätverk",
   "ceeec3aac269c31b": "Kan nås från var som helst",
@@ -17308,6 +17309,12 @@
   "6a328224de0502b9": "standard",
   "3a6db4ed8fb7bb53": "Sök teckensnitt…",
   "ea08337bcadd35b4": "Inga teckensnitt hittades.",
+  "5b84f5d2cbeb2007": "Där din egen HTTPS-proxy serverar den här datorn. Länkar från andra datorer, parkopplingslänkar och enheter använder den.",
+  "1e7c2eae571f8fba": [
+    "Det gick inte att använda ",
+    ["address"],
+    ". Ange en https-adress utan sökväg, till exempel https://studio.example.com."
+  ],
   "552e844450a93349": "Det finns inga webbläsarprofildata att rensa.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Ljust",
@@ -21485,6 +21492,7 @@
   "5c848638dd4603b3": "stäng av slå på inaktivera aktivera lokal server agenter bara fjärr starta om",
   "58a065da212cdd50": "Nätverksåtkomst",
   "9664d6196205ab00": "exponera backend fjärr parkoppling lokal dator gränssnitt värd starta om",
+  "878a0cfc3aa2565c": "proxy caddy nginx tls certifikat domän dns egen url",
   "e40a92cba662a890": "serve magicdns slutpunkt fjärr säkert nätverk",
   "da569a02e37e8e7a": "windows subsystem linux distro andra server projekt stoppa windows backend starta om bara wsl",
   "8e35418e7d8df684": "hanterad tunnel moln andra enheter fjärr tunnlar gräns t3 chat",

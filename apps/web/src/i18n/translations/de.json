@@ -16721,6 +16721,7 @@
       }
     ]
   ],
+  "8f4a879ea1fd02bf": "HTTPS-Adresse",
   "a5352b78d2b927b7": "Geräte im selben Netzwerk",
   "bcc6fe6a75afe4c6": "Geräte in deinem privaten Netzwerk",
   "ceeec3aac269c31b": "Von überall erreichbar",
@@ -17487,6 +17488,11 @@
   "6a328224de0502b9": "Standard",
   "3a6db4ed8fb7bb53": "Schriften suchen…",
   "ea08337bcadd35b4": "Keine Schriften gefunden.",
+  "5b84f5d2cbeb2007": "Wo dein eigener HTTPS-Proxy diesen Rechner bereitstellt. Verknüpfungen von anderen Rechnern, Kopplungslinks und Geräte verwenden diese Adresse.",
+  "1e7c2eae571f8fba": [
+    ["address"],
+    " kann nicht verwendet werden. Gib eine https-Adresse ohne Pfad ein, zum Beispiel https://studio.example.com."
+  ],
   "552e844450a93349": "Es sind keine Browser-Profildaten zum Löschen verfügbar.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Hell",
@@ -21672,6 +21678,7 @@
   "5c848638dd4603b3": "ausschalten einschalten deaktivieren aktivieren lokaler server agenten nur remote neustart",
   "58a065da212cdd50": "Netzwerkzugriff",
   "9664d6196205ab00": "backend freigeben remote kopplung lokaler rechner schnittstellen host neustart",
+  "878a0cfc3aa2565c": "proxy caddy nginx tls zertifikat domain dns eigene url",
   "e40a92cba662a890": "serve magicdns endpunkt remote sicher netzwerk",
   "da569a02e37e8e7a": "windows subsystem linux distro zweiter server projekte stoppen windows backend neustart nur wsl",
   "8e35418e7d8df684": "verwalteter tunnel cloud andere geräte remote tunnel limit t3 chat",
