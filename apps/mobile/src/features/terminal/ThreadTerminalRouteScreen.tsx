@@ -108,7 +108,7 @@ function TerminalHeader(props: {
   readonly sessions: ReadonlyArray<TerminalMenuSession>;
   readonly status: Parameters<typeof getTerminalStatusLabel>[0];
   readonly workspaceRoot: string;
-  readonly onBack: () => void;
+  readonly onBack: (() => void) | undefined;
   readonly onCloseTerminal: () => void;
   readonly onDecreaseFontSize: () => void;
   readonly onIncreaseFontSize: () => void;
@@ -127,10 +127,14 @@ function TerminalHeader(props: {
       title={gt({ context: "screen title" })`Terminal`}
       subtitle={props.subtitle}
       onBack={props.onBack}
-      backInSplitView={{
-        accessibilityLabel: gt`Back to chat`,
-        icon: "chevron.left",
-      }}
+      backInSplitView={
+        props.onBack
+          ? {
+              accessibilityLabel: gt`Back to chat`,
+              icon: "chevron.left",
+            }
+          : undefined
+      }
       actions={
         Platform.OS === "android" && props.isEnvironmentReady
           ? [
@@ -297,11 +301,19 @@ function pickRunningTerminalSessionForBootstrap(
   );
 }
 
-type ThreadTerminalRouteScreenProps = StaticScreenProps<{
+type ThreadTerminalParams = {
   readonly environmentId: string;
   readonly threadId: string;
   readonly terminalId?: string;
-}>;
+};
+
+type ThreadTerminalRouteScreenProps = StaticScreenProps<ThreadTerminalParams>;
+
+/** Hosts a terminal in a pane beside the chat, where it switches and closes in place. */
+export interface ThreadTerminalPaneHost {
+  readonly selectTerminal: (terminalId: string) => void;
+  readonly close: () => void;
+}
 
 type ThreadSelection = ReturnType<typeof useThreadSelection>;
 
@@ -325,8 +337,15 @@ function useTerminalAccess(environmentId: EnvironmentId | null) {
 }
 
 export function ThreadTerminalRouteScreen(props: ThreadTerminalRouteScreenProps) {
+  return <ThreadTerminalScreen params={props.route.params} />;
+}
+
+export function ThreadTerminalScreen(props: {
+  readonly params: ThreadTerminalParams;
+  readonly pane?: ThreadTerminalPaneHost;
+}) {
   const connectionsReady = useConnectionsReady();
-  const params = props.route.params;
+  const params = props.params;
   const selection = useThreadSelection();
   const { selectedThread } = selection;
   const routeEnvironmentIdRaw = firstRouteParam(params.environmentId);
@@ -385,6 +404,7 @@ export function ThreadTerminalRouteScreen(props: ThreadTerminalRouteScreenProps)
       hasExplicitTerminalId={explicitTerminalId !== null}
       access={access}
       knownSessions={knownSessions}
+      pane={props.pane}
     />
   );
 }
@@ -409,7 +429,7 @@ function readLiveTerminalSessions(
 }
 
 function ThreadTerminal(props: {
-  readonly params: ThreadTerminalRouteScreenProps["route"]["params"];
+  readonly params: ThreadTerminalParams;
   readonly routeEnvironmentId: EnvironmentId | null;
   readonly selection: ThreadSelection;
   readonly thread: NonNullable<ThreadSelection["selectedThread"]>;
@@ -417,6 +437,7 @@ function ThreadTerminal(props: {
   readonly hasExplicitTerminalId: boolean;
   readonly access: ReturnType<typeof useTerminalAccess>;
   readonly knownSessions: ReturnType<typeof useKnownTerminalSessions>;
+  readonly pane: ThreadTerminalPaneHost | undefined;
 }) {
   const { params, routeEnvironmentId, thread: selectedThread, terminalId } = props;
   const gt = useGT();
@@ -498,6 +519,7 @@ function ThreadTerminal(props: {
         sessions: readLiveTerminalSessions(selectedThread.environmentId, selectedThread.id),
         exitedTerminalId: terminalId,
       }),
+    ...(props.pane ? { pane: props.pane } : {}),
   });
   const [terminalSessionDriver] = useState(() =>
     terminalEnvironment.createSession({
@@ -738,11 +760,11 @@ function ThreadTerminal(props: {
     terminalSessionDriver.reportGridSize(size);
   };
 
-  const handleSelectTerminal = (nextTerminalId: string) => {
-    if (nextTerminalId === terminalId) {
+  const showTerminal = (nextTerminalId: string) => {
+    if (props.pane) {
+      props.pane.selectTerminal(nextTerminalId);
       return;
     }
-
     navigation.dispatch(
       StackActions.replace("ThreadTerminal", {
         environmentId: String(selectedThread.environmentId),
@@ -750,6 +772,18 @@ function ThreadTerminal(props: {
         terminalId: nextTerminalId,
       }),
     );
+  };
+
+  const handleSelectTerminal = (nextTerminalId: string) => {
+    if (nextTerminalId === terminalId) {
+      return;
+    }
+    showTerminal(nextTerminalId);
+  };
+
+  // A pane leaves the chat beside it on screen, so attaching output keeps the terminal open.
+  const returnToChat = () => {
+    if (!props.pane && navigation.canGoBack()) navigation.goBack();
   };
 
   const handleBack = () => {
@@ -788,18 +822,14 @@ function ThreadTerminal(props: {
       return;
     }
 
-    navigation.dispatch(
-      StackActions.replace("ThreadTerminal", {
-        environmentId: String(selectedThread.environmentId),
-        threadId: String(selectedThread.id),
-        terminalId: nextOpenTerminalId({
-          listedTerminalIds: terminalMenuSessions.map((session) => session.terminalId),
-          activeRouteTerminalId: terminalId,
-          ...(knownSessions === null ||
-          !readEnvironmentScope(selectedThread.environmentId, AuthTerminalReadScope)
-            ? { uniqueSuffix: uuidv4() }
-            : {}),
-        }),
+    showTerminal(
+      nextOpenTerminalId({
+        listedTerminalIds: terminalMenuSessions.map((session) => session.terminalId),
+        activeRouteTerminalId: terminalId,
+        ...(knownSessions === null ||
+        !readEnvironmentScope(selectedThread.environmentId, AuthTerminalReadScope)
+          ? { uniqueSuffix: uuidv4() }
+          : {}),
       }),
     );
   };
@@ -907,7 +937,7 @@ function ThreadTerminal(props: {
       );
       return;
     }
-    if (navigation.canGoBack()) navigation.goBack();
+    returnToChat();
   };
 
   return (
@@ -922,7 +952,7 @@ function ThreadTerminal(props: {
           onClose={() => setCapturedOutput(null)}
           onAttach={() => {
             setCapturedOutput(null);
-            if (navigation.canGoBack()) navigation.goBack();
+            returnToChat();
           }}
         />
       ) : null}
@@ -938,7 +968,7 @@ function ThreadTerminal(props: {
           hasRunningSubprocess: terminal.hasRunningSubprocess,
         }}
         workspaceRoot={selectedThreadProject.workspaceRoot}
-        onBack={handleBack}
+        onBack={props.pane ? undefined : handleBack}
         onCloseTerminal={handleCloseTerminal}
         onDecreaseFontSize={handleDecreaseFontSize}
         onIncreaseFontSize={handleIncreaseFontSize}

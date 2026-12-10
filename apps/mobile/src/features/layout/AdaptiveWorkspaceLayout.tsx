@@ -235,6 +235,7 @@ function useStableActions(actions: Required<AdaptiveWorkspaceActions>): Adaptive
       latest.current.registerWorkspaceInspector(content, routeKey, revealKey),
     setPrimarySidebarSearchQuery: (query) => latest.current.setPrimarySidebarSearchQuery(query),
     showInspector: () => latest.current.showInspector(),
+    showInspectorColumn: () => latest.current.showInspectorColumn(),
     toggleAuxiliaryPane: () => latest.current.toggleAuxiliaryPane(),
     togglePrimarySidebar: () => latest.current.togglePrimarySidebar(),
     revealPrimarySidebar: () => latest.current.revealPrimarySidebar(),
@@ -536,6 +537,11 @@ function AdaptiveWorkspaceLayoutContent(
     const state = rootStackState(navigation);
     const top = workspaceRoutesOf(state?.routes.slice(0, state.index + 1) ?? []).workspace.at(-1);
     setInspectorSheetRoute(top?.key ?? null);
+  };
+  const showInspectorColumn = () => {
+    if (!fileInspector.supported) return false;
+    showInspector();
+    return true;
   };
   const handleOpenFilesCommand = () => {
     const activeThread = parseActiveThreadPath(pathname);
@@ -974,6 +980,7 @@ function AdaptiveWorkspaceLayoutContent(
     registerWorkspaceInspector,
     setPrimarySidebarSearchQuery,
     showInspector,
+    showInspectorColumn,
     toggleAuxiliaryPane,
     togglePrimarySidebar,
     revealPrimarySidebar,
