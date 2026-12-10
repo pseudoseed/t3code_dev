@@ -6,6 +6,7 @@ import type {
   UnifiedSettings,
   UsageLimitSourceKind,
 } from "@t3tools/contracts";
+import { parseUrl } from "@t3tools/shared/url";
 import { T, useGT, Var } from "gt-react";
 import { useId, useState } from "react";
 
@@ -95,7 +96,7 @@ export function AddUsageLimitSourceDialog({
   const spec = KINDS.find((entry) => entry.kind === kind) ?? KINDS[0]!;
   const trimmedUrl = url.trim();
   const http = kind === "http";
-  const endpoint = URL.parse(trimmedUrl);
+  const endpoint = parseUrl(trimmedUrl);
   const canSave = http
     ? keyValid &&
       endpoint !== null &&

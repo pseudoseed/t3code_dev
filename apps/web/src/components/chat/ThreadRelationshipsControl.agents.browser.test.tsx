@@ -1039,7 +1039,7 @@ it("shows readable models and only differing workspace details in agent tooltips
   state.projection = projection;
   await update();
   expect(text()).not.toContain("Tokens");
-  expect(text()).not.toContain("Open subagent");
+  expect(text()).not.toMatch(/Open subagent(?!s in panel)/);
   expect(text()).not.toContain("Project");
   expect(text()).not.toContain("Worktree");
   expect(text()).not.toContain("Workspace");

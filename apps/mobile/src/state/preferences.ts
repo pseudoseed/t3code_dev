@@ -131,3 +131,9 @@ export const threadListPullRequestBadgesEnabledAtom = mobilePreferencesAtom.pipe
       preferences.value.threadListPullRequestBadgesEnabled !== false,
   ),
 );
+
+export const usageLimitsShowUsedAtom = Atom.make((get): boolean | null => {
+  const preferences = get(mobilePreferencesAtom);
+  if (!AsyncResult.isSuccess(preferences) || preferences.waiting) return null;
+  return preferences.value.usageLimitsShowUsed === true;
+});
