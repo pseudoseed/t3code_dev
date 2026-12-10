@@ -16574,6 +16574,8 @@
   "423906ca882e2e7a": "Kunde inte uppdatera nätverksåtkomsten",
   "b676c03278242d7b": "Det gick inte att konfigurera Tailscale HTTPS.",
   "4a429c57c9be8024": "Kunde inte konfigurera Tailscale HTTPS",
+  "86495166066004a4": "Det gick inte att spara porten.",
+  "5ee7b06d8d14ccac": "Kunde inte spara porten",
   "40c0719e5564bdfa": "Det gick inte att inaktivera Tailscale HTTPS.",
   "79cca4d998390db3": "Kunde inte inaktivera Tailscale HTTPS",
   "013949ad896e32ac": "Det gick inte att återkalla parkopplingslänken.",
@@ -16619,6 +16621,24 @@
   "d239ed7c6e542da6": "Endast WSL",
   "89f8ef8eabde01e0": "Kör bara WSL-backenden. PseudoCode startar om när detta ändras.",
   "ba3bf51fa2a6ae22": "Kör endast WSL",
+  "26c5720b0a1b15b9": "Fast port",
+  "6d2826fcf60e88d3": [
+    "Din proxy når den här appen på 127.0.0.1:",
+    ["port"],
+    ". Behåll den här porten varje gång appen startar."
+  ],
+  "1aa9fbc51dddf8de": [
+    "Port ",
+    ["fixedPort"],
+    " användes när appen startade, så den körs på ",
+    ["port"],
+    ". Frigör port ",
+    ["fixedPort"],
+    " och starta om appen, eller stäng av och slå på det här för att behålla ",
+    ["port"],
+    "."
+  ],
+  "23b40aa507abb009": "Behåll den här porten",
   "6a8d63ab52d247dd": "Använd Tailscale Serve för att exponera den här backenden via en HTTPS-URL i MagicDNS.",
   "98d6a6eacdf5ff2b": "Aktivera Tailscale HTTPS",
   "8eb707d9834e4ba3": ["Nås på ", ["url"]],

@@ -16456,6 +16456,8 @@
   "423906ca882e2e7a": "Could not update network access",
   "b676c03278242d7b": "Failed to configure Tailscale HTTPS.",
   "4a429c57c9be8024": "Could not set up Tailscale HTTPS",
+  "86495166066004a4": "Failed to save the port.",
+  "5ee7b06d8d14ccac": "Could not save the port",
   "40c0719e5564bdfa": "Failed to disable Tailscale HTTPS.",
   "79cca4d998390db3": "Could not disable Tailscale HTTPS",
   "013949ad896e32ac": "Failed to revoke pairing link.",
@@ -16500,6 +16502,24 @@
   "d239ed7c6e542da6": "WSL only",
   "89f8ef8eabde01e0": "Run only the WSL backend. PseudoCode restarts when this changes.",
   "ba3bf51fa2a6ae22": "Run WSL only",
+  "26c5720b0a1b15b9": "Fixed port",
+  "6d2826fcf60e88d3": [
+    "Your proxy reaches this app at 127.0.0.1:",
+    ["port"],
+    ". Keep this port every time the app starts."
+  ],
+  "1aa9fbc51dddf8de": [
+    "Port ",
+    ["fixedPort"],
+    " was in use when the app started, so it runs on ",
+    ["port"],
+    ". Free port ",
+    ["fixedPort"],
+    " and restart the app, or turn this off and on to keep ",
+    ["port"],
+    "."
+  ],
+  "23b40aa507abb009": "Keep this port",
   "6a8d63ab52d247dd": "Use Tailscale Serve to expose this backend through a MagicDNS HTTPS URL.",
   "98d6a6eacdf5ff2b": "Enable Tailscale HTTPS",
   "8eb707d9834e4ba3": ["Reachable at ", ["url"]],

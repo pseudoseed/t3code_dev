@@ -527,6 +527,10 @@ export interface DesktopServerExposureState {
   advertisedHost: string | null;
   tailscaleServeEnabled: boolean;
   tailscaleServePort: number;
+  /** The port the backend listens on now. */
+  port: number;
+  /** The port saved to start on every launch, or null to pick a free one. */
+  fixedPort: number | null;
 }
 
 export const DesktopServerExposureStateSchema = Schema.Struct({
@@ -535,6 +539,8 @@ export const DesktopServerExposureStateSchema = Schema.Struct({
   advertisedHost: Schema.NullOr(Schema.String),
   tailscaleServeEnabled: Schema.Boolean,
   tailscaleServePort: Schema.Number,
+  port: Schema.Number,
+  fixedPort: Schema.NullOr(Schema.Number),
 });
 
 export interface PickFolderOptions {
@@ -1210,6 +1216,8 @@ export interface DesktopBridge {
   resolveSshPasswordPrompt: (requestId: string, password: string | null) => Promise<void>;
   getServerExposureState: () => Promise<DesktopServerExposureState>;
   setServerExposureMode: (mode: DesktopServerExposureMode) => Promise<DesktopServerExposureState>;
+  /** Keeps the backend on its current port at every launch, or goes back to picking a free one. */
+  setFixedServerPort: (fixed: boolean) => Promise<DesktopServerExposureState>;
   setTailscaleServeEnabled: (input: {
     readonly enabled: boolean;
     readonly port?: number;

@@ -90,8 +90,9 @@ const { logInfo: logBootstrapInfo, logWarning: logBootstrapWarning } =
 const { logInfo: logStartupInfo, logError: logStartupError } =
   DesktopObservability.makeComponentLogger("desktop-startup");
 
-const resolveDesktopBackendPort = Effect.fn("resolveDesktopBackendPort")(function* (
+export const resolveDesktopBackendPort = Effect.fn("resolveDesktopBackendPort")(function* (
   configuredPort: Option.Option<number>,
+  fixedPort: number | null,
 ) {
   if (Option.isSome(configuredPort)) {
     return {
@@ -101,17 +102,18 @@ const resolveDesktopBackendPort = Effect.fn("resolveDesktopBackendPort")(functio
   }
 
   const net = yield* NetService.NetService;
-  for (let port = DEFAULT_DESKTOP_BACKEND_PORT; port <= MAX_TCP_PORT; port += 1) {
-    let availableOnEveryHost = true;
-
+  const availableOnEveryHost = Effect.fn(function* (port: number) {
     for (const host of DESKTOP_BACKEND_PORT_PROBE_HOSTS) {
-      if (!(yield* net.canListenOnHost(port, host))) {
-        availableOnEveryHost = false;
-        break;
-      }
+      if (!(yield* net.canListenOnHost(port, host))) return false;
     }
-
-    if (availableOnEveryHost) {
+    return true;
+  });
+  // A taken fixed port falls back to the scan, so the app still starts; Settings shows the move.
+  if (fixedPort !== null && (yield* availableOnEveryHost(fixedPort))) {
+    return { port: fixedPort, selectedByScan: false } as const;
+  }
+  for (let port = DEFAULT_DESKTOP_BACKEND_PORT; port <= MAX_TCP_PORT; port += 1) {
+    if (yield* availableOnEveryHost(port)) {
       return {
         port,
         selectedByScan: true,
@@ -256,8 +258,21 @@ const startLocalBackend = Effect.gen(function* () {
     return false;
   }
 
-  const backendPortSelection = yield* resolveDesktopBackendPort(environment.configuredBackendPort);
+  const backendPortSelection = yield* resolveDesktopBackendPort(
+    environment.configuredBackendPort,
+    settings.fixedBackendPort,
+  );
   const backendPort = backendPortSelection.port;
+  if (
+    Option.isNone(environment.configuredBackendPort) &&
+    settings.fixedBackendPort !== null &&
+    backendPort !== settings.fixedBackendPort
+  ) {
+    yield* logBootstrapWarning("fixed backend port was in use; scanned for another", {
+      fixedPort: settings.fixedBackendPort,
+      port: backendPort,
+    });
+  }
   yield* logBootstrapInfo(
     backendPortSelection.selectedByScan
       ? "selected backend port via sequential scan"

@@ -15495,6 +15495,8 @@
   "423906ca882e2e7a": "无法更新网络访问权限",
   "b676c03278242d7b": "无法配置 Tailscale HTTPS。",
   "4a429c57c9be8024": "无法设置 Tailscale HTTPS",
+  "86495166066004a4": "无法保存端口。",
+  "5ee7b06d8d14ccac": "无法保存端口",
   "40c0719e5564bdfa": "无法停用 Tailscale HTTPS。",
   "79cca4d998390db3": "无法停用 Tailscale HTTPS",
   "013949ad896e32ac": "无法撤销配对链接。",
@@ -15539,6 +15541,24 @@
   "d239ed7c6e542da6": "仅 WSL",
   "89f8ef8eabde01e0": "仅运行 WSL 后端。更改后 PseudoCode 会重启。",
   "ba3bf51fa2a6ae22": "仅运行 WSL",
+  "26c5720b0a1b15b9": "固定端口",
+  "6d2826fcf60e88d3": [
+    "你的代理通过 127.0.0.1:",
+    ["port"],
+    " 访问此应用。每次启动应用时都使用此端口。"
+  ],
+  "1aa9fbc51dddf8de": [
+    "应用启动时端口 ",
+    ["fixedPort"],
+    " 已被占用，因此当前运行在端口 ",
+    ["port"],
+    "。请释放端口 ",
+    ["fixedPort"],
+    " 并重启应用，或关闭再打开此选项以保留端口 ",
+    ["port"],
+    "。"
+  ],
+  "23b40aa507abb009": "保留此端口",
   "6a8d63ab52d247dd": "通过 Tailscale Serve，让其他设备使用 MagicDNS HTTPS URL 访问此后端。",
   "98d6a6eacdf5ff2b": "启用 Tailscale HTTPS",
   "8eb707d9834e4ba3": ["访问地址：", ["url"]],

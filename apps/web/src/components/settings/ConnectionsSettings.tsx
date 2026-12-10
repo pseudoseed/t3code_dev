@@ -406,6 +406,7 @@ function ConnectionsSettingsContent({
     useState<EnvironmentId | null>(null);
   const [isUpdatingDesktopServerExposure, setIsUpdatingDesktopServerExposure] = useState(false);
   const [isUpdatingTailscaleServe, setIsUpdatingTailscaleServe] = useState(false);
+  const [isUpdatingFixedPort, setIsUpdatingFixedPort] = useState(false);
   const [isUpdatingWslBackend, setIsUpdatingWslBackend] = useState(false);
   const [desktopWslMutationError, setDesktopWslMutationError] = useState<string | null>(null);
   type PendingWslChange =
@@ -595,6 +596,38 @@ function ConnectionsSettingsContent({
       );
     }
     setIsUpdatingTailscaleServe(false);
+  };
+
+  const handleFixedPortChange = async (fixed: boolean) => {
+    const setFixedServerPort = desktopBridge?.setFixedServerPort;
+    if (
+      !setFixedServerPort ||
+      primaryEnvironmentId === null ||
+      !readEnvironmentScope(primaryEnvironmentId, AuthEnvironmentMaintainScope)
+    )
+      return;
+    setIsUpdatingFixedPort(true);
+    setDesktopServerExposureMutationError(null);
+    const settled = await settlePromise(async () => {
+      await setFixedServerPort(fixed);
+      refreshDesktopNetworkAccessState();
+    });
+    if (settled._tag === "Failure") {
+      const error = Cause.squash(settled.cause);
+      const message =
+        error instanceof Error
+          ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
+          : gt`Failed to save the port.`;
+      setDesktopServerExposureMutationError(message);
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Could not save the port`,
+          description: message,
+        }),
+      );
+    }
+    setIsUpdatingFixedPort(false);
   };
 
   const handleStartTailscaleServeSetup = (endpoint: AdvertisedEndpoint) => {
@@ -1169,6 +1202,29 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
     );
   };
 
+  // A proxy on this machine points at the backend's port, so a port that moves breaks it.
+  const renderFixedPortRow = (state: DesktopServerExposureState) => (
+    <SettingsRow
+      title={gt`Fixed port`}
+      description={gt`Your proxy reaches this app at 127.0.0.1:${{ port: String(state.port) }}. Keep this port every time the app starts.`}
+      status={
+        state.fixedPort !== null && state.fixedPort !== state.port ? (
+          <span className="block text-destructive">
+            {gt`Port ${{ fixedPort: String(state.fixedPort) }} was in use when the app started, so it runs on ${{ port: String(state.port) }}. Free port ${{ fixedPort: String(state.fixedPort) }} and restart the app, or turn this off and on to keep ${{ port: String(state.port) }}.`}
+          </span>
+        ) : null
+      }
+      control={
+        <Switch
+          checked={state.fixedPort !== null}
+          disabled={isUpdatingFixedPort}
+          onCheckedChange={(checked) => void handleFixedPortChange(checked)}
+          aria-label={gt`Keep this port`}
+        />
+      }
+    />
+  );
+
   const renderTailscaleRow = () => (
     <SettingsRow
       title={searchableSetting("tailscale-https").title}
@@ -1465,6 +1521,12 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 onSave={(httpsAddress) => void updateAccessSettings({ httpsAddress })}
               />
             ) : null}
+            {canManageLocalBackend &&
+            desktopBridge?.setFixedServerPort &&
+            desktopServerExposureState &&
+            (accessHttpsAddressEndpoint !== null || desktopServerExposureState.fixedPort !== null)
+              ? renderFixedPortRow(desktopServerExposureState)
+              : null}
             {canReadRelay || canManageRelay ? (
               <CloudLinkRow
                 environmentId={accessEnvironmentId}

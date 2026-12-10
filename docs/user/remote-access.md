@@ -54,6 +54,25 @@ Join both devices to a tailnet with [MagicDNS and HTTPS certificates](https://ta
 - **Desktop**: Enable **Settings → Sharing & access → Tailscale HTTPS**. In WSL-only mode, sign in to Tailscale on Windows and keep WSL localhost forwarding enabled.
 - **CLI**: Run `t3 serve --tailscale-serve` or `t3 pair --tailscale` (use `--tailscale-serve-port` if 443 is taken; remove with `tailscale serve --https=443 --set-path=/ off`).
 
+### Your own HTTPS proxy
+
+Serve a machine through your own TLS proxy, such as Caddy or nginx, at a name like `https://studio.home.example.com`. Then set **Settings → Sharing & access → HTTPS address** to that address. Linking from other machines, **Also link … back**, pairing links, QR codes and `t3 pair` use it.
+
+- Run the proxy on the same machine and point it at `127.0.0.1`, so nothing crosses the network unencrypted. Keep PseudoCode on this machine only: on desktop leave **Network access** off; for the CLI service set `T3CODE_HOST=127.0.0.1` and `T3CODE_PORT=3773` in [`service.env`](./background-service.md#configure-the-service-environment).
+- On desktop, turn on **Fixed port** so the app starts on the port your proxy points at every time.
+- Pass the `Host` header through unchanged, don't redirect, and close idle connections to PseudoCode within 95 seconds.
+- A certificate from a private CA must be trusted everywhere that connects. Install the CA on each device (Keychain on macOS, the device settings on iOS and Android). PseudoCode servers don't read the system store: set `NODE_EXTRA_CA_CERTS` to the CA file in your login shell for desktop, or in `service.env` for the CLI service, then restart.
+
+```caddy
+studio.home.example.com {
+	reverse_proxy 127.0.0.1:3773 {
+		transport http {
+			keepalive 60s
+		}
+	}
+}
+```
+
 ### Balance new threads across machines
 
 On web and desktop with 2+ connected machines, enable **Settings → Environments → Load balancing** (per client) to auto-select a host for new threads in shared projects. Set each machine to **Prefer**, **Normal**, **Less often**, or **Manual only**.

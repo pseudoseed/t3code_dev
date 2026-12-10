@@ -16661,6 +16661,8 @@
   "423906ca882e2e7a": "No se pudo actualizar el acceso a la red",
   "b676c03278242d7b": "No se pudo configurar HTTPS de Tailscale.",
   "4a429c57c9be8024": "No se pudo configurar HTTPS de Tailscale",
+  "86495166066004a4": "No se pudo guardar el puerto.",
+  "5ee7b06d8d14ccac": "No se pudo guardar el puerto",
   "40c0719e5564bdfa": "No se pudo desactivar HTTPS de Tailscale.",
   "79cca4d998390db3": "No se pudo desactivar HTTPS de Tailscale",
   "013949ad896e32ac": "No se pudo revocar el enlace de emparejamiento.",
@@ -16706,6 +16708,24 @@
   "d239ed7c6e542da6": "Solo WSL",
   "89f8ef8eabde01e0": "Ejecuta solo el backend de WSL. PseudoCode se reinicia cuando esto cambia.",
   "ba3bf51fa2a6ae22": "Ejecutar solo WSL",
+  "26c5720b0a1b15b9": "Puerto fijo",
+  "6d2826fcf60e88d3": [
+    "Tu proxy llega a esta app en 127.0.0.1:",
+    ["port"],
+    ". Mantén este puerto cada vez que se inicie la app."
+  ],
+  "1aa9fbc51dddf8de": [
+    "El puerto ",
+    ["fixedPort"],
+    " estaba en uso cuando se inició la app, así que se ejecuta en el ",
+    ["port"],
+    ". Libera el puerto ",
+    ["fixedPort"],
+    " y reinicia la app, o desactiva y vuelve a activar esta opción para mantener el ",
+    ["port"],
+    "."
+  ],
+  "23b40aa507abb009": "Mantener este puerto",
   "6a8d63ab52d247dd": "Usa Tailscale Serve para exponer este backend mediante una URL HTTPS de MagicDNS.",
   "98d6a6eacdf5ff2b": "Activar HTTPS de Tailscale",
   "8eb707d9834e4ba3": ["Accesible en ", ["url"]],

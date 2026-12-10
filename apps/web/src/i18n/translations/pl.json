@@ -18023,6 +18023,8 @@
   "423906ca882e2e7a": "Nie udało się zaktualizować dostępu do sieci",
   "b676c03278242d7b": "Nie udało się skonfigurować Tailscale HTTPS.",
   "4a429c57c9be8024": "Nie udało się skonfigurować Tailscale HTTPS",
+  "86495166066004a4": "Nie udało się zapisać portu.",
+  "5ee7b06d8d14ccac": "Nie można zapisać portu",
   "40c0719e5564bdfa": "Nie udało się wyłączyć Tailscale HTTPS.",
   "79cca4d998390db3": "Nie udało się wyłączyć Tailscale HTTPS",
   "013949ad896e32ac": "Nie udało się unieważnić linku parowania.",
@@ -18067,6 +18069,24 @@
   "d239ed7c6e542da6": "Tylko WSL",
   "89f8ef8eabde01e0": "Uruchamia tylko backend WSL. PseudoCode uruchamia się ponownie po zmianie.",
   "ba3bf51fa2a6ae22": "Uruchamiaj tylko WSL",
+  "26c5720b0a1b15b9": "Stały port",
+  "6d2826fcf60e88d3": [
+    "Twój serwer proxy łączy się z tą aplikacją pod adresem 127.0.0.1:",
+    ["port"],
+    ". Zachowuj ten port przy każdym uruchomieniu aplikacji."
+  ],
+  "1aa9fbc51dddf8de": [
+    "Port ",
+    ["fixedPort"],
+    " był zajęty podczas uruchamiania aplikacji, więc działa ona na porcie ",
+    ["port"],
+    ". Zwolnij port ",
+    ["fixedPort"],
+    " i uruchom aplikację ponownie albo wyłącz i włącz tę opcję, aby zachować port ",
+    ["port"],
+    "."
+  ],
+  "23b40aa507abb009": "Zachowaj ten port",
   "6a8d63ab52d247dd": "Użyj Tailscale Serve, aby udostępnić ten backend przez adres URL HTTPS MagicDNS.",
   "98d6a6eacdf5ff2b": "Włącz Tailscale HTTPS",
   "8eb707d9834e4ba3": ["Osiągalne pod ", ["url"]],

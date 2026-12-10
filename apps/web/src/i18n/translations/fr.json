@@ -16733,6 +16733,8 @@
   "423906ca882e2e7a": "Impossible de mettre à jour l’accès réseau",
   "b676c03278242d7b": "Échec de la configuration de Tailscale HTTPS.",
   "4a429c57c9be8024": "Impossible de configurer Tailscale HTTPS",
+  "86495166066004a4": "Impossible d’enregistrer le port.",
+  "5ee7b06d8d14ccac": "Impossible d’enregistrer le port",
   "40c0719e5564bdfa": "Échec de la désactivation de Tailscale HTTPS.",
   "79cca4d998390db3": "Impossible de désactiver Tailscale HTTPS",
   "013949ad896e32ac": "Échec de la révocation du lien d’appairage.",
@@ -16778,6 +16780,24 @@
   "d239ed7c6e542da6": "WSL uniquement",
   "89f8ef8eabde01e0": "Exécuter uniquement le backend WSL. PseudoCode redémarre quand ce paramètre change.",
   "ba3bf51fa2a6ae22": "Exécuter uniquement WSL",
+  "26c5720b0a1b15b9": "Port fixe",
+  "6d2826fcf60e88d3": [
+    "Votre proxy atteint cette app à l’adresse 127.0.0.1:",
+    ["port"],
+    ". Conserver ce port à chaque démarrage de l’app."
+  ],
+  "1aa9fbc51dddf8de": [
+    "Le port ",
+    ["fixedPort"],
+    " était utilisé au démarrage de l’app, elle s’exécute donc sur le port ",
+    ["port"],
+    ". Libérez le port ",
+    ["fixedPort"],
+    " et redémarrez l’app, ou désactivez puis réactivez cette option pour conserver le port ",
+    ["port"],
+    "."
+  ],
+  "23b40aa507abb009": "Conserver ce port",
   "6a8d63ab52d247dd": "Utiliser Tailscale Serve pour exposer ce backend via une URL HTTPS MagicDNS.",
   "98d6a6eacdf5ff2b": "Activer Tailscale HTTPS",
   "8eb707d9834e4ba3": ["Joignable à l’adresse ", ["url"]],
