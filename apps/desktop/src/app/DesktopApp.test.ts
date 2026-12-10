@@ -401,3 +401,24 @@ it.effect(
       );
     }).pipe(Effect.provide(Layer.mergeAll(DesktopShutdown.layer, NodeServices.layer))),
 );
+
+it.effect("starts on the fixed port while it is free, and scans when another app holds it", () =>
+  Effect.gen(function* () {
+    const taken = new Set<number>();
+    const layerNet = Layer.succeed(NetService.NetService, {
+      canListenOnHost: (port) => Effect.succeed(!taken.has(port)),
+      probeListenOnHost: () => Effect.die("unused"),
+      isPortAvailableOnLoopback: () => Effect.die("unused"),
+      hasListenerOnHost: () => Effect.die("unused"),
+      reserveLoopbackPort: () => Effect.die("unused"),
+      findAvailablePort: () => Effect.die("unused"),
+    } satisfies NetService.NetService["Service"]);
+    const resolve = (fixedPort: number | null) =>
+      DesktopApp.resolveDesktopBackendPort(Option.none(), fixedPort).pipe(Effect.provide(layerNet));
+
+    assert.deepEqual(yield* resolve(4000), { port: 4000, selectedByScan: false });
+    taken.add(4000);
+    taken.add(3773);
+    assert.deepEqual(yield* resolve(4000), { port: 3774, selectedByScan: true });
+  }),
+);

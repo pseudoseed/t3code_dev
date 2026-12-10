@@ -498,10 +498,15 @@ const withLateConfigDiscovery = <E, R>(
             ];
           }
           case "directEndpointsResolved": {
-            if (JSON.stringify(current.directEndpoints ?? []) === JSON.stringify(event.endpoints)) {
+            // Discovery read the address when it started; the settings this stream holds are newer.
+            const endpoints = DirectEndpoints.withHttpsAddressEndpoint(
+              event.endpoints,
+              current.settings.httpsAddress,
+            );
+            if (JSON.stringify(current.directEndpoints ?? []) === JSON.stringify(endpoints)) {
               return [current, []];
             }
-            const next = { ...current, directEndpoints: event.endpoints };
+            const next = { ...current, directEndpoints: endpoints };
             return [
               next,
               [
@@ -509,7 +514,7 @@ const withLateConfigDiscovery = <E, R>(
                   ? {
                       version: 1,
                       type: "discoveryUpdated",
-                      payload: { directEndpoints: event.endpoints },
+                      payload: { directEndpoints: endpoints },
                     }
                   : { version: 1, type: "snapshot", config: next },
               ],
@@ -524,8 +529,35 @@ const withLateConfigDiscovery = <E, R>(
           case "providerStatuses":
             return [{ ...current, providers: event.payload.providers }, [event]];
           case "settingsUpdatedWithLabel": {
-            const updated = { ...current, settings: event.event.payload.settings };
-            if (event.label === current.environment.label) return [updated, [event.event]];
+            const withAddress = DirectEndpoints.withHttpsAddressEndpoint(
+              current.directEndpoints ?? [],
+              event.event.payload.settings.httpsAddress,
+            );
+            const endpoints =
+              JSON.stringify(current.directEndpoints ?? []) !== JSON.stringify(withAddress)
+                ? withAddress
+                : undefined;
+            const updated = {
+              ...current,
+              settings: event.event.payload.settings,
+              ...(endpoints === undefined ? {} : { directEndpoints: endpoints }),
+            };
+            if (event.label === current.environment.label) {
+              if (endpoints === undefined) return [updated, [event.event]];
+              return [
+                updated,
+                discoveryDeltas
+                  ? [
+                      event.event,
+                      {
+                        version: 1,
+                        type: "discoveryUpdated",
+                        payload: { directEndpoints: endpoints },
+                      },
+                    ]
+                  : [{ version: 1, type: "snapshot", config: updated }],
+              ];
+            }
             // Clients read the environment's label from snapshots, so a rename resends one.
             const next = {
               ...updated,
@@ -4458,6 +4490,15 @@ export const layerWsRpc = (
                 ...(remoteResult?._tag === "Success"
                   ? { remoteOpenTargets: remoteResult.value }
                   : {}),
+                // Discovery may have read the address before these settings were read.
+                ...(config.directEndpoints === undefined
+                  ? {}
+                  : {
+                      directEndpoints: DirectEndpoints.withHttpsAddressEndpoint(
+                        config.directEndpoints,
+                        config.settings.httpsAddress,
+                      ),
+                    }),
               };
               const updates = withLateConfigDiscovery(
                 initialConfig,

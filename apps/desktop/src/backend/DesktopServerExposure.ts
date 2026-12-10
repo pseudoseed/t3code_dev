@@ -305,6 +305,20 @@ export class DesktopTailscaleServePersistenceError extends Schema.TaggedError<De
   }
 }
 
+export class DesktopFixedPortPersistenceError extends Schema.TaggedError<DesktopFixedPortPersistenceError>()(
+  "DesktopFixedPortPersistenceError",
+  {
+    fixedPort: Schema.NullOr(Schema.Number),
+    cause: Schema.instanceOf(DesktopAppSettings.DesktopSettingsWriteError),
+  },
+) {
+  override get message(): string {
+    return this.fixedPort === null
+      ? "Failed to stop keeping the desktop backend port."
+      : `Failed to keep the desktop backend on port ${this.fixedPort}.`;
+  }
+}
+
 export const DesktopServerExposureSetModeError = Schema.Union([
   DesktopServerExposureNoNetworkAddressError,
   DesktopServerExposureModePersistenceError,
@@ -342,6 +356,9 @@ export class DesktopServerExposure extends Context.Service<
     readonly setMode: (
       mode: DesktopServerExposureMode,
     ) => Effect.Effect<DesktopServerExposureChange, DesktopServerExposureSetModeError>;
+    readonly setFixedPort: (
+      fixed: boolean,
+    ) => Effect.Effect<DesktopServerExposureState, DesktopFixedPortPersistenceError>;
     readonly setTailscaleServeEnabled: (input: {
       readonly enabled: boolean;
       readonly port?: number;
@@ -362,6 +379,7 @@ interface RuntimeState {
   readonly advertisedHost: Option.Option<string>;
   readonly tailscaleServeEnabled: boolean;
   readonly tailscaleServePort: number;
+  readonly fixedPort: number | null;
 }
 
 interface ResolvedRuntimeState {
@@ -387,6 +405,8 @@ const toContractState = (state: RuntimeState): DesktopServerExposureState => ({
   advertisedHost: Option.getOrNull(state.advertisedHost),
   tailscaleServeEnabled: state.tailscaleServeEnabled,
   tailscaleServePort: state.tailscaleServePort,
+  port: state.port,
+  fixedPort: state.fixedPort,
 });
 
 const toBackendConfig = (state: RuntimeState): DesktopServerExposureBackendConfig => ({
@@ -424,6 +444,7 @@ function runtimeStateFromResolvedExposure(input: {
     advertisedHost: Option.fromNullishOr(input.exposure.advertisedHost),
     tailscaleServeEnabled: input.settings.tailscaleServeEnabled,
     tailscaleServePort: input.settings.tailscaleServePort,
+    fixedPort: input.settings.fixedBackendPort,
   };
 }
 
@@ -689,6 +710,20 @@ export const make = Effect.gen(function* () {
     changePermit.withPermit,
   );
 
+  // The backend already runs on the port being kept, so saving it needs no relaunch.
+  const setFixedPort = Effect.fn("desktop.serverExposure.setFixedPort")(function* (fixed: boolean) {
+    const current = yield* Ref.get(stateRef);
+    // Before the backend has a port there is nothing to keep.
+    if (fixed && current.port < 1) return toContractState(current);
+    const fixedPort = fixed ? current.port : null;
+    yield* Effect.annotateCurrentSpan({ fixedPort });
+    yield* desktopSettings
+      .setFixedBackendPort(fixedPort)
+      .pipe(Effect.mapError((cause) => new DesktopFixedPortPersistenceError({ fixedPort, cause })));
+    const nextState = yield* Ref.updateAndGet(stateRef, (state) => ({ ...state, fixedPort }));
+    return toContractState(nextState);
+  }, changePermit.withPermit);
+
   const getAdvertisedEndpoints = Effect.gen(function* () {
     const currentNetworkInterfaces = yield* readNetworkInterfaces;
     const state = yield* readCurrentState(currentNetworkInterfaces);
@@ -724,6 +759,7 @@ export const make = Effect.gen(function* () {
     backendConfig,
     configureFromSettings,
     setMode,
+    setFixedPort,
     setTailscaleServeEnabled,
     getAdvertisedEndpoints,
   });

@@ -1907,6 +1907,55 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))(
       }).pipe(Effect.provide(layerServerSettings(policy))),
     );
 
+    it.effect("reports no HTTPS address while the policy allows no remote clients", () => {
+      const localOnly: ManagedPolicyDocument = {
+        schemaVersion: 1,
+        organization: "Example Corp",
+        limits: { clients: ["desktop", "local-browser"] },
+      };
+      return Effect.gen(function* () {
+        const service = yield* ServerSettingsModule.ServerSettingsService;
+        const config = yield* ServerConfig.ServerConfig;
+        const fs = yield* FileSystem.FileSystem;
+        yield* fs.writeFileString(
+          config.settingsPath,
+          JSON.stringify({ httpsAddress: "https://studio.example.test" }),
+        );
+        assert.equal((yield* service.getSettings).httpsAddress, "");
+        assert.equal(yield* ServerSettingsModule.readEffectiveHttpsAddress, "");
+      }).pipe(
+        Effect.provide(
+          Layer.merge(layerServerSettings(localOnly), ManagedPolicy.layerTest(localOnly)),
+        ),
+      );
+    });
+
+    it.effect("gives `t3 pair` the locked HTTPS address over the one in the file", () =>
+      Effect.gen(function* () {
+        const config = yield* ServerConfig.ServerConfig;
+        const fs = yield* FileSystem.FileSystem;
+        yield* fs.writeFileString(
+          config.settingsPath,
+          JSON.stringify({ httpsAddress: "https://old.example.test" }),
+        );
+        assert.equal(
+          yield* ServerSettingsModule.readEffectiveHttpsAddress,
+          "https://new.example.test",
+        );
+      }).pipe(
+        Effect.provide(
+          Layer.merge(
+            ManagedPolicy.layerTest({
+              schemaVersion: 1,
+              organization: "Example Corp",
+              settings: { httpsAddress: { value: "https://new.example.test", locked: true } },
+            }),
+            ServerConfig.layerTest(process.cwd(), { prefix: "t3code-server-settings-test-" }),
+          ),
+        ),
+      ),
+    );
+
     it.effect("lays locks over the user's own and per-project values without persisting them", () =>
       Effect.gen(function* () {
         const service = yield* ServerSettingsModule.ServerSettingsService;

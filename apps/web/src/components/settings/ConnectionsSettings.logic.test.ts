@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  httpsAddressEndpoint,
   isServerNetworkAccessible,
   resolveCurrentOriginPairingUrl,
   selectQrEndpointOption,
@@ -83,5 +84,16 @@ describe("isServerNetworkAccessible", () => {
     { authPolicy: "loopback-browser", directEndpoints: served, expected: true },
   ] as const)("$authPolicy with $directEndpoints.length endpoints", (row) => {
     expect(isServerNetworkAccessible(row)).toBe(row.expected);
+  });
+});
+
+describe("httpsAddressEndpoint", () => {
+  const serverConfig = {
+    environment: { capabilities: { httpsAddressSetting: true } },
+    settings: { httpsAddress: "https://studio.example.com" },
+  };
+  it("is unavailable for pairing while the app runs off the port the proxy forwards to", () => {
+    expect(httpsAddressEndpoint(serverConfig)?.status).toBe("available");
+    expect(httpsAddressEndpoint(serverConfig, undefined, true)?.status).toBe("unavailable");
   });
 });

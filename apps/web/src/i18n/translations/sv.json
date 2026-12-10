@@ -16563,6 +16563,7 @@
       }
     ]
   ],
+  "8f4a879ea1fd02bf": "HTTPS-adress",
   "a5352b78d2b927b7": "Enheter på samma nätverk",
   "bcc6fe6a75afe4c6": "Enheter på ditt privata nätverk",
   "ceeec3aac269c31b": "Kan nås från var som helst",
@@ -16573,6 +16574,8 @@
   "423906ca882e2e7a": "Kunde inte uppdatera nätverksåtkomsten",
   "b676c03278242d7b": "Det gick inte att konfigurera Tailscale HTTPS.",
   "4a429c57c9be8024": "Kunde inte konfigurera Tailscale HTTPS",
+  "86495166066004a4": "Det gick inte att spara porten.",
+  "5ee7b06d8d14ccac": "Kunde inte spara porten",
   "40c0719e5564bdfa": "Det gick inte att inaktivera Tailscale HTTPS.",
   "79cca4d998390db3": "Kunde inte inaktivera Tailscale HTTPS",
   "013949ad896e32ac": "Det gick inte att återkalla parkopplingslänken.",
@@ -16618,6 +16621,24 @@
   "d239ed7c6e542da6": "Endast WSL",
   "89f8ef8eabde01e0": "Kör bara WSL-backenden. PseudoCode startar om när detta ändras.",
   "ba3bf51fa2a6ae22": "Kör endast WSL",
+  "26c5720b0a1b15b9": "Fast port",
+  "6d2826fcf60e88d3": [
+    "Din proxy når den här appen på 127.0.0.1:",
+    ["port"],
+    ". Behåll den här porten varje gång appen startar."
+  ],
+  "1aa9fbc51dddf8de": [
+    "Port ",
+    ["fixedPort"],
+    " användes när appen startade, så den körs på ",
+    ["port"],
+    ". Frigör port ",
+    ["fixedPort"],
+    " och starta om appen, eller stäng av och slå på det här för att behålla ",
+    ["port"],
+    "."
+  ],
+  "23b40aa507abb009": "Behåll den här porten",
   "6a8d63ab52d247dd": "Använd Tailscale Serve för att exponera den här backenden via en HTTPS-URL i MagicDNS.",
   "98d6a6eacdf5ff2b": "Aktivera Tailscale HTTPS",
   "8eb707d9834e4ba3": ["Nås på ", ["url"]],
@@ -17308,6 +17329,12 @@
   "6a328224de0502b9": "standard",
   "3a6db4ed8fb7bb53": "Sök teckensnitt…",
   "ea08337bcadd35b4": "Inga teckensnitt hittades.",
+  "5b84f5d2cbeb2007": "Där din egen HTTPS-proxy serverar den här datorn. Länkar från andra datorer, parkopplingslänkar och enheter använder den.",
+  "1e7c2eae571f8fba": [
+    "Det gick inte att använda ",
+    ["address"],
+    ". Ange en https-adress utan sökväg, till exempel https://studio.example.com."
+  ],
   "552e844450a93349": "Det finns inga webbläsarprofildata att rensa.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Ljust",
@@ -21485,6 +21512,7 @@
   "5c848638dd4603b3": "stäng av slå på inaktivera aktivera lokal server agenter bara fjärr starta om",
   "58a065da212cdd50": "Nätverksåtkomst",
   "9664d6196205ab00": "exponera backend fjärr parkoppling lokal dator gränssnitt värd starta om",
+  "878a0cfc3aa2565c": "proxy caddy nginx tls certifikat domän dns egen url",
   "e40a92cba662a890": "serve magicdns slutpunkt fjärr säkert nätverk",
   "da569a02e37e8e7a": "windows subsystem linux distro andra server projekt stoppa windows backend starta om bara wsl",
   "8e35418e7d8df684": "hanterad tunnel moln andra enheter fjärr tunnlar gräns t3 chat",

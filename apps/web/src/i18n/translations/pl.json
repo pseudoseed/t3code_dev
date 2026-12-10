@@ -18012,6 +18012,7 @@
       }
     ]
   ],
+  "8f4a879ea1fd02bf": "Adres HTTPS",
   "a5352b78d2b927b7": "Urządzenia w tej samej sieci",
   "bcc6fe6a75afe4c6": "Urządzenia w Twojej sieci prywatnej",
   "ceeec3aac269c31b": "Osiągalne z dowolnego miejsca",
@@ -18022,6 +18023,8 @@
   "423906ca882e2e7a": "Nie udało się zaktualizować dostępu do sieci",
   "b676c03278242d7b": "Nie udało się skonfigurować Tailscale HTTPS.",
   "4a429c57c9be8024": "Nie udało się skonfigurować Tailscale HTTPS",
+  "86495166066004a4": "Nie udało się zapisać portu.",
+  "5ee7b06d8d14ccac": "Nie można zapisać portu",
   "40c0719e5564bdfa": "Nie udało się wyłączyć Tailscale HTTPS.",
   "79cca4d998390db3": "Nie udało się wyłączyć Tailscale HTTPS",
   "013949ad896e32ac": "Nie udało się unieważnić linku parowania.",
@@ -18066,6 +18069,24 @@
   "d239ed7c6e542da6": "Tylko WSL",
   "89f8ef8eabde01e0": "Uruchamia tylko backend WSL. PseudoCode uruchamia się ponownie po zmianie.",
   "ba3bf51fa2a6ae22": "Uruchamiaj tylko WSL",
+  "26c5720b0a1b15b9": "Stały port",
+  "6d2826fcf60e88d3": [
+    "Twój serwer proxy łączy się z tą aplikacją pod adresem 127.0.0.1:",
+    ["port"],
+    ". Zachowuj ten port przy każdym uruchomieniu aplikacji."
+  ],
+  "1aa9fbc51dddf8de": [
+    "Port ",
+    ["fixedPort"],
+    " był zajęty podczas uruchamiania aplikacji, więc działa ona na porcie ",
+    ["port"],
+    ". Zwolnij port ",
+    ["fixedPort"],
+    " i uruchom aplikację ponownie albo wyłącz i włącz tę opcję, aby zachować port ",
+    ["port"],
+    "."
+  ],
+  "23b40aa507abb009": "Zachowaj ten port",
   "6a8d63ab52d247dd": "Użyj Tailscale Serve, aby udostępnić ten backend przez adres URL HTTPS MagicDNS.",
   "98d6a6eacdf5ff2b": "Włącz Tailscale HTTPS",
   "8eb707d9834e4ba3": ["Osiągalne pod ", ["url"]],
@@ -18803,6 +18824,12 @@
   "6a328224de0502b9": "domyślna",
   "3a6db4ed8fb7bb53": "Szukaj czcionek…",
   "ea08337bcadd35b4": "Nie znaleziono czcionek.",
+  "5b84f5d2cbeb2007": "Adres, pod którym Twój własny serwer proxy HTTPS udostępnia ten komputer. Używają go powiązania z innych komputerów, linki parowania i urządzenia.",
+  "1e7c2eae571f8fba": [
+    "Nie można użyć ",
+    ["address"],
+    ". Wpisz adres https bez ścieżki, na przykład https://studio.example.com."
+  ],
   "552e844450a93349": "Brak danych profilu przeglądarki do wyczyszczenia.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Jasny",
@@ -23079,6 +23106,7 @@
   "5c848638dd4603b3": "wyłącz włącz wyłącz włącz lokalny serwer agenci tylko zdalnie restart",
   "58a065da212cdd50": "Dostęp sieciowy",
   "9664d6196205ab00": "eksponuj backend zdalne parowanie lokalna maszyna interfejsy host restart",
+  "878a0cfc3aa2565c": "proxy caddy nginx tls certyfikat domena dns własny url",
   "e40a92cba662a890": "serve magicdns punkt końcowy zdalny bezpieczna sieć",
   "da569a02e37e8e7a": "windows subsystem linux dystrybucja drugi serwer projekty stop windows backend restart tylko wsl",
   "8e35418e7d8df684": "zarządzany tunel chmura inne urządzenia zdalne tunele limit t3 chat",

@@ -2238,12 +2238,25 @@ it.effect(
       });
       yield* acknowledge;
 
+      // A set HTTPS address is reported at once and survives discovery that started before it.
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const custom = { kind: "custom" as const, httpBaseUrl: "https://config-delta.example/" };
+      yield* settings.updateSettings({ httpsAddress: "https://config-delta.example" });
+      assert.equal((yield* Queue.take(responses)).type, "settingsUpdated");
+      yield* acknowledge;
+      assert.deepEqual(yield* Queue.take(responses), {
+        version: 1,
+        type: "discoveryUpdated",
+        payload: { directEndpoints: [...bound, custom] },
+      });
+      yield* acknowledge;
+
       yield* Deferred.succeed(finishDirect, undefined);
       const directEvent = yield* Queue.take(responses);
       assert.deepEqual(directEvent, {
         version: 1,
         type: "discoveryUpdated",
-        payload: { directEndpoints: endpoints },
+        payload: { directEndpoints: [...endpoints, custom] },
       });
       yield* acknowledge;
 
@@ -2262,6 +2275,16 @@ it.effect(
 
       const deltaBytes = JSON.stringify([remoteEvent, directEvent, editorsEvent]).length;
       assert.isBelow(deltaBytes, snapshotBytes * 0.25);
+
+      yield* settings.updateSettings({ httpsAddress: "" });
+      assert.equal((yield* Queue.take(responses)).type, "settingsUpdated");
+      yield* acknowledge;
+      assert.deepEqual(yield* Queue.take(responses), {
+        version: 1,
+        type: "discoveryUpdated",
+        payload: { directEndpoints: endpoints },
+      });
+      yield* acknowledge;
 
       yield* server.write(0, { _tag: "Interrupt", requestId, interruptors: [] });
     }).pipe(

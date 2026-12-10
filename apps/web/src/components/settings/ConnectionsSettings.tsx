@@ -37,6 +37,7 @@ import { isLocalEnvironmentDisabled } from "../../localEnvironment";
 import {
   applyWslEnableSelection,
   connectDeviceName,
+  httpsAddressEndpoint,
   isWslSettingsRowVisible,
   missingTailscaleEndpointDescription,
   resolveLocalVersionStatusLabel,
@@ -47,6 +48,7 @@ import { useAccessEnvironment } from "./useAccessEnvironment";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import { ManagedByOrganization } from "../ManagedPolicy";
 import { LocalEnvironmentSetting } from "./LocalEnvironmentSetting";
+import { HttpsAddressSetting } from "./HttpsAddressSetting";
 import { useSearchableSetting } from "./settingsSearch";
 import { ConnectDeviceApprovalSettings } from "./ConnectDeviceApprovalSettings";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
@@ -404,6 +406,7 @@ function ConnectionsSettingsContent({
     useState<EnvironmentId | null>(null);
   const [isUpdatingDesktopServerExposure, setIsUpdatingDesktopServerExposure] = useState(false);
   const [isUpdatingTailscaleServe, setIsUpdatingTailscaleServe] = useState(false);
+  const [isUpdatingFixedPort, setIsUpdatingFixedPort] = useState(false);
   const [isUpdatingWslBackend, setIsUpdatingWslBackend] = useState(false);
   const [desktopWslMutationError, setDesktopWslMutationError] = useState<string | null>(null);
   type PendingWslChange =
@@ -593,6 +596,38 @@ function ConnectionsSettingsContent({
       );
     }
     setIsUpdatingTailscaleServe(false);
+  };
+
+  const handleFixedPortChange = async (fixed: boolean) => {
+    const setFixedServerPort = desktopBridge?.setFixedServerPort;
+    if (
+      !setFixedServerPort ||
+      primaryEnvironmentId === null ||
+      !readEnvironmentScope(primaryEnvironmentId, AuthEnvironmentMaintainScope)
+    )
+      return;
+    setIsUpdatingFixedPort(true);
+    setDesktopServerExposureMutationError(null);
+    const settled = await settlePromise(async () => {
+      await setFixedServerPort(fixed);
+      refreshDesktopNetworkAccessState();
+    });
+    if (settled._tag === "Failure") {
+      const error = Cause.squash(settled.cause);
+      const message =
+        error instanceof Error
+          ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
+          : gt`Failed to save the port.`;
+      setDesktopServerExposureMutationError(message);
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Could not save the port`,
+          description: message,
+        }),
+      );
+    }
+    setIsUpdatingFixedPort(false);
   };
 
   const handleStartTailscaleServeSetup = (endpoint: AdvertisedEndpoint) => {
@@ -856,14 +891,35 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
   const visibleDesktopNetworkAdvertisedEndpoints = isLocalBackendNetworkAccessible
     ? desktopAdvertisedEndpoints.filter((endpoint) => !isTailscaleHttpsEndpoint(endpoint))
     : [];
-  const visibleDesktopAdvertisedEndpoints = tailscaleHttpsEndpoint
-    ? [...visibleDesktopNetworkAdvertisedEndpoints, tailscaleHttpsEndpoint]
-    : visibleDesktopNetworkAdvertisedEndpoints;
+  const accessHttpsAddressEndpoint = httpsAddressEndpoint(
+    accessEnvironment?.serverConfig ?? null,
+    m,
+    isPrimaryAccess &&
+      desktopServerExposureState !== null &&
+      desktopServerExposureState.fixedPort !== null &&
+      desktopServerExposureState.fixedPort !== desktopServerExposureState.port,
+  );
+  const visibleDesktopAdvertisedEndpoints = [
+    ...visibleDesktopNetworkAdvertisedEndpoints,
+    ...(tailscaleHttpsEndpoint ? [tailscaleHttpsEndpoint] : []),
+    ...(accessHttpsAddressEndpoint ? [accessHttpsAddressEndpoint] : []),
+  ];
   const defaultDesktopNetworkAdvertisedEndpoint = selectPairingEndpoint(
     visibleDesktopNetworkAdvertisedEndpoints,
     defaultAdvertisedEndpointKey,
   );
+  const chosenAdvertisedEndpoint =
+    defaultAdvertisedEndpointKey === null
+      ? undefined
+      : visibleDesktopAdvertisedEndpoints.find(
+          (endpoint) =>
+            endpoint.status !== "unavailable" &&
+            endpointDefaultPreferenceKey(endpoint) === defaultAdvertisedEndpointKey,
+        );
+  // An address the user set is where they mean pairing links to go, unless they picked another.
   const defaultDesktopAdvertisedEndpoint =
+    chosenAdvertisedEndpoint ??
+    (accessHttpsAddressEndpoint?.status === "available" ? accessHttpsAddressEndpoint : null) ??
     defaultDesktopNetworkAdvertisedEndpoint ??
     selectPairingEndpoint(
       tailscaleHttpsEndpoint ? [tailscaleHttpsEndpoint] : [],
@@ -1150,6 +1206,29 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
     );
   };
 
+  // A proxy on this machine points at the backend's port, so a port that moves breaks it.
+  const renderFixedPortRow = (state: DesktopServerExposureState) => (
+    <SettingsRow
+      title={gt`Fixed port`}
+      description={gt`Your proxy reaches this app at 127.0.0.1:${{ port: String(state.port) }}. Keep this port every time the app starts.`}
+      status={
+        state.fixedPort !== null && state.fixedPort !== state.port ? (
+          <span className="block text-destructive">
+            {gt`Port ${{ fixedPort: String(state.fixedPort) }} was in use when the app started, so it runs on ${{ port: String(state.port) }}. Free port ${{ fixedPort: String(state.fixedPort) }} and restart the app, or turn this off and on to keep ${{ port: String(state.port) }}.`}
+          </span>
+        ) : null
+      }
+      control={
+        <Switch
+          checked={state.fixedPort !== null}
+          disabled={isUpdatingFixedPort}
+          onCheckedChange={(checked) => void handleFixedPortChange(checked)}
+          aria-label={gt`Keep this port`}
+        />
+      }
+    />
+  );
+
   const renderTailscaleRow = () => (
     <SettingsRow
       title={searchableSetting("tailscale-https").title}
@@ -1308,6 +1387,11 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
     (accessPolicy !== undefined && isManagedSettingPath(accessPolicy, "enablePreviewTunnel")
       ? gt`Managed by ${{ organization: accessPolicy.organization }}.`
       : undefined);
+  const httpsAddressDenial =
+    managedCapabilityDenial(accessPolicy, "remoteClients", m) ??
+    (accessPolicy !== undefined && isManagedSettingPath(accessPolicy, "httpsAddress")
+      ? gt`Managed by ${{ organization: accessPolicy.organization }}.`
+      : undefined);
   const primarySettings = (
     <>
       {accessEnvironmentPicker}
@@ -1433,6 +1517,21 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             ) : canManageLocalBackend ? (
               renderDisabledNetworkAccessRow()
             ) : null}
+            {accessServerConfig?.environment.capabilities.httpsAddressSetting ? (
+              <HttpsAddressSetting
+                key={accessEnvironmentId}
+                value={accessServerConfig.settings.httpsAddress}
+                canWrite={canWriteAccess}
+                managed={httpsAddressDenial}
+                onSave={(httpsAddress) => void updateAccessSettings({ httpsAddress })}
+              />
+            ) : null}
+            {canManageLocalBackend &&
+            desktopBridge?.setFixedServerPort &&
+            desktopServerExposureState &&
+            (accessHttpsAddressEndpoint !== null || desktopServerExposureState.fixedPort !== null)
+              ? renderFixedPortRow(desktopServerExposureState)
+              : null}
             {canReadRelay || canManageRelay ? (
               <CloudLinkRow
                 environmentId={accessEnvironmentId}

@@ -16721,6 +16721,7 @@
       }
     ]
   ],
+  "8f4a879ea1fd02bf": "HTTPS-Adresse",
   "a5352b78d2b927b7": "Geräte im selben Netzwerk",
   "bcc6fe6a75afe4c6": "Geräte in deinem privaten Netzwerk",
   "ceeec3aac269c31b": "Von überall erreichbar",
@@ -16731,6 +16732,8 @@
   "423906ca882e2e7a": "Netzwerkzugriff konnte nicht aktualisiert werden",
   "b676c03278242d7b": "Tailscale HTTPS konnte nicht konfiguriert werden.",
   "4a429c57c9be8024": "Tailscale HTTPS konnte nicht eingerichtet werden",
+  "86495166066004a4": "Der Port konnte nicht gespeichert werden.",
+  "5ee7b06d8d14ccac": "Port konnte nicht gespeichert werden",
   "40c0719e5564bdfa": "Tailscale HTTPS konnte nicht deaktiviert werden.",
   "79cca4d998390db3": "Tailscale HTTPS konnte nicht deaktiviert werden",
   "013949ad896e32ac": "Der Kopplungslink konnte nicht widerrufen werden.",
@@ -16775,6 +16778,24 @@
   "d239ed7c6e542da6": "Nur WSL",
   "89f8ef8eabde01e0": "Nur das WSL-Backend ausführen. PseudoCode startet neu, wenn sich dies ändert.",
   "ba3bf51fa2a6ae22": "Nur WSL ausführen",
+  "26c5720b0a1b15b9": "Fester Port",
+  "6d2826fcf60e88d3": [
+    "Dein Proxy erreicht diese App unter 127.0.0.1:",
+    ["port"],
+    ". Diesen Port bei jedem Start der App beibehalten."
+  ],
+  "1aa9fbc51dddf8de": [
+    "Port ",
+    ["fixedPort"],
+    " war beim Start der App belegt, daher läuft sie auf ",
+    ["port"],
+    ". Gib Port ",
+    ["fixedPort"],
+    " frei und starte die App neu, oder schalte dies aus und wieder ein, um ",
+    ["port"],
+    " beizubehalten."
+  ],
+  "23b40aa507abb009": "Diesen Port beibehalten",
   "6a8d63ab52d247dd": "Tailscale Serve verwenden, um dieses Backend über eine MagicDNS-HTTPS-URL freizugeben.",
   "98d6a6eacdf5ff2b": "Tailscale HTTPS aktivieren",
   "8eb707d9834e4ba3": ["Erreichbar unter ", ["url"]],
@@ -17487,6 +17508,11 @@
   "6a328224de0502b9": "Standard",
   "3a6db4ed8fb7bb53": "Schriften suchen…",
   "ea08337bcadd35b4": "Keine Schriften gefunden.",
+  "5b84f5d2cbeb2007": "Wo dein eigener HTTPS-Proxy diesen Rechner bereitstellt. Verknüpfungen von anderen Rechnern, Kopplungslinks und Geräte verwenden diese Adresse.",
+  "1e7c2eae571f8fba": [
+    ["address"],
+    " kann nicht verwendet werden. Gib eine https-Adresse ohne Pfad ein, zum Beispiel https://studio.example.com."
+  ],
   "552e844450a93349": "Es sind keine Browser-Profildaten zum Löschen verfügbar.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Hell",
@@ -21672,6 +21698,7 @@
   "5c848638dd4603b3": "ausschalten einschalten deaktivieren aktivieren lokaler server agenten nur remote neustart",
   "58a065da212cdd50": "Netzwerkzugriff",
   "9664d6196205ab00": "backend freigeben remote kopplung lokaler rechner schnittstellen host neustart",
+  "878a0cfc3aa2565c": "proxy caddy nginx tls zertifikat domain dns eigene url",
   "e40a92cba662a890": "serve magicdns endpunkt remote sicher netzwerk",
   "da569a02e37e8e7a": "windows subsystem linux distro zweiter server projekte stoppen windows backend neustart nur wsl",
   "8e35418e7d8df684": "verwalteter tunnel cloud andere geräte remote tunnel limit t3 chat",

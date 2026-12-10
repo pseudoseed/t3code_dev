@@ -16722,6 +16722,7 @@
       }
     ]
   ],
+  "8f4a879ea1fd02bf": "Adresse HTTPS",
   "a5352b78d2b927b7": "Appareils sur le même réseau",
   "bcc6fe6a75afe4c6": "Appareils sur votre réseau privé",
   "ceeec3aac269c31b": "Joignable de partout",
@@ -16732,6 +16733,8 @@
   "423906ca882e2e7a": "Impossible de mettre à jour l’accès réseau",
   "b676c03278242d7b": "Échec de la configuration de Tailscale HTTPS.",
   "4a429c57c9be8024": "Impossible de configurer Tailscale HTTPS",
+  "86495166066004a4": "Impossible d’enregistrer le port.",
+  "5ee7b06d8d14ccac": "Impossible d’enregistrer le port",
   "40c0719e5564bdfa": "Échec de la désactivation de Tailscale HTTPS.",
   "79cca4d998390db3": "Impossible de désactiver Tailscale HTTPS",
   "013949ad896e32ac": "Échec de la révocation du lien d’appairage.",
@@ -16777,6 +16780,24 @@
   "d239ed7c6e542da6": "WSL uniquement",
   "89f8ef8eabde01e0": "Exécuter uniquement le backend WSL. PseudoCode redémarre quand ce paramètre change.",
   "ba3bf51fa2a6ae22": "Exécuter uniquement WSL",
+  "26c5720b0a1b15b9": "Port fixe",
+  "6d2826fcf60e88d3": [
+    "Votre proxy atteint cette app à l’adresse 127.0.0.1:",
+    ["port"],
+    ". Conserver ce port à chaque démarrage de l’app."
+  ],
+  "1aa9fbc51dddf8de": [
+    "Le port ",
+    ["fixedPort"],
+    " était utilisé au démarrage de l’app, elle s’exécute donc sur le port ",
+    ["port"],
+    ". Libérez le port ",
+    ["fixedPort"],
+    " et redémarrez l’app, ou désactivez puis réactivez cette option pour conserver le port ",
+    ["port"],
+    "."
+  ],
+  "23b40aa507abb009": "Conserver ce port",
   "6a8d63ab52d247dd": "Utiliser Tailscale Serve pour exposer ce backend via une URL HTTPS MagicDNS.",
   "98d6a6eacdf5ff2b": "Activer Tailscale HTTPS",
   "8eb707d9834e4ba3": ["Joignable à l’adresse ", ["url"]],
@@ -17484,6 +17505,12 @@
   "6a328224de0502b9": "par défaut",
   "3a6db4ed8fb7bb53": "Rechercher des polices…",
   "ea08337bcadd35b4": "Aucune police trouvée.",
+  "5b84f5d2cbeb2007": "L’adresse à laquelle votre propre proxy HTTPS sert cette machine. Les liens depuis d’autres machines, les liens d’appairage et les appareils l’utilisent.",
+  "1e7c2eae571f8fba": [
+    "Impossible d’utiliser ",
+    ["address"],
+    ". Saisissez une adresse https sans chemin, par exemple https://studio.example.com."
+  ],
   "552e844450a93349": "Aucune donnée de profil de navigateur à effacer.",
   "80015361e96c9fa9": "Système",
   "a5e20701f9d2dcdd": "Clair",
@@ -21710,6 +21737,7 @@
   "5c848638dd4603b3": "désactiver activer serveur local agents distant uniquement redémarrer",
   "58a065da212cdd50": "Accès réseau",
   "9664d6196205ab00": "exposer backend distant appairage machine locale interfaces hôte redémarrer",
+  "878a0cfc3aa2565c": "proxy caddy nginx tls certificat domaine dns url personnalisée",
   "e40a92cba662a890": "serve magicdns point de terminaison distant sécurisé réseau",
   "da569a02e37e8e7a": "windows sous-système linux distribution second serveur projets arrêter backend windows redémarrer wsl uniquement",
   "8e35418e7d8df684": "tunnel géré cloud autres appareils tunnels distants limite t3 chat",

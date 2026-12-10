@@ -16445,6 +16445,7 @@
       }
     ]
   ],
+  "8f4a879ea1fd02bf": "HTTPS address",
   "a5352b78d2b927b7": "Devices on the same network",
   "bcc6fe6a75afe4c6": "Devices on your private network",
   "ceeec3aac269c31b": "Reachable from anywhere",
@@ -16455,6 +16456,8 @@
   "423906ca882e2e7a": "Could not update network access",
   "b676c03278242d7b": "Failed to configure Tailscale HTTPS.",
   "4a429c57c9be8024": "Could not set up Tailscale HTTPS",
+  "86495166066004a4": "Failed to save the port.",
+  "5ee7b06d8d14ccac": "Could not save the port",
   "40c0719e5564bdfa": "Failed to disable Tailscale HTTPS.",
   "79cca4d998390db3": "Could not disable Tailscale HTTPS",
   "013949ad896e32ac": "Failed to revoke pairing link.",
@@ -16499,6 +16502,24 @@
   "d239ed7c6e542da6": "WSL only",
   "89f8ef8eabde01e0": "Run only the WSL backend. PseudoCode restarts when this changes.",
   "ba3bf51fa2a6ae22": "Run WSL only",
+  "26c5720b0a1b15b9": "Fixed port",
+  "6d2826fcf60e88d3": [
+    "Your proxy reaches this app at 127.0.0.1:",
+    ["port"],
+    ". Keep this port every time the app starts."
+  ],
+  "1aa9fbc51dddf8de": [
+    "Port ",
+    ["fixedPort"],
+    " was in use when the app started, so it runs on ",
+    ["port"],
+    ". Free port ",
+    ["fixedPort"],
+    " and restart the app, or turn this off and on to keep ",
+    ["port"],
+    "."
+  ],
+  "23b40aa507abb009": "Keep this port",
   "6a8d63ab52d247dd": "Use Tailscale Serve to expose this backend through a MagicDNS HTTPS URL.",
   "98d6a6eacdf5ff2b": "Enable Tailscale HTTPS",
   "8eb707d9834e4ba3": ["Reachable at ", ["url"]],
@@ -17194,6 +17215,12 @@
   "6a328224de0502b9": "default",
   "3a6db4ed8fb7bb53": "Search fonts…",
   "ea08337bcadd35b4": "No fonts found.",
+  "5b84f5d2cbeb2007": "Where your own HTTPS proxy serves this machine. Links from other machines, pairing links and devices use it.",
+  "1e7c2eae571f8fba": [
+    "Could not use ",
+    ["address"],
+    ". Enter an https address with no path, such as https://studio.example.com."
+  ],
   "552e844450a93349": "Browser profile data is not available to clear.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Light",
@@ -21336,6 +21363,7 @@
   "5c848638dd4603b3": "turn off on disable enable local server agents remote only restart",
   "58a065da212cdd50": "Network access",
   "9664d6196205ab00": "expose backend remote pairing local machine interfaces host restart",
+  "878a0cfc3aa2565c": "proxy caddy nginx tls certificate domain dns custom url",
   "e40a92cba662a890": "serve magicdns endpoint remote secure network",
   "da569a02e37e8e7a": "windows subsystem linux distro second server projects stop windows backend restart wsl only",
   "8e35418e7d8df684": "managed tunnel cloud other devices remote tunnels limit t3 chat",

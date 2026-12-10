@@ -242,6 +242,8 @@ describe("DesktopServerExposure", () => {
           advertisedHost: "192.168.1.20",
           tailscaleServeEnabled: false,
           tailscaleServePort: 443,
+          port: 4173,
+          fixedPort: null,
         });
 
         const backendConfig = yield* serverExposure.backendConfig;

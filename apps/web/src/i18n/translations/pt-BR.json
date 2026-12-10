@@ -16677,6 +16677,7 @@
       }
     ]
   ],
+  "8f4a879ea1fd02bf": "Endereço HTTPS",
   "a5352b78d2b927b7": "Dispositivos na mesma rede",
   "bcc6fe6a75afe4c6": "Dispositivos na sua rede privada",
   "ceeec3aac269c31b": "Acessível de qualquer lugar",
@@ -16687,6 +16688,8 @@
   "423906ca882e2e7a": "Não foi possível atualizar o acesso à rede",
   "b676c03278242d7b": "Falha ao configurar o Tailscale HTTPS.",
   "4a429c57c9be8024": "Não foi possível configurar o Tailscale HTTPS",
+  "86495166066004a4": "Não foi possível salvar a porta.",
+  "5ee7b06d8d14ccac": "Não foi possível salvar a porta",
   "40c0719e5564bdfa": "Falha ao desativar o Tailscale HTTPS.",
   "79cca4d998390db3": "Não foi possível desativar o Tailscale HTTPS",
   "013949ad896e32ac": "Falha ao revogar o link de pareamento.",
@@ -16732,6 +16735,24 @@
   "d239ed7c6e542da6": "Só WSL",
   "89f8ef8eabde01e0": "Executa só o backend do WSL. O PseudoCode reinicia quando isto muda.",
   "ba3bf51fa2a6ae22": "Executar só o WSL",
+  "26c5720b0a1b15b9": "Porta fixa",
+  "6d2826fcf60e88d3": [
+    "Seu proxy acessa este app em 127.0.0.1:",
+    ["port"],
+    ". Manter esta porta sempre que o app iniciar."
+  ],
+  "1aa9fbc51dddf8de": [
+    "A porta ",
+    ["fixedPort"],
+    " estava em uso quando o app iniciou, então ele está na porta ",
+    ["port"],
+    ". Libere a porta ",
+    ["fixedPort"],
+    " e reinicie o app, ou desative e ative esta opção para manter a porta ",
+    ["port"],
+    "."
+  ],
+  "23b40aa507abb009": "Manter esta porta",
   "6a8d63ab52d247dd": "Usa o Tailscale Serve para expor este backend por uma URL HTTPS do MagicDNS.",
   "98d6a6eacdf5ff2b": "Ativar o Tailscale HTTPS",
   "8eb707d9834e4ba3": ["Acessível em ", ["url"]],
@@ -17435,6 +17456,12 @@
   "6a328224de0502b9": "padrão",
   "3a6db4ed8fb7bb53": "Pesquisar fontes…",
   "ea08337bcadd35b4": "Nenhuma fonte encontrada.",
+  "5b84f5d2cbeb2007": "Onde o seu próprio proxy HTTPS serve esta máquina. Vínculos de outras máquinas, links de pareamento e dispositivos usam esse endereço.",
+  "1e7c2eae571f8fba": [
+    "Não foi possível usar ",
+    ["address"],
+    ". Digite um endereço https sem caminho, como https://studio.example.com."
+  ],
   "552e844450a93349": "Os dados do perfil do navegador não estão disponíveis para limpeza.",
   "80015361e96c9fa9": "Sistema",
   "a5e20701f9d2dcdd": "Claro",
@@ -21618,6 +21645,7 @@
   "5c848638dd4603b3": "desligar ligar desativar ativar servidor local agentes só remoto reiniciar",
   "58a065da212cdd50": "Acesso à rede",
   "9664d6196205ab00": "expor backend remoto pareamento máquina local interfaces host reiniciar",
+  "878a0cfc3aa2565c": "proxy caddy nginx tls certificado domínio dns url personalizada",
   "e40a92cba662a890": "serve magicdns endpoint remoto seguro rede",
   "da569a02e37e8e7a": "windows subsystem linux distro segundo servidor projetos parar backend do windows reiniciar só wsl",
   "8e35418e7d8df684": "túnel gerenciado nuvem outros dispositivos remoto túneis limite t3 chat",

@@ -1023,8 +1023,11 @@ export function environmentThemeFileHasColors(file: EnvironmentThemeFile): boole
   );
 }
 
-/** tailnet means this machine's Tailscale interface; other private addresses are lan. */
-export const ServerDirectEndpointKind = Schema.Literals(["lan", "tailnet"]);
+/**
+ * tailnet means this machine's Tailscale interface; other private addresses are lan; custom is
+ * the HTTPS address the user set for this server (`httpsAddress`).
+ */
+export const ServerDirectEndpointKind = Schema.Literals(["lan", "tailnet", "custom"]);
 export type ServerDirectEndpointKind = typeof ServerDirectEndpointKind.Type;
 
 export const ServerDirectEndpoint = Schema.Struct({

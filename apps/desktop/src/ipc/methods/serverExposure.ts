@@ -41,6 +41,16 @@ export const setServerExposureMode = DesktopIpc.makeIpcMethod({
   }),
 });
 
+export const setFixedServerPort = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.SET_FIXED_SERVER_PORT_CHANNEL,
+  payload: Schema.Boolean,
+  result: DesktopServerExposureStateSchema,
+  handler: Effect.fn("desktop.ipc.serverExposure.setFixedPort")(function* (fixed) {
+    const serverExposure = yield* DesktopServerExposure.DesktopServerExposure;
+    return yield* serverExposure.setFixedPort(fixed);
+  }),
+});
+
 export const setTailscaleServeEnabled = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.SET_TAILSCALE_SERVE_ENABLED_CHANNEL,
   payload: SetTailscaleServeEnabledInput,

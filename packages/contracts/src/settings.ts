@@ -1030,6 +1030,56 @@ export type UsageLimitSourceConfig = typeof UsageLimitSourceConfig.Type;
 export const TextGeneratorKind = Schema.Literals(["openaiCompatible", "anthropic"]);
 export type TextGeneratorKind = typeof TextGeneratorKind.Type;
 
+/**
+ * The base URL an `httpsAddress` setting serves this machine at, or null when the setting is off or
+ * not an https origin. A path, query or login cannot be part of it: clients add their own paths.
+ */
+export const httpsAddressBaseUrl = (value: string): string | null => {
+  if (value === "") return null;
+  let url: URL;
+  try {
+    // Not `URL.parse`: clients run this unpolyfilled, and Safari before 18 lacks it.
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  // A trailing dot names the same host.
+  const host = url.hostname.replace(/\.$/, "");
+  // An IPv4 address, or one mapped into IPv6 such as [::ffff:7f00:1], by its first octet.
+  const mapped = /^\[::ffff:([\da-f]{1,4}):[\da-f]{1,4}\]$/.exec(host);
+  const firstOctet = mapped
+    ? Number.parseInt(mapped[1]!, 16) >> 8
+    : Number(/^(\d+)\.\d+\.\d+\.\d+$/.exec(host)?.[1]);
+  // A loopback or "any" address reaches whichever device opens it, never this server.
+  const loopback =
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host === "[::1]" ||
+    host === "[::]" ||
+    firstOctet === 127 ||
+    firstOctet === 0;
+  if (
+    loopback ||
+    url.protocol !== "https:" ||
+    url.username !== "" ||
+    url.password !== "" ||
+    url.search !== "" ||
+    url.hash !== "" ||
+    url.pathname !== "/"
+  ) {
+    return null;
+  }
+  return `${url.origin}/`;
+};
+
+export const HTTPS_ADDRESS_MAX_LENGTH = 2048;
+
+/** An https origin, or empty for none. */
+export const HttpsAddress = TrimmedString.check(
+  Schema.isMaxLength(HTTPS_ADDRESS_MAX_LENGTH),
+  Schema.makeFilter((value) => value === "" || httpsAddressBaseUrl(value) !== null),
+);
+
 const TextGeneratorBaseUrl = TrimmedNonEmptyString.check(
   Schema.isMaxLength(2048),
   Schema.makeFilter((value) => {
@@ -1587,6 +1637,11 @@ export const ServerSettings = Schema.Struct({
    * and tasks on another machine; tasks already running there finish.
    */
   linkedEnvironmentsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /**
+   * The https origin the user's own TLS proxy serves this machine at. Reported with the machine's
+   * addresses so links and pairing use it. Not checked here, so a bad hand edit is ignored at use.
+   */
+  httpsAddress: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   /**
    * Beta: thread groups, for this machine's threads on every client and for its agents. Off hides
    * groups and refuses agent edits; threads keep their group.
@@ -2287,6 +2342,7 @@ export const ServerSettingsPatch = Schema.Struct({
   hideTaggedThreads: Schema.optionalKey(Schema.Boolean),
   guestSharingEnabled: Schema.optionalKey(Schema.Boolean),
   linkedEnvironmentsEnabled: Schema.optionalKey(Schema.Boolean),
+  httpsAddress: Schema.optionalKey(HttpsAddress),
   threadGroupsEnabled: Schema.optionalKey(Schema.Boolean),
   workflowsEnabled: Schema.optionalKey(Schema.Boolean),
   workflowSkippedRunsKept: Schema.optionalKey(WorkflowSkippedRunsKept),
@@ -2399,7 +2455,12 @@ export function requiredScopesForServerSettingsPatch(
   let changesAccess = false;
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) continue;
-    if (key === "requireConnectDeviceApproval" || key === "enablePreviewTunnel") {
+    if (
+      key === "requireConnectDeviceApproval" ||
+      key === "enablePreviewTunnel" ||
+      // Clients send their credentials to this address.
+      key === "httpsAddress"
+    ) {
       changesAccess = true;
     } else if (
       key === "providers" ||
