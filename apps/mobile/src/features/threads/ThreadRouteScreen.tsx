@@ -94,6 +94,7 @@ import {
   resolvePreferredThreadWorktreePath,
   stagePendingTerminalLaunch,
 } from "../terminal/terminalLaunchContext";
+import { ThreadTerminalPane } from "../terminal/ThreadTerminalPane";
 import type { ThreadDetailScreenProps } from "./ThreadDetailScreen";
 import { ThreadScreenBinding, ThreadScreenFallback, ThreadScreenHost } from "./ThreadScreenHost";
 import { draftRouteIdentity } from "./thread-route-state";
@@ -698,7 +699,8 @@ function ThreadRouteContent(
 ) {
   const gt = useGT();
   const m = useMessages();
-  const { layout, showInspector, toggleAuxiliaryPane } = useAdaptiveWorkspaceLayout();
+  const { layout, showInspector, showInspectorColumn, toggleAuxiliaryPane } =
+    useAdaptiveWorkspaceLayout();
   const { connectionState } = useRemoteConnectionStatus();
   const { onReconnectEnvironment } = useRemoteConnections();
   const {
@@ -859,6 +861,13 @@ function ThreadRouteContent(
   // The chosen mode survives thread switches; "route" only applies while the route
   // supplies an inspector, which is also the default whenever it does.
   const [chosenInspectorMode, setChosenInspectorMode] = useState<ThreadInspectorMode | null>(null);
+  // The terminal belongs to the thread it opened in; another thread doesn't start a shell of its own.
+  const [terminalPane, setTerminalPane] = useState<{
+    readonly thread: string;
+    readonly terminalId: string | null;
+    readonly launch: number;
+  } | null>(null);
+  const threadTerminalPane = terminalPane?.thread === routeThreadIdentity ? terminalPane : null;
   const previewTarget = props.inspectorPresentation ? undefined : params.inspector;
   const inspectorMode = (() => {
     if (previewTarget) return "preview";
@@ -870,6 +879,9 @@ function ThreadRouteContent(
         : chosenInspectorMode === null || chosenInspectorMode === "route"
           ? "route"
           : chosenInspectorMode;
+    if (mode === "terminal" && threadTerminalPane === null) {
+      return props.renderInspector === undefined ? null : "route";
+    }
     return mode === "files" && selectedThreadCwd === null ? null : mode;
   })();
   const revealPreview = useEffectEvent(() => showInspector());
@@ -1044,6 +1056,18 @@ function ThreadRouteContent(
         }}
       />
     ) : null;
+  const renderTerminalInspector = () =>
+    threadTerminalPane !== null && environmentIdRaw !== null && threadId !== null ? (
+      <ThreadTerminalPane
+        // A project script staged for the terminal on screen needs a fresh mount to run.
+        key={threadTerminalPane.launch}
+        environmentId={environmentIdRaw}
+        threadId={threadId}
+        terminalId={threadTerminalPane.terminalId}
+        onSelectTerminal={(terminalId) => setTerminalPane({ ...threadTerminalPane, terminalId })}
+        onClosed={() => setTerminalPane(null)}
+      />
+    ) : null;
   const inspectorContent: InspectorContent | null =
     inspectorMode === null
       ? null
@@ -1058,6 +1082,9 @@ function ThreadRouteContent(
                     render: renderPreviewInspector,
                   },
                 ]
+              : []),
+            ...(inspectorMode === "terminal"
+              ? [{ key: "terminal", render: renderTerminalInspector }]
               : []),
             { key: "files", render: renderFilesInspector, prewarm: true },
             { key: "git", render: renderGitInspector, prewarm: true },
@@ -1118,6 +1145,26 @@ function ThreadRouteContent(
     }
   };
 
+  /** Opens the terminal beside the chat where the window has an inspector column. */
+  const openTerminalPane = (
+    terminalId: string | null,
+    options?: { readonly relaunch: boolean },
+  ) => {
+    const thread = routeThreadIdentity;
+    if (thread === null || props.inspectorPresentation || !showInspectorColumn()) return false;
+    navigation.setParams({ inspector: undefined });
+    setChosenInspectorMode("terminal");
+    setTerminalPane((current) => {
+      const open = current?.thread === thread ? current : null;
+      return {
+        thread,
+        terminalId: terminalId ?? open?.terminalId ?? null,
+        launch: (open?.launch ?? 0) + (options?.relaunch ? 1 : 0),
+      };
+    });
+    return true;
+  };
+
   const handleOpenTerminal = (nextTerminalId?: string | null) => {
     if (
       !selectedThread ||
@@ -1127,6 +1174,7 @@ function ThreadRouteContent(
     ) {
       return;
     }
+    if (openTerminalPane(nextTerminalId ?? null)) return;
 
     void navigation.navigate("ThreadTerminal", {
       environmentId: String(selectedThread.environmentId),
@@ -1134,6 +1182,16 @@ function ThreadRouteContent(
       ...(nextTerminalId ? { terminalId: nextTerminalId } : {}),
     });
   };
+  // Returning false lets the shortcut open the terminal's own page instead.
+  useHardwareKeyboardCommand(
+    "terminal",
+    useStableCallback(
+      () =>
+        navigation.isFocused() &&
+        Boolean(selectedThreadProject?.workspaceRoot) &&
+        openTerminalPane(null),
+    ),
+  );
 
   const handleOpenNewTerminal = () => {
     if (
@@ -1151,6 +1209,7 @@ function ThreadRouteContent(
         ? { uniqueSuffix: uuidv4() }
         : {}),
     });
+    if (openTerminalPane(nextId)) return;
     void navigation.navigate("ThreadTerminal", {
       environmentId: String(selectedThread.environmentId),
       threadId: String(selectedThread.id),
@@ -1203,6 +1262,7 @@ function ThreadRouteContent(
         stopOnSettle: script.stopOnSettle ?? false,
       },
     });
+    if (openTerminalPane(targetTerminalId, { relaunch: true })) return;
 
     void navigation.navigate("ThreadTerminal", {
       environmentId: String(selectedThread.environmentId),

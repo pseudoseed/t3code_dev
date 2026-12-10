@@ -11,12 +11,22 @@ export function useTerminalExitNavigation(target: {
   readonly environmentId: string;
   readonly threadId: string;
   readonly readFallbackTerminalId: () => string | null;
+  /** A terminal in a pane beside the chat switches or closes in place instead. */
+  readonly pane?: {
+    readonly selectTerminal: (terminalId: string) => void;
+    readonly close: () => void;
+  };
 }) {
   const navigation = useNavigation();
   const pendingRef = useRef(false);
 
   const navigateAway = useEffectEvent(() => {
     const fallbackTerminalId = target.readFallbackTerminalId();
+    if (target.pane) {
+      if (fallbackTerminalId !== null) target.pane.selectTerminal(fallbackTerminalId);
+      else target.pane.close();
+      return;
+    }
     if (fallbackTerminalId !== null) {
       navigation.dispatch(
         StackActions.replace("ThreadTerminal", {
