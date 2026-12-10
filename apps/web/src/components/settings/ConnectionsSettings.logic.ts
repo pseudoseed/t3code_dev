@@ -420,6 +420,8 @@ export function httpsAddressEndpoint(
     readonly settings: { readonly httpsAddress: string };
   } | null,
   resolve: MessageResolver = m,
+  // The app left the fixed port the proxy forwards to, so links through it reach something else.
+  portMoved = false,
 ): AdvertisedEndpoint | null {
   if (serverConfig?.environment.capabilities.httpsAddressSetting !== true) return null;
   const httpBaseUrl = httpsAddressBaseUrl(serverConfig.settings.httpsAddress);
@@ -433,6 +435,7 @@ export function httpsAddressEndpoint(
     reachability: "private-network",
     hostedHttpsCompatibility: "compatible",
     source: "server",
+    status: portMoved ? "unavailable" : "available",
   });
 }
 

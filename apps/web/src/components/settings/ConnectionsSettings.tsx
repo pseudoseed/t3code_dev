@@ -894,6 +894,10 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
   const accessHttpsAddressEndpoint = httpsAddressEndpoint(
     accessEnvironment?.serverConfig ?? null,
     m,
+    isPrimaryAccess &&
+      desktopServerExposureState !== null &&
+      desktopServerExposureState.fixedPort !== null &&
+      desktopServerExposureState.fixedPort !== desktopServerExposureState.port,
   );
   const visibleDesktopAdvertisedEndpoints = [
     ...visibleDesktopNetworkAdvertisedEndpoints,
@@ -915,7 +919,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
   // An address the user set is where they mean pairing links to go, unless they picked another.
   const defaultDesktopAdvertisedEndpoint =
     chosenAdvertisedEndpoint ??
-    accessHttpsAddressEndpoint ??
+    (accessHttpsAddressEndpoint?.status === "available" ? accessHttpsAddressEndpoint : null) ??
     defaultDesktopNetworkAdvertisedEndpoint ??
     selectPairingEndpoint(
       tailscaleHttpsEndpoint ? [tailscaleHttpsEndpoint] : [],

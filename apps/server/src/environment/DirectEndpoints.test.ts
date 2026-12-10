@@ -272,6 +272,11 @@ describe("DirectEndpoints HTTPS address", () => {
       expect(yield* resolveWith("http://lilpeep.home.example")).toEqual([]);
       expect(yield* resolveWith("https://lilpeep.home.example/t3")).toEqual([]);
       expect(yield* resolveWith("https://localhost:8443")).toEqual([]);
+      // Spellings of loopback and "any address" also reach whichever device opens them.
+      expect(yield* resolveWith("https://localhost./")).toEqual([]);
+      expect(yield* resolveWith("https://[::ffff:127.0.0.1]/")).toEqual([]);
+      expect(yield* resolveWith("https://0.0.0.0/")).toEqual([]);
+      expect(yield* resolveWith("https://[::]/")).toEqual([]);
     }),
   );
 });

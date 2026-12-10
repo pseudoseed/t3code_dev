@@ -1043,13 +1043,21 @@ export const httpsAddressBaseUrl = (value: string): string | null => {
   } catch {
     return null;
   }
-  const host = url.hostname;
-  // A loopback name reaches whichever device opens it, never this server.
+  // A trailing dot names the same host.
+  const host = url.hostname.replace(/\.$/, "");
+  // An IPv4 address, or one mapped into IPv6 such as [::ffff:7f00:1], by its first octet.
+  const mapped = /^\[::ffff:([\da-f]{1,4}):[\da-f]{1,4}\]$/.exec(host);
+  const firstOctet = mapped
+    ? Number.parseInt(mapped[1]!, 16) >> 8
+    : Number(/^(\d+)\.\d+\.\d+\.\d+$/.exec(host)?.[1]);
+  // A loopback or "any" address reaches whichever device opens it, never this server.
   const loopback =
     host === "localhost" ||
     host.endsWith(".localhost") ||
     host === "[::1]" ||
-    /^127\.\d+\.\d+\.\d+$/.test(host);
+    host === "[::]" ||
+    firstOctet === 127 ||
+    firstOctet === 0;
   if (
     loopback ||
     url.protocol !== "https:" ||

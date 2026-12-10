@@ -60,6 +60,7 @@ import {
   isModelSelectionProviderEnabled,
 } from "@t3tools/shared/serverSettings";
 import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
+import * as ManagedLimits from "./policy/managedLimits.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 import { secretProviderDefinitions } from "./secrets/secretProviderDefinitions.ts";
 import { watchDirectoryReplacements } from "./watchDirectoryReplacements.ts";
@@ -514,6 +515,27 @@ export const readServerSettingsFileFailure = Effect.gen(function* () {
   });
 }).pipe(Effect.withSpan("ServerSettings.readServerSettingsFileFailure"));
 
+// A policy without remote clients leaves this machine no address for them; the stored one returns with it.
+const withRemoteClientLimit = (
+  policy: ManagedPolicy.ManagedPolicy["Service"],
+  settings: ServerSettings,
+): ServerSettings =>
+  settings.httpsAddress === "" || ManagedLimits.allowsRemoteClients(policy)
+    ? settings
+    : { ...settings, httpsAddress: "" };
+
+/** The HTTPS address the server reports, read from the settings file with the policy applied. */
+export const readEffectiveHttpsAddress = Effect.gen(function* () {
+  const { settingsPath } = yield* ServerConfig.ServerConfig;
+  const fs = yield* FileSystem.FileSystem;
+  const policy = yield* ManagedPolicy.ManagedPolicy;
+  const raw = yield* fs.readFileString(settingsPath).pipe(Effect.option);
+  const settings = Option.isNone(raw)
+    ? policy.settings.defaults
+    : decodeSettingsFile(raw.value, policy.settings).settings;
+  return withRemoteClientLimit(policy, policy.settings.applyLocks(settings)).httpsAddress;
+}).pipe(Effect.withSpan("ServerSettings.readEffectiveHttpsAddress"));
+
 const LegacyProviderSettingsJson = fromLenientJson(
   Schema.Struct({
     providers: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
@@ -933,16 +955,16 @@ const make = Effect.gen(function* () {
   const pathService = yield* Path.Path;
   const secretStore = yield* ServerSecretStore.ServerSecretStore;
   const sql = yield* SqlClient.SqlClient;
-  const {
-    settings: managed,
-    providers: managedProviders,
-    summary: managedPolicy,
-  } = yield* ManagedPolicy.ManagedPolicy;
+  const policy = yield* ManagedPolicy.ManagedPolicy;
+  const { settings: managed, providers: managedProviders, summary: managedPolicy } = policy;
   // Locks are laid over every settings value that leaves this service, never persisted.
   const toEffective = (settings: ServerSettings) =>
-    resolveTextGenerationProvider(
-      managedProviders.applyLimits(managed.applyLocks(settings)),
-      managedProviders.isDriverAllowed,
+    withRemoteClientLimit(
+      policy,
+      resolveTextGenerationProvider(
+        managedProviders.applyLimits(managed.applyLocks(settings)),
+        managedProviders.isDriverAllowed,
+      ),
     );
   const writeSemaphore = yield* Semaphore.make(1);
   const cacheKey = "settings" as const;

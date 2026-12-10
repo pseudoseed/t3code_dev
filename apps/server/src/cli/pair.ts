@@ -50,7 +50,7 @@ import {
 import { authScopesFlag } from "./authScopes.ts";
 import { baseDirFlag, DurationFromString } from "./config.ts";
 import { hostShellWord, resolveHostCliCommand } from "./invocation.ts";
-import { readSettingsObject } from "./theme.ts";
+import { readEffectiveHttpsAddress } from "../serverSettings.ts";
 
 const WELL_KNOWN_ENVIRONMENT_PATH = "/.well-known/t3/environment";
 const PAIR_PROBE_TIMEOUT = Duration.millis(2_500);
@@ -566,13 +566,10 @@ export const pairCommand = Command.make("pair", {
       }
 
       const config = yield* makePairServerConfig({ target, logLevel });
-      // The address the user's own TLS proxy serves this server at, from Settings.
-      const httpsAddress = yield* readSettingsObject(config.settingsPath).pipe(
-        Effect.map(({ settings }) =>
-          typeof settings.httpsAddress === "string"
-            ? httpsAddressBaseUrl(settings.httpsAddress)
-            : null,
-        ),
+      // The address the user's own TLS proxy serves this server at, as the server reports it.
+      const httpsAddress = yield* readEffectiveHttpsAddress.pipe(
+        Effect.map(httpsAddressBaseUrl),
+        Effect.provide(ManagedPolicy.layer.pipe(Layer.provideMerge(ServerConfig.layer(config)))),
         Effect.orElseSucceed(() => null),
       );
       const notes: Array<string> = [];
