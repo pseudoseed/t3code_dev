@@ -93,7 +93,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
 - In the PseudoCode fork (`origin` is `pseudoseed/t3code_dev`), `gh repo set-default --view` must print `pseudoseed/t3code_dev` before you open a PR; run `gh repo set-default pseudoseed/t3code_dev` if it does not. Without it, `pull_request_create` and `gh` pick the `upstream` remote and open the PR on `pingdotgg/t3code`.
 - Conventional commit titles, plain language: `fix(web): new threads no longer spike CPU`.
 - Body: the problem in a sentence or two, then how you fixed it. In Verification, list your proof (including ephemeral repro output or captures); `Tests kept: none` is normal when a fix does not clear the keep bar. End with the model and harness that did the work.
-- UI changes need before/after images; motion or timing needs a short video. Upload PR evidence to GitHub—never commit PR-only screenshots or assets.
+- PRs carry no images or videos. Describe in Verification what you checked in the real client. Never commit screenshots or other test captures.
 - One request is one PR. Split only when asked. Outside contributions follow [CONTRIBUTING.md](CONTRIBUTING.md#one-problem).
 - When babysitting: call `watch_pull_request` and end your turn. Do not poll or sleep. Verify each bot finding against the source, fix real ones, dismiss false positives with a written reason. Stay quiet when nothing is new; stop when bots are green on the latest commit.
 
