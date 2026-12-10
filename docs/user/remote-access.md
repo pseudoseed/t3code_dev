@@ -60,16 +60,13 @@ Serve a machine through your own TLS proxy, such as Caddy or nginx, at a name li
 
 - Run the proxy on the same machine and point it at `127.0.0.1`, so nothing crosses the network unencrypted. Keep PseudoCode on this machine only: on desktop leave **Network access** off; for the CLI service set `T3CODE_HOST=127.0.0.1` and `T3CODE_PORT=3773` in [`service.env`](./background-service.md#configure-the-service-environment).
 - On desktop, turn on **Fixed port** so the app starts on the port your proxy points at every time.
-- Pass the `Host` header through unchanged, don't redirect, and close idle connections to PseudoCode within 95 seconds.
-- A certificate from a private CA must be trusted everywhere that connects. Install the CA on each device (Keychain on macOS, the device settings on iOS and Android). PseudoCode servers don't read the system store: set `NODE_EXTRA_CA_CERTS` to the CA file in your login shell for desktop, or in `service.env` for the CLI service, then restart.
+- Pass the `Host` header through unchanged, don't redirect, and close idle connections to PseudoCode within 2 minutes.
+- Use a publicly trusted certificate, such as Let's Encrypt with a DNS challenge, which works for names only your network can reach. With a private CA, every device needs its root installed and every PseudoCode server needs `NODE_EXTRA_CA_CERTS`.
 
 ```caddy
 studio.home.example.com {
-	reverse_proxy 127.0.0.1:3773 {
-		transport http {
-			keepalive 60s
-		}
-	}
+	tls /etc/ssl/studio/fullchain.pem /etc/ssl/studio/privkey.pem
+	reverse_proxy 127.0.0.1:3773
 }
 ```
 
