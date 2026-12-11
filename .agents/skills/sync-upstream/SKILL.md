@@ -84,12 +84,14 @@ it separately: `chore(release): bump PseudoCode to <version>`.
 
 ```sh
 vp run check:changed
-vp run lint
+vpr check
 .agents/skills/sync-upstream/scripts/run-suites.sh
 ```
 
-`vp run lint` is CI's whole-repo lint. A sync brings upstream's new lint rules, and they fail fork
-files the merge never touched, which `check:changed` does not read.
+`vpr check` is CI's whole-repo format, lint and type check (the Lint job's last step). A sync
+brings upstream's new lint rules, and they fail fork files the merge never touched, which
+`check:changed` does not read. The pre-commit hook lints every staged file, so on a large merge
+run `vp exec effect-tsgo vp check --no-fmt` before committing the merge to see them all at once.
 
 `run-suites.sh` runs every package's tests one at a time, the one place in this repo where the full
 suites run locally: Chris needs a sync green before it ships. Fix each failure at its cause. When
