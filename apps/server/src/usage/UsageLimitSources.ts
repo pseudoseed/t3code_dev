@@ -327,6 +327,7 @@ export const make = Effect.gen(function* () {
     input: UsageLimitSourceConsumeResetCreditInput,
   ) {
     const settings = yield* settingsService.getSettings.pipe(
+      // oxlint-disable-next-line t3code/require-error-cause -- RPC wire error with no cause field; clients show only this detail
       Effect.mapError(() => new UsageLimitSourceError({ detail: "Could not read hub settings." })),
     );
     const config = settings.usageLimitSources[input.sourceId];
@@ -349,6 +350,7 @@ export const make = Effect.gen(function* () {
     input: UsageLimitSourceClearCooldownInput,
   ) {
     const settings = yield* settingsService.getSettings.pipe(
+      Effect.tapError((cause) => Effect.logWarning("Could not read hub settings.", { cause })),
       Effect.mapError(() => new UsageLimitSourceError({ detail: "Could not read hub settings." })),
     );
     const config = settings.usageLimitSources[input.sourceId];

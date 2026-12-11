@@ -74,13 +74,17 @@ const titleChars = (forbidden: string) =>
 const LINK_TITLE = String.raw`(?:"${titleChars('"')}"|'${titleChars("'")}'|\(${titleChars("()")}\))`;
 const TITLE_SEPARATOR = String.raw`(?=[ \t\r\n])${DESTINATION_PADDING}`;
 const LINK_TITLE_END = new RegExp(`^${TITLE_SEPARATOR}${LINK_TITLE}${DESTINATION_END}`);
+// GFM autolinks drop these after a URL, so a `?` followed only by them ends a sentence.
+const TRAILING_PUNCTUATION = String.raw`?!.,:;*_~'")`;
 const linkPatterns = (shared: string) =>
   [
     String.raw`\[(?<label>${LABEL})\]\(${DESTINATION_PADDING}${threadDestination(shared)}`,
     // A bare destination is read by readDestination, which balances nested parentheses and escapes.
     String.raw`\[${LABEL}\]\((?:${DESTINATION_PADDING}(?:<[^<>\r\n]*>(?:${TITLE_SEPARATOR}${LINK_TITLE})?${DESTINATION_END}|${LINK_TITLE}${DESTINATION_END}|(?<siteHref>(?=[^\s)])))|${DESTINATION_END})`,
     String.raw`<(?<autolink>${THREAD_HREF}[^\s<>]+|${shared})>`,
-    String.raw`(?<![A-Za-z0-9%/?#=&@+-])(?<bare>${shared})(?!\.*[\w%/?#-])`,
+    // After a URL character the shared link is part of a longer URL, such as a redirect target. Before
+    // one, even past trailing punctuation or an entity GFM drops, the URL runs on past the thread ID.
+    String.raw`(?<![A-Za-z0-9%/?#=&@+-])(?<bare>${shared})(?!(?:[${TRAILING_PUNCTUATION}]|&[A-Za-z]+;)*(?:[\w%/#+=@$-]|&(?![A-Za-z]+;)))`,
   ].join("|");
 const THREAD_LINK = linkPatterns(SHARED_LINK);
 const THREAD_AND_SERVER_LINK = linkPatterns(`(?:${SHARED_LINK}|${SERVER_LINK})`);
@@ -211,10 +215,11 @@ export function shareableThreadLink(ref: ScopedThreadRef, origin: string | null)
   return origin === null ? `${APP_THREAD_LINK_ORIGIN}${path}` : new URL(`/${path}`, origin).href;
 }
 
-const SHARED_HREF = new RegExp(`^${SHARED_PREFIX}(${SHARED_SEGMENT})/(${SHARED_SEGMENT})$`);
+const SHARED_PATH = new RegExp(`^(${SHARED_SEGMENT})/(${SHARED_SEGMENT})$`);
+const SHARED_HREF = new RegExp(`^${SHARED_PREFIX}(${SHARED_SEGMENT}/${SHARED_SEGMENT})$`);
 
-function parseSharedThreadLink(href: string): ThreadLink | null {
-  const match = SHARED_HREF.exec(href);
+function parseSharedThreadLinkPath(path: string): ThreadLink | null {
+  const match = SHARED_PATH.exec(path);
   if (!match) return null;
   try {
     const environmentId = Option.getOrNull(decodeEnvironmentId(decodeURIComponent(match[1]!)));
@@ -227,13 +232,44 @@ function parseSharedThreadLink(href: string): ThreadLink | null {
   }
 }
 
+// First path segments the web app or its server serve as something other than `/$env/$thread`.
+const NON_THREAD_SEGMENTS = new Set([
+  "api",
+  "assets",
+  "attachments",
+  "draft",
+  "mcp",
+  "oauth",
+  "projects",
+  "settings",
+]);
+
+function parseAppThreadLink(href: string, appOrigins: ReadonlyArray<string>): ThreadLink | null {
+  const url = parseUrl(href);
+  // Opaque origins all serialize as "null", so they never name an app.
+  if (!url || url.origin === "null" || url.search || url.hash) return null;
+  if (!appOrigins.some((origin) => parseUrl(origin)?.origin === url.origin)) return null;
+  if (url.pathname.startsWith("/threads/")) {
+    return parseSharedThreadLinkPath(url.pathname.slice("/threads/".length));
+  }
+  const path = url.pathname.slice(1);
+  return NON_THREAD_SEGMENTS.has(path.slice(0, path.indexOf("/")))
+    ? null
+    : parseSharedThreadLinkPath(path);
+}
+
 /**
  * The ids as written. Thread ids can hold percent escapes of their own, so they are not decoded,
- * except in a shared link, which escapes them itself.
+ * except in a shared link, which escapes them itself. `appOrigins` are origins serving this app
+ * (the page's own, a self-hosted server's), whose thread routes are shared links too.
  */
-export function parseThreadLinkHref(href: string): ThreadLink | null {
-  const shared = parseSharedThreadLink(href);
-  if (shared !== null) return shared;
+export function parseThreadLinkHref(
+  href: string,
+  appOrigins: ReadonlyArray<string> = [],
+): ThreadLink | null {
+  const sharedPath = SHARED_HREF.exec(href)?.[1];
+  if (sharedPath !== undefined) return parseSharedThreadLinkPath(sharedPath);
+  if (appOrigins.length > 0 && /^https?:/i.test(href)) return parseAppThreadLink(href, appOrigins);
   if (href.startsWith(V1_PREFIX)) {
     const threadId = Option.getOrNull(decodeThreadId(href.slice(V1_PREFIX.length)));
     return threadId === null ? null : { environmentId: null, threadId };
@@ -309,7 +345,7 @@ const linkLabel = (label: string | undefined) =>
   label
     ?.replace(/\s+/g, " ")
     .trim()
-    .replace(/[[\]\\*_`~<&]/g, (character, index: number, text: string) =>
+    .replace(/[[\]\\*_`~<&|$]/g, (character, index: number, text: string) =>
       UNFINISHED_DRIVE_PATH.test(text.slice(text.lastIndexOf(" ", index) + 1, index))
         ? `&#${character.charCodeAt(0)};`
         : `\\${character}`,
@@ -454,8 +490,7 @@ const HTML_TAG_SCAN = new RegExp(
   "gm",
 );
 
-// Masks whole tags, keeping offsets and line breaks. `;` is not a URL character to `bare`, so a
-// bare URL touching a masked tag still matches.
+// Masks whole tags, keeping offsets, line breaks, and the `<` that ends a bare URL touching one.
 function maskHtmlTags(markdown: string, scanServerLinks: boolean) {
   if (!/<[A-Za-z][A-Za-z0-9-]*\s/.test(markdown)) return markdown;
   const pattern = new RegExp(HTML_TAG_SCAN);
@@ -477,7 +512,7 @@ function maskHtmlTags(markdown: string, scanServerLinks: boolean) {
         hasThreadLinks(match[0]) ||
         (scanServerLinks && SERVER_PREFIX_ANYWHERE.test(match[0])))
     ) {
-      masked += markdown.slice(cursor, match.index) + match[0].replace(/[^\r\n]/g, ";");
+      masked += markdown.slice(cursor, match.index) + match[0].replace(/(?!^)[^\r\n]/g, ";");
       cursor = pattern.lastIndex;
     }
   }

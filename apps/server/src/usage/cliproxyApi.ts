@@ -597,6 +597,9 @@ export const makeCliproxyApi = Effect.gen(function* () {
   ) {
     const response = yield* management(hub, "reset-quota", { auth_index: authIndex });
     yield* decodeResetQuota(response).pipe(
+      Effect.tapError((cause) =>
+        Effect.logWarning("CLIProxyAPI reset-quota reply did not decode.", { cause }),
+      ),
       Effect.mapError(
         () =>
           new UsageLimitSourceError({
@@ -611,6 +614,9 @@ export const makeCliproxyApi = Effect.gen(function* () {
     accountId: string,
   ): Effect.fn.Return<void, UsageLimitSourceError> {
     const accounts = yield* authFiles(hub).pipe(
+      Effect.tapError((cause) =>
+        Effect.logWarning("CLIProxyAPI could not list accounts.", { cause }),
+      ),
       Effect.mapError(
         () => new UsageLimitSourceError({ detail: "The hub could not list accounts." }),
       ),

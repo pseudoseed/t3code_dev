@@ -14,7 +14,7 @@ export function makeKeepAliveWebSocket(
     constructor(...args: ConstructorParameters<typeof WsTypes.WebSocket>) {
       super(...args);
       let missedPongs = 0;
-      // @effect-diagnostics-next-line globalTimers:off - runs inside the raw ws object, outside any fiber.
+      // oxlint-disable-next-line effecttsgo/global-timers -- runs inside the raw ws object, outside any fiber.
       const timer = setInterval(() => {
         if (this.readyState !== WebSocketClass.OPEN) return;
         if (missedPongs >= options.missesBeforeClose) {

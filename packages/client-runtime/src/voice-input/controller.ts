@@ -12,8 +12,6 @@ import type { M } from "gt-i18n";
 
 const isVoiceTranscriptionError = Schema.is(VoiceTranscriptionError);
 
-export const VOICE_RECORDING_LIMIT_SECONDS = 5 * 60;
-
 export const MICROPHONE_PERMISSION_ERROR = msg(
   "Microphone access is required for voice input. Allow access in your browser or system settings and try again.",
 );
@@ -88,7 +86,7 @@ export type VoiceRecorderStatus = {
 export interface VoiceRecorder {
   readonly uri: string | null;
   prepareToRecordAsync(signal?: AbortSignal): Promise<void>;
-  record(options: { readonly forDuration: number }): void;
+  record(): void;
   stop(): Promise<void>;
 }
 
@@ -316,8 +314,6 @@ function transcriptionFailure(error: unknown, resolve: M): VoiceInputFailure {
 const IDLE_STATE: VoiceInputState = { phase: "idle", error: null, errorAction: null };
 const RECORDING_STOPPED_EARLY_MESSAGE =
   "Voice recording stopped early. The words it captured were added.";
-const RECORDING_LIMIT_MESSAGE =
-  "Voice recording reached the 5 minute limit. The words up to it were added.";
 
 type KeptRecording = {
   readonly uri: string;
@@ -476,7 +472,7 @@ export class VoiceInputController {
           },
         );
       }
-      this.dependencies.recorder.record({ forDuration: VOICE_RECORDING_LIMIT_SECONDS });
+      this.dependencies.recorder.record();
       this.recordingStarted = true;
       this.setState({ phase: "recording", error: null, errorAction: null });
     } catch (error) {
@@ -490,7 +486,11 @@ export class VoiceInputController {
         );
     } finally {
       if (sessionToken && this.sessionToken === sessionToken) {
-        if (this.isCurrent(operationToken) && this.state.phase === "error") {
+        // Idle here is a failed start cancelled from inside `onStateChange`.
+        if (
+          this.isCurrent(operationToken) &&
+          (this.state.phase === "error" || this.state.phase === "idle")
+        ) {
           await this.releaseResources();
         } else if (!this.isCurrent(operationToken) && !this.finishing) {
           await this.releaseResources();
@@ -633,12 +633,6 @@ export class VoiceInputController {
     );
   }
 
-  /** The recorder ends a recording by itself, without an error, only at the limit. */
-  recordingReachedLimit(completedUri: string | null = null): Promise<void> | void {
-    if (this.state.phase !== "recording") return;
-    return this.finishRecording(completedUri !== null, completedUri, RECORDING_LIMIT_MESSAGE);
-  }
-
   appMovedToBackground(): Promise<void> | void {
     return this.interruptRecording(
       this.state.phase === "preparing"
@@ -657,7 +651,7 @@ export class VoiceInputController {
       if (!status.url) {
         return this.interruptRecording();
       }
-      return this.recordingReachedLimit(status.url);
+      return this.finishRecording(true, status.url);
     }
   }
 
@@ -890,6 +884,7 @@ export class VoiceInputController {
   }
 
   private async releaseResources(): Promise<void> {
+    if (this.sessionToken) this.sessionToken.abandoned = true;
     this.transcriptionAbortController?.abort();
     this.postProcessingAbortController?.abort();
     this.rememberRecordingUri(this.recordingUri);
@@ -969,6 +964,9 @@ export class VoiceInputController {
   }
 
   private setState(state: VoiceInputState): void {
+    if ((state.phase === "idle" || state.phase === "error") && this.sessionToken) {
+      this.sessionToken.abandoned = true;
+    }
     this.state = state;
     this.dependencies.onStateChange(state);
   }

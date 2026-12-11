@@ -203,7 +203,7 @@ export function useDictationSubmission(ownerKeys: ReadonlyArray<string>) {
     preparing: phase === "preparing",
     submitAfterDictation: (submit: () => void) => {
       const ownerKey = session.ownerKey;
-      if (ownerKey !== null && owns(ownerKey)) session.queueSubmission(ownerKey, submit);
+      if (ownerKey !== null && owns(ownerKey)) session.queueSend(ownerKey, submit);
     },
   };
 }

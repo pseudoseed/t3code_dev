@@ -88,7 +88,7 @@ function normalizeState(
 }
 
 export function normalizeForgejoPullRequestRecord(
-  raw: Schema.Schema.Type<typeof ForgejoPullRequestSchema>,
+  raw: typeof ForgejoPullRequestSchema.Type,
 ): NormalizedForgejoPullRequestRecord {
   const headFullName = trimOptional(raw.head.repo?.full_name);
   const baseFullName = trimOptional(raw.base.repo?.full_name);
