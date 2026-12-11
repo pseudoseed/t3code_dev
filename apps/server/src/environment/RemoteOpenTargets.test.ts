@@ -194,9 +194,10 @@ describe("RemoteOpenTargets cache", () => {
   const countingSpawnerLayer = (spawns: { count: number }) =>
     Layer.succeed(
       ChildProcessSpawner.ChildProcessSpawner,
-      ChildProcessSpawner.make(() =>
+      ChildProcessSpawner.make((command) =>
         Effect.sync(() => {
-          spawns.count += 1;
+          const args = ChildProcess.isStandardCommand(command) ? command.args : [];
+          if (args[0] === "status") spawns.count += 1;
           return ChildProcessSpawner.makeHandle({
             pid: ChildProcessSpawner.ProcessId(1),
             exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
