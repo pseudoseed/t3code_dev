@@ -660,7 +660,7 @@ jobs:
     name: Mobile Native Static Analysis
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.mobile_native != 'false' }}
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -680,8 +680,12 @@ jobs:
             args:
               - --filter=@t3tools/scripts...
 
+      # Homebrew has no Intel bottle for the JDK ktlint and detekt depend on; the image ships JDK 21 and SwiftLint.
       - name: Install mobile native static analysis tools
-        run: brew bundle install --file apps/mobile/Brewfile
+        run: |
+          brew install --ignore-dependencies ktlint detekt
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
 
       - name: Lint mobile native sources
         run: vp run lint:mobile
