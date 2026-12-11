@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - scans the checked-in source tree.
+// oxlint-disable effecttsgo/node-builtin-import -- scans the checked-in source tree.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";

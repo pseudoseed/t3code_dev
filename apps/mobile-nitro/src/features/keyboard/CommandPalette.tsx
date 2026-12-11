@@ -284,7 +284,7 @@ function CommandPaletteContent() {
   const activeRoute = useAtomValue(activeNavigationRouteAtom);
   const presentations = [...useAtomValue(environmentPresentations.presentationsAtom).values()];
   const projects = useAtomValue(environmentProjects.projectsAtom);
-  const threads = useAtomValue(environmentThreadShells.threadShellsAtom);
+  const threads = useAtomValue(environmentThreadShells.visibleThreadShellsAtom);
 
   const selection = useAtomValue(selectionAtom);
   const inputRef = useRef<TextInputRef | null>(null);

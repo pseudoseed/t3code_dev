@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Runs the embedded integration in a real synchronous zsh process.
+// oxlint-disable effecttsgo/node-builtin-import -- Runs the embedded integration in a real synchronous zsh process.
 import * as NodeFS from "node:fs";
 import * as NodeChildProcess from "node:child_process";
 import { describe, expect, it } from "vite-plus/test";

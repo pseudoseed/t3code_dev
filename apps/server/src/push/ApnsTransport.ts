@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- ES256 signing and P-256 key fixtures need Node crypto; Effect Crypto has no signing API.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- ES256 signing and P-256 key fixtures need Node crypto; Effect Crypto has no signing API.
 import * as NodeCrypto from "node:crypto";
 import * as NodeHttp2 from "node:http2";
 import { Context, DateTime, Effect, FileSystem, Layer, Path, Schema } from "effect";
@@ -60,6 +60,9 @@ export const loadApnsConfiguration = Effect.fn("ApnsTransport.loadConfiguration"
   if (Object.values(environmentSettings).some((value) => value !== undefined)) {
     // An explicit environment override must be complete; never combine two identities.
     settings = yield* decodeApnsSettings(environmentSettings).pipe(
+      Effect.tapError((cause) =>
+        Effect.logWarning("APNs environment overrides did not decode.", { cause }),
+      ),
       Effect.mapError(
         () =>
           new ApnsTransportError({
@@ -82,6 +85,7 @@ export const loadApnsConfiguration = Effect.fn("ApnsTransport.loadConfiguration"
     );
     if (source === null) return null;
     const decoded = yield* decodeApnsSettingsJson(source).pipe(
+      Effect.tapError((cause) => Effect.logWarning("secrets/apns.json did not decode.", { cause })),
       Effect.mapError(
         () =>
           new ApnsTransportError({
@@ -91,13 +95,12 @@ export const loadApnsConfiguration = Effect.fn("ApnsTransport.loadConfiguration"
     );
     settings = { ...decoded, keyFile: path.resolve(secretsDir, decoded.keyFile) };
   }
-  const pem = yield* fs
-    .readFileString(settings.keyFile)
-    .pipe(
-      Effect.mapError(
-        () => new ApnsTransportError({ message: "Could not read the configured APNs key file." }),
-      ),
-    );
+  const pem = yield* fs.readFileString(settings.keyFile).pipe(
+    Effect.tapError((cause) => Effect.logWarning("Could not read the APNs key file.", { cause })),
+    Effect.mapError(
+      () => new ApnsTransportError({ message: "Could not read the configured APNs key file." }),
+    ),
+  );
   return yield* Effect.try({
     try: () => {
       const key = NodeCrypto.createPrivateKey(pem);

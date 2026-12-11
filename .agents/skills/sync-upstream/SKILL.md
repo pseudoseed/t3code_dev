@@ -84,12 +84,14 @@ it separately: `chore(release): bump PseudoCode to <version>`.
 
 ```sh
 vp run check:changed
-vp run lint
+vpr check
 .agents/skills/sync-upstream/scripts/run-suites.sh
 ```
 
-`vp run lint` is CI's whole-repo lint. A sync brings upstream's new lint rules, and they fail fork
-files the merge never touched, which `check:changed` does not read.
+`vpr check` is CI's whole-repo format, lint and type check (the Lint job's last step). A sync
+brings upstream's new lint rules, and they fail fork files the merge never touched, which
+`check:changed` does not read. The pre-commit hook lints every staged file, so on a large merge
+run `vp exec effect-tsgo vp check --no-fmt` before committing the merge to see them all at once.
 
 `run-suites.sh` runs every package's tests one at a time, the one place in this repo where the full
 suites run locally: Chris needs a sync green before it ships. Fix each failure at its cause. When
@@ -115,8 +117,9 @@ when the change is high risk.
 The PR's CI must pass. This Mac is arm64 and CI runs on x64 Linux, so some failures only show up
 there; fix them at their cause like any other. A job GitHub cancels with "not acquired by Runner"
 never got a macOS runner: rerun it with
-`gh run rerun <run-id> --failed --repo pseudoseed/t3code_dev`. Done when the PR is open and every CI
-job passes and the PR is merged.
+`gh run rerun <run-id> --failed --repo pseudoseed/t3code_dev`. The mobile native job runs on
+`macos-15-intel` because arm64 macOS runners went unassigned for hours in December 2026. Done when
+the PR is open and every CI job passes and the PR is merged.
 
 ### 8. Release from merged main
 
@@ -134,18 +137,19 @@ approval gate:
 
 ## When something fails
 
-| Symptom                                                                     | Cause                                                                                                                                                    |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A replay test hangs for 2 minutes, or mismatches on product text            | Upstream's fixtures say "T3 Code" where the fork's code now says "PseudoCode" (Codex `clientInfo`, Muse `runtime_info`). Rename the text in the fixture. |
-| A test expects "T3 Code" or "T3 Connect" copy                               | Same rename; the fork's string is the one the app shows. Update the expectation.                                                                         |
-| A migration test fails under Node 26 only                                   | Node 26 bundles SQLite 3.54, which drops the JSON subtype of a subquery inside `json_set`. Wrap the subquery in `json(...)`.                             |
-| React Compiler coverage test names a fork component                         | The compiler skips components with `try`/`finally`. Rewrite as a promise chain with `.finally`.                                                          |
-| Lint `t3code/no-unreasoned-state-sync` on a fork effect                     | Upstream's rule now covers fork code. Add the reason comment the rule asks for, or remove the effect.                                                    |
-| Tests killed with exit 137                                                  | Suites ran in parallel and ran out of memory. Use `run-suites.sh`.                                                                                       |
-| Desktop suite: "Electron failed to install correctly" after a fresh `vp i`  | Parallel test workers raced to download Electron. It is installed by the end of the run; run `run-suites.sh apps/desktop` again.                         |
-| Push declined "due to email privacy restrictions"                           | A commit carries Chris's private email. Fix `user.email`, then re-author only the commits not yet pushed.                                                |
-| GuestPage browser test: distance from bottom 2074, expected under 2         | Fails on this Mac on clean upstream as well, and passes on upstream's Linux CI. Not root-caused. Report it with the clean-upstream run as evidence.      |
-| A kept fork mobile test fails with "document is not defined"                | Upstream deleted its own copy and dropped the file from `reactTests` in `apps/mobile/vite.config.ts`. Add the fork test back to that list.               |
-| `no-upstream-telemetry.test.ts` fails on a comment                          | Upstream comments that name its telemetry vendors count. Reword or delete the comment.                                                                   |
-| Commit hook: knip reports unused exports in fork code                       | Code the fork deleted (feedback, analytics) left helpers only it used. Delete them; `check:changed` alone may not show this.                             |
-| `mobile:install` fails in `pod install` with `Encoding::CompatibilityError` | The shell has no UTF-8 locale, and CocoaPods crashes while writing its error report. Run it with `LANG=en_US.UTF-8`.                                     |
+| Symptom                                                                     | Cause                                                                                                                                                      |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A replay test hangs for 2 minutes, or mismatches on product text            | Upstream's fixtures say "T3 Code" where the fork's code now says "PseudoCode" (Codex `clientInfo`, Muse `runtime_info`). Rename the text in the fixture.   |
+| A test expects "T3 Code" or "T3 Connect" copy                               | Same rename; the fork's string is the one the app shows. Update the expectation.                                                                           |
+| A migration test fails under Node 26 only                                   | Node 26 bundles SQLite 3.54, which drops the JSON subtype of a subquery inside `json_set`. Wrap the subquery in `json(...)`.                               |
+| React Compiler coverage test names a fork component                         | The compiler skips components with `try`/`finally`. Rewrite as a promise chain with `.finally`.                                                            |
+| Lint `t3code/no-unreasoned-state-sync` on a fork effect                     | Upstream's rule now covers fork code. Add the reason comment the rule asks for, or remove the effect.                                                      |
+| Tests killed with exit 137                                                  | Suites ran in parallel and ran out of memory. Use `run-suites.sh`.                                                                                         |
+| Desktop suite: "Electron failed to install correctly" after a fresh `vp i`  | Parallel test workers raced to download Electron. It is installed by the end of the run; run `run-suites.sh apps/desktop` again.                           |
+| Mobile Native Static Analysis times out at "Installing detekt"              | No Intel bottle for the JDK ktlint and detekt need, so `brew bundle` builds it. CI installs them with `--ignore-dependencies` and uses the image's JDK 21. |
+| Push declined "due to email privacy restrictions"                           | A commit carries Chris's private email. Fix `user.email`, then re-author only the commits not yet pushed.                                                  |
+| GuestPage browser test: distance from bottom 2074, expected under 2         | Fails on this Mac on clean upstream as well, and passes on upstream's Linux CI. Not root-caused. Report it with the clean-upstream run as evidence.        |
+| A kept fork mobile test fails with "document is not defined"                | Upstream deleted its own copy and dropped the file from `reactTests` in `apps/mobile/vite.config.ts`. Add the fork test back to that list.                 |
+| `no-upstream-telemetry.test.ts` fails on a comment                          | Upstream comments that name its telemetry vendors count. Reword or delete the comment.                                                                     |
+| Commit hook: knip reports unused exports in fork code                       | Code the fork deleted (feedback, analytics) left helpers only it used. Delete them; `check:changed` alone may not show this.                               |
+| `mobile:install` fails in `pod install` with `Encoding::CompatibilityError` | The shell has no UTF-8 locale, and CocoaPods crashes while writing its error report. Run it with `LANG=en_US.UTF-8`.                                       |

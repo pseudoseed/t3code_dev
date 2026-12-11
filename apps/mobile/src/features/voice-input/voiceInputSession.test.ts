@@ -159,12 +159,18 @@ describe("global voice input", () => {
     );
     visibleDraft = "second";
     expect(session.controller.currentState.phase).toBe("recording");
+    expect(session.getSnapshot().draftHadText).toBe(true);
     expect(recorder.stop).not.toHaveBeenCalled();
     await session.controller.stop();
 
     expect(drafts.get("first")).toBe("original prompt spoken text");
+    expect(session.getSnapshot().draftHadText).toBe(true);
     expect(drafts.get(visibleDraft)).toBe("other prompt");
     expect(session.controller.currentState.phase).toBe("idle");
+
+    await session.start(createVoiceInputTarget("second", () => " ", vi.fn(), { start: 1, end: 1 }));
+    expect(session.getSnapshot().draftHadText).toBe(false);
+    session.cancel("second");
   });
 
   it("adds the words after an edit made to the draft during the recording", async () => {
@@ -222,11 +228,7 @@ describe("global voice input", () => {
       url: recorder.uri,
     });
     expect(commit).toHaveBeenCalledWith("first spoken text", { start: 17, end: 17 });
-    expect(session.controller.currentState).toEqual({
-      phase: "error",
-      error: "Voice recording reached the 5 minute limit. The words up to it were added.",
-      errorAction: null,
-    });
+    expect(session.controller.currentState.phase).toBe("idle");
   });
 
   it("adds the transcript at the end when its off-screen draft changed and changed back", async () => {
@@ -256,6 +258,58 @@ describe("global voice input", () => {
     expect(unsubscribe).toHaveBeenCalledTimes(1);
     registry.dispose();
   });
+
+  it.each(["spoken", "silent", "cancelled", "left"] as const)(
+    "sends a dictated draft only once the transcript lands (%s)",
+    async (outcome) => {
+      const { session, prepare } = createSession();
+      let finishTranscript!: (text: string) => void;
+      const transcribing = new Promise<void>((started) =>
+        prepare.mockResolvedValueOnce({
+          locale: "en-US",
+          transcribe: () =>
+            new Promise<string>((resolve) => {
+              finishTranscript = resolve;
+              started();
+            }),
+        }),
+      );
+      let draft = "hello";
+      const sentDrafts: string[] = [];
+      await session.start(
+        createVoiceInputTarget(
+          "first",
+          () => draft,
+          (text) => (draft = text),
+          {
+            start: 5,
+            end: 5,
+          },
+        ),
+      );
+      expect(session.queueSend("other", () => sentDrafts.push(draft))).toBe(false);
+      expect(session.queueSend("first", () => sentDrafts.push(draft))).toBe(true);
+      expect(session.getSnapshot().pendingSendOwnerKey).toBe("first");
+      await transcribing;
+      const settled = new Promise<void>((resolve) =>
+        session.subscribe(() => {
+          if (!["transcribing", "post-processing"].includes(session.getSnapshot().state.phase)) {
+            resolve();
+          }
+        }),
+      );
+      if (outcome === "cancelled") session.cancel("first");
+      // Leaving the draft's screen drops the queued send but keeps the transcript.
+      if (outcome === "left") session.setOwnerFocused("first", false);
+      finishTranscript(outcome === "silent" ? "" : "spoken text");
+      await settled;
+
+      const transcribed = outcome === "spoken" || outcome === "left";
+      expect(sentDrafts).toEqual(outcome === "spoken" ? ["hello spoken text"] : []);
+      expect(draft).toBe(transcribed ? "hello spoken text" : "hello");
+      expect(session.getSnapshot().pendingSendOwnerKey).toBeNull();
+    },
+  );
 
   it("holds the screen awake and meters only while recording", async () => {
     vi.useFakeTimers();
@@ -304,19 +358,15 @@ describe("global voice input", () => {
     }
   });
 
-  it.each([
-    ["interruptRecording", 3_000, "stopped early"],
-    // The recorder can stop at the limit before its finish event arrives.
-    ["recordingReachedLimit", 299_950, "5 minute limit"],
-  ] as const)(
-    "finishes with the captured audio through %s when the recorder stops on its own",
-    async (method, durationMillis, notice) => {
+  it.each([3_000, 299_950])(
+    "finishes with the captured audio when the recorder stops on its own after %i ms",
+    async (durationMillis) => {
       vi.useFakeTimers();
       try {
         let sample: VoiceRecordingSample | null = null;
         const { session, recorder } = createSession({ sampleRecording: () => sample });
         const commit = vi.fn();
-        const interrupt = vi.spyOn(session.controller, method);
+        const interrupt = vi.spyOn(session.controller, "interruptRecording");
 
         await session.start(
           createVoiceInputTarget("first", () => "first", commit, { start: 5, end: 5 }),
@@ -335,7 +385,7 @@ describe("global voice input", () => {
 
         expect(recorder.stop).toHaveBeenCalled();
         expect(commit).toHaveBeenCalledWith("first spoken text", { start: 17, end: 17 });
-        expect(session.controller.currentState.error).toContain(notice);
+        expect(session.controller.currentState.error).toContain("stopped early");
       } finally {
         vi.useRealTimers();
       }
@@ -359,8 +409,8 @@ describe("global voice input", () => {
       ),
     );
 
-    expect(session.queueSubmission("question", () => sent.push(draft))).toBe(true);
-    expect(session.queueSubmission("question", () => sent.push("again"))).toBe(false);
+    expect(session.queueSend("question", () => sent.push(draft))).toBe(true);
+    expect(session.queueSend("question", () => sent.push("again"))).toBe(false);
     expect(sent).toEqual([]);
     await stop.mock.results[0]!.value;
 
@@ -381,9 +431,9 @@ describe("global voice input", () => {
       await session.start(
         createVoiceInputTarget("question", () => "", vi.fn(), { start: 0, end: 0 }),
       );
-      expect(session.queueSubmission("other", submit)).toBe(false);
+      expect(session.queueSend("other", submit)).toBe(false);
 
-      expect(session.queueSubmission("question", submit)).toBe(true);
+      expect(session.queueSend("question", submit)).toBe(true);
       if (outcome === "cancel") session.controller.cancel();
       await stop.mock.results[0]!.value;
 
