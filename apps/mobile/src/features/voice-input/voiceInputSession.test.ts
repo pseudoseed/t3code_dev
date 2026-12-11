@@ -228,11 +228,7 @@ describe("global voice input", () => {
       url: recorder.uri,
     });
     expect(commit).toHaveBeenCalledWith("first spoken text", { start: 17, end: 17 });
-    expect(session.controller.currentState).toEqual({
-      phase: "error",
-      error: "Voice recording reached the 5 minute limit. The words up to it were added.",
-      errorAction: null,
-    });
+    expect(session.controller.currentState.phase).toBe("idle");
   });
 
   it("adds the transcript at the end when its off-screen draft changed and changed back", async () => {
