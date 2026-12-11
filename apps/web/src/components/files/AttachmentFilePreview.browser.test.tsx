@@ -648,8 +648,10 @@ it("toggles a Mermaid attachment between diagram and source through the lazy pre
       file={file}
     />,
   );
-  await vi.waitFor(() =>
-    expect(screen.container.querySelector("[data-markdown-mermaid] svg path")).not.toBeNull(),
+  // The lazy chunk and Mermaid's layout take over a second on a 4-vCPU CI runner.
+  await vi.waitFor(
+    () => expect(screen.container.querySelector("[data-markdown-mermaid] svg path")).not.toBeNull(),
+    10_000,
   );
   await screen.getByRole("button", { name: "Expand diagram" }).click();
   await vi.waitFor(() => {
