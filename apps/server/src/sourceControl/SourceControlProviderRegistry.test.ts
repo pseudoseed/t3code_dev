@@ -271,7 +271,7 @@ it.effect("refineRemoteProvider refines a signed-in remote on a non-origin upstr
     });
 
     assert.strictEqual(provider?.kind, "gitlab");
-  }),
+  }).pipe(Effect.provideService(SpawnExecutableResolution, onPath)),
 );
 
 it.effect("refineRemoteProvider leaves a host with no matching login unrefined", () =>
