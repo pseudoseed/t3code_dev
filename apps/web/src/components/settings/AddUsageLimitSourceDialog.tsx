@@ -1,5 +1,4 @@
 import { msg } from "gt-react";
-import { m } from "../../i18n/messages";
 import type {
   EnvironmentId,
   SecretReference,
@@ -7,10 +6,11 @@ import type {
   UsageLimitSourceKind,
 } from "@t3tools/contracts";
 import { parseUrl } from "@t3tools/shared/url";
-import { T, useGT, Var } from "gt-react";
+import { T, useGT, useMessages, Var } from "gt-react";
 import { useId, useState } from "react";
 
 import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";
+import type { MessageResolver } from "../../i18n/messages";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -27,45 +27,47 @@ import { SecretSourceInput, useSecretSources } from "./SecretSourceInput";
 import { Label } from "../ui/label";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 
-const KINDS: ReadonlyArray<{
+function usageSourceKinds(m: MessageResolver): ReadonlyArray<{
   readonly kind: UsageLimitSourceKind;
   readonly label: string;
   readonly urlLabel: string;
   readonly urlPlaceholder: string;
   readonly needsKey: boolean;
   readonly description: string;
-}> = [
-  {
-    kind: "cliproxy",
-    label: m(msg("CLIProxyAPI hub")),
-    urlLabel: m(msg("Hub URL")),
-    urlPlaceholder: "https://hub.example.ts.net:8318",
-    needsKey: true,
-    description: m(msg("Every account the hub pools, read through its management API.")),
-  },
-  {
-    kind: "http",
-    label: m(msg("HTTP quota source")),
-    urlLabel: m(msg("Endpoint URL")),
-    urlPlaceholder: "https://quota.example.com/limits",
-    needsKey: false,
-    description: m(msg("Quota from an HTTP endpoint.")),
-  },
-  {
-    kind: "aiusage",
-    label: m(msg("Usage dashboard")),
-    urlLabel: m(msg("Dashboard URL")),
-    urlPlaceholder: "http://127.0.0.1:8787",
-    needsKey: false,
-    // It holds the credentials itself and answers on loopback, so there is
-    // nothing for PseudoCode to authenticate with.
-    description: m(
-      msg(
-        "Every subscription the dashboard polls, including accounts nothing here is signed into.",
+}> {
+  return [
+    {
+      kind: "cliproxy",
+      label: m(msg("CLIProxyAPI hub")),
+      urlLabel: m(msg("Hub URL")),
+      urlPlaceholder: "https://hub.example.ts.net:8318",
+      needsKey: true,
+      description: m(msg("Every account the hub pools, read through its management API.")),
+    },
+    {
+      kind: "http",
+      label: m(msg("HTTP quota source")),
+      urlLabel: m(msg("Endpoint URL")),
+      urlPlaceholder: "https://quota.example.com/limits",
+      needsKey: false,
+      description: m(msg("Quota from an HTTP endpoint.")),
+    },
+    {
+      kind: "aiusage",
+      label: m(msg("Usage dashboard")),
+      urlLabel: m(msg("Dashboard URL")),
+      urlPlaceholder: "http://127.0.0.1:8787",
+      needsKey: false,
+      // It holds the credentials itself and answers on loopback, so there is
+      // nothing for PseudoCode to authenticate with.
+      description: m(
+        msg(
+          "Every subscription the dashboard polls, including accounts nothing here is signed into.",
+        ),
       ),
-    ),
-  },
-];
+    },
+  ];
+}
 
 /** Send the management key once to server secret storage; settings retain only a redaction marker. */
 export function AddUsageLimitSourceDialog({
@@ -84,6 +86,7 @@ export function AddUsageLimitSourceDialog({
   readonly sources: UnifiedSettings["usageLimitSources"];
 }) {
   const gt = useGT();
+  const kinds = usageSourceKinds(useMessages());
   const formId = useId();
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
   const [kind, setKind] = useState<UsageLimitSourceKind>(initialKind);
@@ -93,7 +96,7 @@ export function AddUsageLimitSourceDialog({
   const [keyDraft, setKeyDraft] = useState<string | SecretReference>("");
   const [keyValid, setKeyValid] = useState(true);
   const managementKey = typeof keyDraft === "string" ? keyDraft.trim() : keyDraft;
-  const spec = KINDS.find((entry) => entry.kind === kind) ?? KINDS[0]!;
+  const spec = kinds.find((entry) => entry.kind === kind) ?? kinds[0]!;
   const trimmedUrl = url.trim();
   const http = kind === "http";
   const endpoint = parseUrl(trimmedUrl);
@@ -171,7 +174,7 @@ export function AddUsageLimitSourceDialog({
                   if (picked !== undefined) setKind(picked as UsageLimitSourceKind);
                 }}
               >
-                {KINDS.map((entry) => (
+                {kinds.map((entry) => (
                   <Toggle key={entry.kind} value={entry.kind} className="flex-1">
                     {entry.label}
                   </Toggle>
@@ -212,6 +215,7 @@ export function AddUsageLimitSourceDialog({
               </Label>
               <Input
                 id="usage-source-label"
+                dir="auto"
                 placeholder={gt`Defaults to the host name`}
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}

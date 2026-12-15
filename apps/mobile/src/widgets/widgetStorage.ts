@@ -1,5 +1,4 @@
-import { msg } from "gt-react-native";
-import { m } from "../i18n/messages";
+import { getMessages, msg } from "gt-react-native";
 import {
   carryProjectIcons,
   overviewMetrics,
@@ -32,26 +31,27 @@ export function saveWidgetSnapshot(
   input: AgentWidgetSnapshot,
   liveEnvironments: readonly string[] = [],
 ) {
-  const copy = {
-    caughtUp: m(msg("All caught up. Start a task in PseudoCode.")),
-    recent: m(msg("Recent results")),
-    reviewError: m(msg("Open thread to review the error")),
-    respond: m(msg("Tap to respond and keep work moving")),
-    connectAgent: m(msg("Your tasks, at a glance. Open PseudoCode to connect.")),
-    moreActive: m(msg`+${{ extra: "{extra}" }} more active`),
-    tapReview: m(msg("Tap to review")),
-    tapOpen: m(msg("Tap to open")),
-    needsAttention: m(msg`${{ attentionCount: "{attentionCount}" }} need you`),
-    connectOverview: m(
-      msg("Follow your work and see when your agent needs you. Open PseudoCode to connect."),
-    ),
-    delayed: m(msg("Updates delayed · Open to reconnect")),
-    moreThreads: m(msg`+${{ value: "{value}" }} more threads`),
-    workOverview: m(msg("Your work, at a glance")),
-  };
   const { work, projectIcons, ...activity } = input;
-  const snapshot = { ...activity, copy };
   return write(async () => {
+    const m = await getMessages();
+    const copy = {
+      caughtUp: m(msg("All caught up. Start a task in PseudoCode.")),
+      recent: m(msg("Recent results")),
+      reviewError: m(msg("Open thread to review the error")),
+      respond: m(msg("Tap to respond and keep work moving")),
+      connectAgent: m(msg("Your tasks, at a glance. Open PseudoCode to connect.")),
+      moreActive: m(msg`+${{ extra: "{extra}" }} more active`),
+      tapReview: m(msg("Tap to review")),
+      tapOpen: m(msg("Tap to open")),
+      needsAttention: m(msg`${{ attentionCount: "{attentionCount}" }} need you`),
+      connectOverview: m(
+        msg("Follow your work and see when your agent needs you. Open PseudoCode to connect."),
+      ),
+      delayed: m(msg("Updates delayed · Open to reconnect")),
+      moreThreads: m(msg`+${{ value: "{value}" }} more threads`),
+      workOverview: m(msg("Your work, at a glance")),
+    };
+    const snapshot = { ...activity, copy };
     const { default: widget } = await import("./AgentWidget");
     widget.updateSnapshot(propertyListSnapshot(snapshot));
     const { default: overview } = await import("./pseudocode/OverviewWidget");
@@ -59,7 +59,7 @@ export function saveWidgetSnapshot(
     updateOverview(
       overview,
       reconcileOverviewSnapshot(
-        { ...snapshot, work, projectIcons, overviewText: overviewCopy() },
+        { ...snapshot, work, projectIcons, overviewText: overviewCopy(m) },
         previous,
         liveEnvironments,
       ),

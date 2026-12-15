@@ -1,5 +1,4 @@
 import { msg } from "gt-react-native";
-import { m } from "../../i18n/messages";
 import type {
   DirectPushDelivery,
   DirectPushRegistration,
@@ -21,6 +20,7 @@ import { AppState } from "react-native";
 import { connectionAtomRuntime } from "../../connection/runtime";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { loadOrCreateAgentAwarenessDeviceId } from "../../persistence/imperative";
+import type { MessageResolver } from "../../i18n/messages";
 import { relativeTime } from "../../lib/time";
 import type { WorkLiveActivityProps } from "../../widgets/pseudocode/WorkLiveActivity";
 import { widgetAppScheme } from "../../widgets/pseudocode/widgetAppScheme";
@@ -200,7 +200,10 @@ export async function disableDirectPush(environmentId: EnvironmentId) {
 }
 
 /** Apple's answer to the server's latest send, the one thing that tells a bad token from a quiet agent. */
-export function describeDirectPushDelivery(delivery: DirectPushDelivery): string {
+export function describeDirectPushDelivery(
+  delivery: DirectPushDelivery,
+  m: MessageResolver,
+): string {
   if (delivery.status === 200)
     return m(msg`Last push: delivered ${{ value: relativeTime(delivery.at) }} ago`);
   if (delivery.status === null)

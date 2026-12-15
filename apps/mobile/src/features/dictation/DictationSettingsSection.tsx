@@ -1,4 +1,4 @@
-import { useGT, T } from "gt-react-native";
+import { useGT, useMessages, T } from "gt-react-native";
 import { useNavigation } from "@react-navigation/native";
 import { View } from "react-native";
 
@@ -19,6 +19,7 @@ export function DictationSettingsSection() {
 
 function DictationSettings() {
   const gt = useGT();
+  const messages = useMessages();
   const navigation = useNavigation();
   const { settings, learning, lastRun } = useDictationState();
   const appleMissing = useAppleDictationAvailable() === false;
@@ -37,7 +38,7 @@ function DictationSettings() {
           detail={
             settings.modelId === "apple" && appleMissing
               ? gt`None`
-              : dictationModelName(settings.modelId)
+              : dictationModelName(settings.modelId, messages)
           }
           onPress={() => navigation.navigate("SettingsDictationModels")}
         />
@@ -68,7 +69,7 @@ function DictationSettings() {
       </SettingsSection>
       {lastRun === null ? null : (
         <Footnote>
-          <T>Last dictation:</T> {describeRun(lastRun)}
+          <T>Last dictation:</T> {describeRun(lastRun, messages)}
         </Footnote>
       )}
     </>

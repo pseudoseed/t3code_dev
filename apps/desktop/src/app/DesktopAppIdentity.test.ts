@@ -45,7 +45,7 @@ const layerElectronApp = (calls: ElectronAppCalls) =>
     preferredSystemLanguages: Effect.succeed(["en-US"]),
     whenReady: Effect.void,
     preventAppSuspension: Effect.void,
-    requestSingleInstanceLock: Effect.succeed(true),
+    requestSingleInstanceLock: () => Effect.succeed(true),
     quit: Effect.void,
     exit: () => Effect.void,
     relaunch: () => Effect.void,

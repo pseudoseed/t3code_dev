@@ -1,5 +1,6 @@
 import { msg } from "gt-react-native";
-import { m } from "../../i18n/messages";
+
+import type { MessageResolver } from "../../i18n/messages";
 import { dictationModelName } from "./dictationModels";
 import type { DictationFilterReport } from "./dictationNative";
 import type { DictationFallback, DictationRun } from "./dictationStore";
@@ -12,7 +13,7 @@ const FALLBACK_REASONS: Record<DictationFallback, string> = {
 
 const seconds = (value: number) => `${value.toFixed(1)} s`;
 
-function describeFilter(filter: DictationFilterReport): string {
+function describeFilter(filter: DictationFilterReport, m: MessageResolver): string {
   if (filter.applied)
     return m(msg`Removed ${{ value: seconds(filter.droppedSeconds) }} of other voices.`);
   switch (filter.skipped) {
@@ -38,13 +39,13 @@ function describeFilter(filter: DictationFilterReport): string {
 }
 
 /** One line on what the last dictation ran on, for Settings. */
-export function describeRun(run: DictationRun): string {
-  const engine = dictationModelName(run.engine);
+export function describeRun(run: DictationRun, m: MessageResolver): string {
+  const engine = dictationModelName(run.engine, m);
   const timing =
     run.audioSeconds === null
       ? seconds(run.processingSeconds)
       : `${seconds(run.processingSeconds)} for ${seconds(run.audioSeconds)} of audio`;
   const reason = run.fallback === null ? "" : `, because ${FALLBACK_REASONS[run.fallback]}`;
-  const filter = run.filter === null ? "" : ` ${describeFilter(run.filter)}`;
+  const filter = run.filter === null ? "" : ` ${describeFilter(run.filter, m)}`;
   return m(msg`${{ engine }}${{ reason }}. Took ${{ timing }}.${{ filter }}`);
 }

@@ -1,5 +1,4 @@
-import { msg } from "gt-react-native";
-import { m } from "../../i18n/messages";
+import { getMessages, msg } from "gt-react-native";
 import { T, useGT } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
@@ -166,6 +165,7 @@ function capitalize(value: string): string {
 
 /** The device-side log behind a bad resume; the share sheet also offers Copy. */
 async function shareConnectionLog(): Promise<void> {
+  const m = await getMessages();
   try {
     const { connectionDiagnosticsText } = await import("../../connection/diagnostics");
     const text = await connectionDiagnosticsText();

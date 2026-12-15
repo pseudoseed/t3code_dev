@@ -9,6 +9,7 @@ import {
   convertPastedImagesToAttachments,
   type ComposerMediaSource,
 } from "../../lib/composerImages";
+import { loadResizeImageAttachments } from "../../state/preferences";
 import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS, type UserInputQuestion } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { View, type TextInputInstance } from "react-native";
@@ -17,16 +18,12 @@ import { ComposerAttachmentButton } from "./ComposerAttachmentButton";
 import { ComposerAttachmentStrip } from "../../components/ComposerAttachmentStrip";
 import { useThreadSelection } from "../../state/use-thread-selection";
 import { useNavigation } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
-import { m } from "../../i18n/messages";
+import { useMessages, useGT } from "gt-react-native";
 import type { ComposerEditorSelection } from "../../components/ComposerEditor";
 import {
-  ComposerDictationCancelAction,
+  ComposerDictationButton,
   ComposerDictationError,
-  ComposerDictationPrimaryAction,
-  ComposerDictationStartAction,
-  ComposerDictationStatus,
-  ComposerDictationToolbar,
+  ComposerDictationLevelPill,
 } from "../voice-input/ComposerDictationControl";
 import { useVoiceInputController } from "../voice-input/useVoiceInputController";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
@@ -54,6 +51,7 @@ export function QuestionAttachments(props: {
   onChangeText: (value: string) => void;
   onInputFocusChange?: ((focused: boolean) => void) | undefined;
 }) {
+  const m = useMessages();
   const gt = useGT();
   const { selectedThread } = useThreadSelection();
   const navigation = useNavigation();
@@ -87,7 +85,6 @@ export function QuestionAttachments(props: {
   const [seed, setSeed] = useState({ text: props.value, revision: 0 });
   const nativeText = useRef(props.value);
   const [selection, setSelection] = useState<ComposerEditorSelection>({ start: 0, end: 0 });
-  const messages = useMessages();
   const voice = useVoiceInputController({
     ownerKey: selectedThread
       ? questionAttachmentDraftKey(
@@ -112,12 +109,9 @@ export function QuestionAttachments(props: {
     },
     onChangeSelection: setSelection,
   });
-  const voicePresentation = resolveVoiceComposerPresentation(
-    voice.state,
-    voice.elapsedSeconds,
-    messages,
-  );
-  const dictating = voicePresentation.statusKind === "active";
+  const voicePresentation = resolveVoiceComposerPresentation(voice.state, m);
+  const dictationLevelFloats =
+    voice.state.phase === "recording" || voice.state.phase === "transcribing";
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes an option selection's cleared draft into the uncontrolled native input
   useEffect(() => {
     if (props.value !== "" || nativeText.current === "") return;
@@ -153,7 +147,8 @@ export function QuestionAttachments(props: {
       props.question.id,
     );
     const preparation = startQuestionImagePreparation(key);
-    void convertPastedImagesToAttachments({ uris })
+    void loadResizeImageAttachments()
+      .then((resizeImages) => convertPastedImagesToAttachments({ uris, resizeImages }))
       .then((result) =>
         preparation.complete(result, {
           isActive: () => scope.active,
@@ -190,6 +185,7 @@ export function QuestionAttachments(props: {
         key,
         kind,
         maxUploadBytes: capabilities?.fileAttachments?.maxUploadBytes,
+        resizeImages: await loadResizeImageAttachments(),
         isActive: () => scope.active,
         append: (attachments) => append(key, attachments),
       });
@@ -206,7 +202,7 @@ export function QuestionAttachments(props: {
       {canAttach ? (
         <ComposerAttachmentButton
           disabled={props.disabled}
-          supportsFiles
+          supportsFiles={capabilities.fileAttachments !== undefined}
           onPickMedia={pick}
           onPickFiles={() => pick("files")}
         />
@@ -236,6 +232,11 @@ export function QuestionAttachments(props: {
       <FilePreviewModal source={previewFile} onRequestClose={() => setPreviewFile(null)} />
       <VideoPreviewModal source={previewVideo} onRequestClose={() => setPreviewVideo(null)} />
       <View className="flex-row items-center gap-1">
+        {dictationLevelFloats ? (
+          <View pointerEvents="none" className="absolute inset-x-0 bottom-full z-10 pb-1">
+            <ComposerDictationLevelPill audioLevels={voice.audioLevels} />
+          </View>
+        ) : null}
         <View className="min-w-0 flex-1">
           <TextInputWrapper onPaste={paste}>
             <TextInput
@@ -263,46 +264,22 @@ export function QuestionAttachments(props: {
             />
           </TextInputWrapper>
         </View>
-        {dictating ? null : (
-          <ComposerDictationStartAction
-            state={voice.state}
-            isAvailable={voice.isAvailable}
-            disabled={props.disabled}
-            onStart={voice.start}
-            onCancel={voice.cancel}
-          />
-        )}
+        <ComposerDictationButton
+          state={voice.state}
+          statusLabel={voicePresentation.statusLabel}
+          isAvailable={voice.isAvailable}
+          disabled={props.disabled}
+          onStart={voice.start}
+          onStop={voice.stop}
+          onCancel={voice.cancel}
+        />
       </View>
       <ComposerDictationError
         error={voice.state.phase === "error" ? voice.state.error : null}
+        code={voice.state.errorCode}
         onTranscribeAgain={voice.transcribeAgain}
         onDismiss={voice.cancel}
       />
-      {dictating ? (
-        <ComposerDictationToolbar showsDictation>
-          <View className="h-11 flex-row items-center">
-            <ComposerDictationCancelAction
-              presentation={voicePresentation}
-              onCancel={voice.cancel}
-            />
-            <ComposerDictationStatus
-              audioLevels={voice.audioLevels}
-              elapsedSeconds={voice.elapsedSeconds}
-              phase={voice.state.phase}
-              presentation={voicePresentation}
-            />
-            <ComposerDictationPrimaryAction
-              state={voice.state}
-              presentation={voicePresentation}
-              isAvailable={voice.isAvailable}
-              disabled={props.disabled}
-              onStart={voice.start}
-              onConfirm={voice.stop}
-              onCancel={voice.cancel}
-            />
-          </View>
-        </ComposerDictationToolbar>
-      ) : null}
     </View>
   );
 }

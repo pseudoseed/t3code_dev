@@ -1,10 +1,11 @@
 import { msg } from "gt-react-native";
-import { m } from "../../i18n/messages";
 import {
   COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS,
   type ComposerContextId,
   type TerminalContextRecord,
 } from "@t3tools/contracts";
+
+import type { MessageResolver } from "../../i18n/messages";
 
 export const ATTACH_TERMINAL_MAX_LINES = 200;
 
@@ -15,6 +16,7 @@ export function buildTerminalTailContextRecord(input: {
   readonly terminalId: string;
   readonly terminalLabel: string;
   readonly maxLines?: number;
+  readonly resolve: MessageResolver;
 }): TerminalContextRecord | null {
   const lines = input.text.split("\n");
   let end = lines.length;
@@ -46,7 +48,7 @@ export function buildTerminalTailContextRecord(input: {
     version: 1,
     kind: "terminal",
     contextId: input.contextId,
-    label: m(
+    label: input.resolve(
       msg`${{ terminalLabel: input.terminalLabel }} · last ${{ count }} ${{ value2: count === 1 ? "line" : "lines" }}`,
     ),
     terminalId: input.terminalId,

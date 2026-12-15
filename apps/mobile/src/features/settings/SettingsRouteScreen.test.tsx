@@ -13,7 +13,7 @@ vi.mock("react-native", () => ({ Platform: { OS: "ios" }, View: Children }));
 vi.mock("gt-react-native", async (importOriginal) => {
   const gt = await importOriginal<typeof import("gt-react-native")>();
   const sourceGT = await gt.getGT();
-  return { ...gt, useGT: () => sourceGT, useMessages: () => gt.mFallback };
+  return { ...gt, useGT: () => sourceGT, useMessages: () => gt.mSource };
 });
 vi.mock("expo-constants", () => ({
   default: {
@@ -32,6 +32,7 @@ vi.mock("@clerk/expo", () => ({
 vi.mock("@react-navigation/native", () => ({ useNavigation: () => ({}) }));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock("../cloud/publicConfig", () => ({ hasCloudPublicConfig: () => flags.cloud }));
+vi.mock("../layout/account-presentation", () => ({ openAccount: () => undefined }));
 vi.mock("../layout/adaptive-workspace-context", () => ({
   useAdaptiveWorkspaceLayout: () => ({ layout: { usesSplitView: false } }),
 }));

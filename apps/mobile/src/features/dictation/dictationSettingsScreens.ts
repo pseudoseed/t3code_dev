@@ -1,5 +1,3 @@
-import { msg } from "gt-react-native";
-import { m } from "../../i18n/messages";
 import { createNativeStackScreen } from "@react-navigation/native-stack";
 
 import type { AppScreenOptions } from "../../native/glass-header-options";
@@ -13,17 +11,17 @@ export function dictationSettingsScreens(options: AppScreenOptions) {
     SettingsDictationModels: createNativeStackScreen({
       screen: SettingsDictationModelsRouteScreen,
       linking: "settings/voice/model",
-      options: { ...options, title: m(msg("Dictation model")) },
+      options,
     }),
     SettingsDictationVoice: createNativeStackScreen({
       screen: SettingsDictationVoiceRouteScreen,
       linking: "settings/voice/voice",
-      options: { ...options, title: m(msg("Only my voice")) },
+      options,
     }),
     SettingsDictationCorrections: createNativeStackScreen({
       screen: SettingsDictationCorrectionsRouteScreen,
       linking: "settings/voice/corrections",
-      options: { ...options, title: m(msg("Corrections")) },
+      options,
     }),
   };
 }

@@ -48,14 +48,10 @@ export class ElectronApp extends Context.Service<
     readonly systemLocale: Effect.Effect<string>;
     readonly preferredSystemLanguages: Effect.Effect<ReadonlyArray<string>>;
     readonly whenReady: Effect.Effect<void, ElectronAppWhenReadyError>;
-    /**
-     * Holds a power-save blocker for the scope's lifetime. The desktop app
-     * hosts the server for phones and browsers, and macOS App Nap otherwise
-     * throttles the whole process coalition, server child included, whenever
-     * the window is hidden or occluded.
-     */
     readonly preventAppSuspension: Effect.Effect<void, never, Scope.Scope>;
-    readonly requestSingleInstanceLock: Effect.Effect<boolean>;
+    readonly requestSingleInstanceLock: (
+      additionalData: Record<string, unknown>,
+    ) => Effect.Effect<boolean>;
     readonly quit: Effect.Effect<void>;
     readonly exit: (code: number) => Effect.Effect<void>;
     readonly relaunch: (options: Electron.RelaunchOptions) => Effect.Effect<void>;
@@ -178,7 +174,11 @@ export const make = ElectronApp.of({
         Electron.powerSaveBlocker.stop(id);
       }),
   ).pipe(Effect.asVoid),
-  requestSingleInstanceLock: Effect.sync(() => Electron.app.requestSingleInstanceLock()),
+  requestSingleInstanceLock: Effect.fn("ElectronApp.requestSingleInstanceLock")(
+    function (additionalData) {
+      return Effect.sync(() => Electron.app.requestSingleInstanceLock(additionalData));
+    },
+  ),
   quit: Effect.sync(() => {
     Electron.app.quit();
   }),

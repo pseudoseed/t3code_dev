@@ -1,4 +1,5 @@
 import { COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS, ComposerContextId } from "@t3tools/contracts";
+import { mSource } from "gt-react-native";
 import { describe, expect, it } from "vite-plus/test";
 
 import { buildTerminalTailContextRecord } from "./terminalTailContext";
@@ -11,6 +12,7 @@ function build(text: string, maxLines?: number) {
     contextId,
     terminalId: "default",
     terminalLabel: "Terminal 1",
+    resolve: mSource,
     ...(maxLines === undefined ? {} : { maxLines }),
   });
 }

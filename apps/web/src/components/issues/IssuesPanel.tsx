@@ -1,4 +1,4 @@
-import { useGT, T } from "gt-react";
+import { useGT, useMessages, T } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   EnvironmentId,
@@ -53,6 +53,7 @@ interface IssuesPanelProps {
  */
 export function IssuesPanel(props: IssuesPanelProps) {
   const gt = useGT();
+  const messages = useMessages();
   const canCreate = useAtomValue(issueEnvironment.create.permissionAtom(props.environmentId));
   const [state, setState] = useState<IssueListState>("open");
   const [sort, setSort] = useState<IssueSort>("recent");
@@ -186,7 +187,7 @@ export function IssuesPanel(props: IssuesPanelProps) {
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {filter.label}
+              {messages(filter.label)}
             </button>
           ))}
           <span aria-hidden className="mx-0.5 h-3 w-px bg-border/70" />
@@ -202,7 +203,7 @@ export function IssuesPanel(props: IssuesPanelProps) {
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {option.label}
+              {messages(option.label)}
             </button>
           ))}
         </div>

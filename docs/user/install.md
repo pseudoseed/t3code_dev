@@ -48,7 +48,8 @@ Download from [GitHub Releases](https://github.com/pseudoseed/t3code_dev/release
 | Debian / Ubuntu (x86_64, ARM64)      | `sudo apt install ./PseudoCode-<version>-amd64.deb` (`-arm64.deb` on ARM) |
 | Other Linux, such as Arch or Omarchy | `PseudoCode-x86_64.AppImage` or `PseudoCode-arm64.AppImage`               |
 
-- **Linux AppImage**: `chmod +x ./PseudoCode-x86_64.AppImage && ./PseudoCode-x86_64.AppImage`. It needs a 2024 or newer distribution (glibc 2.39), and no FUSE 2 package. It replaces itself in place when it updates; the `.deb` updates with a password prompt.
+- **Ubuntu and Debian**: Install the `.deb` package. PseudoCode asks for your password when it installs an update.
+- **Linux AppImage**: Make the file executable and run it directly (`chmod +x ./PseudoCode-x86_64.AppImage && ./PseudoCode-x86_64.AppImage`). It needs a 2024 or newer distribution (glibc 2.39), and no FUSE 2 package. It replaces itself in place when it updates. Extracted copies cannot update themselves. If you already extracted the app, point your shortcut to the original AppImage. On Ubuntu or Debian, you can also install the `.deb` and use its launcher.
 
 ### The `t3` command
 

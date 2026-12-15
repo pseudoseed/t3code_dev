@@ -1,7 +1,8 @@
 import { msg } from "gt-react-native";
-import { m } from "../../i18n/messages";
 
-export function overviewCopy() {
+import type { MessageResolver } from "../../i18n/messages";
+
+export function overviewCopy(m: MessageResolver) {
   return {
     overview: m(msg("Overview")),
     active: m(msg("Active now")),
