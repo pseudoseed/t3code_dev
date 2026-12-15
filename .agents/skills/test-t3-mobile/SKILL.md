@@ -90,8 +90,8 @@ evidence. Actually inspect the screenshots (`device_screenshot`) as a user using
 the feature—check layout, visual hierarchy, touch ergonomics, and flow—and
 iterate on anything that feels off until you are satisfied before handing back.
 Retain the app and environment while iterating. At teardown, remove
-the disposable connection, close the AgentDevice session, call `device_close`,
-and stop only your backend and Metro processes.
+the disposable connection, close the AgentDevice session, call `device_close`
+with `shutdown: true`, and stop only your backend and Metro processes.
 
 ## Accessibility audit
 
