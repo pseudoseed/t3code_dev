@@ -1,3 +1,4 @@
+import { mSource } from "gt-react-native";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { EnvironmentId, type DirectPushStatus } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -210,21 +211,27 @@ it("describes Apple's answer to the last push", async () => {
   using _now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-24T12:03:00Z"));
   const { describeDirectPushDelivery } = await import("./directRegistration");
   const at = "2026-10-24T12:00:00Z";
-  expect(describeDirectPushDelivery({ at, kind: "alert", status: 200, reason: null })).toBe(
-    "Last push: delivered 3m ago",
-  );
   expect(
-    describeDirectPushDelivery({
-      at,
-      kind: "liveactivity",
-      status: 403,
-      reason: "BadEnvironmentKeyInToken",
-    }),
+    describeDirectPushDelivery({ at, kind: "alert", status: 200, reason: null }, mSource),
+  ).toBe("Last push: delivered 3m ago");
+  expect(
+    describeDirectPushDelivery(
+      {
+        at,
+        kind: "liveactivity",
+        status: 403,
+        reason: "BadEnvironmentKeyInToken",
+      },
+      mSource,
+    ),
   ).toBe("Last push: rejected by Apple (BadEnvironmentKeyInToken)");
-  expect(describeDirectPushDelivery({ at, kind: "background", status: 410, reason: null })).toBe(
-    "Last push: rejected by Apple (HTTP 410)",
-  );
   expect(
-    describeDirectPushDelivery({ at, kind: "alert", status: null, reason: "socket hang up" }),
+    describeDirectPushDelivery({ at, kind: "background", status: 410, reason: null }, mSource),
+  ).toBe("Last push: rejected by Apple (HTTP 410)");
+  expect(
+    describeDirectPushDelivery(
+      { at, kind: "alert", status: null, reason: "socket hang up" },
+      mSource,
+    ),
   ).toBe("Last push: no answer from Apple (socket hang up)");
 });

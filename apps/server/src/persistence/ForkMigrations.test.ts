@@ -9,7 +9,12 @@ import ThreadViewed from "./ForkMigrations/002_ThreadViewed.ts";
 import AgentMailbox from "./ForkMigrations/003_AgentMailbox.ts";
 import MailboxWake from "./ForkMigrations/004_MailboxWake.ts";
 import { runForkMigrations } from "./ForkMigrations.ts";
-import { migrationEntries, migrationManifest, runMigrations } from "./Migrations.ts";
+import {
+  checkDatabaseHistory,
+  migrationEntries,
+  migrationManifest,
+  runMigrations,
+} from "./Migrations.ts";
 
 const earlyForkEntries = migrationEntries.map(([id, name, migration]) =>
   id === 44
@@ -53,6 +58,7 @@ it.effect.each([44, 47, 48, 49, 50, 51, 53, 56, 58])(
           VALUES ('pending', 'sender', 'receiver', 'execution', 'Keep this message', 'queued', '2026-09-01', '2026-09-01', 1)`;
       }
       const credentials = yield* sql`SELECT * FROM auth_sessions`;
+      yield* checkDatabaseHistory();
       yield* runMigrations();
       assert.deepStrictEqual(
         yield* sql`SELECT * FROM auth_sessions`,

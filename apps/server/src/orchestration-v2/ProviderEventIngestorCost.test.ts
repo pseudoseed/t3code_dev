@@ -27,6 +27,7 @@ import * as ProviderEventIngestor from "./ProviderEventIngestor.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 
 const layerTestDatabase = SqlitePersistence.layerMemory;
+const layerIdAllocator = IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer));
 const layerTestStores = Layer.merge(
   EventStore.layer,
   ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layer)),
@@ -43,7 +44,7 @@ const layerTest = Layer.mergeAll(
   layerTestDatabase,
   layerTestStores,
   layerTestEventSink,
-  IdAllocator.layer,
+  layerIdAllocator,
   ThreadCommandExecutor.layer,
   layerGit,
   ProviderEventIngestor.layer.pipe(
@@ -52,7 +53,7 @@ const layerTest = Layer.mergeAll(
         ProviderInstanceRegistry.layerEmpty,
         layerTestStores,
         layerTestEventSink,
-        IdAllocator.layer,
+        layerIdAllocator,
         ThreadCommandExecutor.layer,
         layerGit,
       ),

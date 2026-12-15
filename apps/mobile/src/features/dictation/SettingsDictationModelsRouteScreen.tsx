@@ -1,4 +1,4 @@
-import { useGT, T } from "gt-react-native";
+import { useGT, useMessages, T } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 import type { VoiceTranscriber } from "@t3tools/client-runtime/voice-input";
 import * as Clipboard from "expo-clipboard";
@@ -78,6 +78,7 @@ function DictationModels(props: {
   readonly downloads: DictationDownloads;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const { native, downloads } = props;
   const snapshot = useSyncExternalStore(downloads.subscribe, downloads.getSnapshot);
   const { settings, lastRun } = useDictationState();
@@ -100,7 +101,9 @@ function DictationModels(props: {
   useFocusEffect(useCallback(() => setRecordings(keptVoiceRecordings()), []));
 
   const describe = (model: LocalDictationModel) =>
-    model.id === suggested ? `${model.summary} Suggested for this device.` : model.summary;
+    model.id === suggested
+      ? `${messages(model.summary)} Suggested for this device.`
+      : messages(model.summary);
   const installed = LOCAL_DICTATION_MODELS.filter(
     (model) => snapshot[model.id].status?.installed === true,
   );
@@ -205,7 +208,7 @@ function DictationModels(props: {
             {heard ? result.text : gt`No speech was found in this recording.`}
           </Text>
           {lastRun === null ? null : (
-            <Text className="text-sm text-foreground-muted">{describeRun(lastRun)}</Text>
+            <Text className="text-sm text-foreground-muted">{describeRun(lastRun, messages)}</Text>
           )}
         </View>
         {heard && of !== SAMPLE ? (
@@ -267,7 +270,7 @@ function DictationModels(props: {
                   disabled
                   icon="arrow.down.circle"
                   label={model.name}
-                  description={gt`${{ summary: model.summary }} Needs more memory than this device has.`}
+                  description={gt`${{ summary: messages(model.summary) }} Needs more memory than this device has.`}
                 />
               )}
             </View>

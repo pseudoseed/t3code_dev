@@ -101,7 +101,8 @@ export type T3McpToolSummaryAction =
   | "device"
   | "html-preview"
   | "html-render"
-  | "send-to-user";
+  | "send-to-user"
+  | "tool-search";
 
 export interface T3McpToolDefinition {
   readonly displayName: string;
@@ -140,7 +141,7 @@ const PULL_REQUEST_SEARCH = tool(
   "pull-request",
 );
 
-const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
+const T3_MCP_TOOL_DEFINITIONS = {
   mailbox_peers: tool(["List", "Listing", "Listed", "linked agents"], "mailbox-peers"),
   mailbox_send: tool(["Send", "Sending", "Sent", "an agent message"], "mailbox-send"),
   mailbox_read: tool(["Read", "Reading", "Read", "agent messages"], "mailbox-read"),
@@ -279,6 +280,10 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     "background-wait",
   ),
   t3_thread_interrupt: tool(
+    ["Interrupt", "Interrupting", "Requested an interrupt of", "a PseudoCode thread"],
+    "thread-interrupt",
+  ),
+  t3_thread_force_stop: tool(
     ["Interrupt", "Interrupting", "Requested an interrupt of", "a PseudoCode thread"],
     "thread-interrupt",
   ),
@@ -434,6 +439,7 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
   t3_thread_search: tool(["Search", "Searching", "Searched", "thread content"], "thread-search"),
   t3_thread_transfers: tool(["Read", "Reading", "Read", "thread transfers"], "thread-transfers"),
   t3_thread_organize: tool(["Organize", "Organizing", "Organized", "a thread"], "thread-organize"),
+  t3_thread_group: tool(["Organize", "Organizing", "Organized", "a thread"], "thread-organize"),
   t3_thread_update: tool(
     ["Update", "Updating", "Updated", "PseudoCode thread metadata"],
     "thread-update",
@@ -495,7 +501,13 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
   html_preview: tool(["Preview", "Previewing", "Previewed", "an HTML page"], "html-preview"),
   html_render: tool(["Render", "Rendering", "Rendered", "an HTML page"], "html-render"),
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
-};
+  tool_search: tool(["Search", "Searching", "Searched", "PseudoCode tools"], "tool-search"),
+} satisfies Record<string, T3McpToolDefinition>;
+
+/** Every T3 MCP tool with row and summary copy; the server type-checks its toolkits against it. */
+export type T3McpToolId = keyof typeof T3_MCP_TOOL_DEFINITIONS;
+
+const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = T3_MCP_TOOL_DEFINITIONS;
 
 export const T3_MCP_TOOL_NAMES: ReadonlySet<string> = new Set(Object.keys(T3_MCP_TOOLS));
 
@@ -552,6 +564,10 @@ function parseT3McpToolName(value: string): string | null {
     if (label.endsWith(`_${tool}`) && tool.length > (longest?.length ?? 0)) longest = tool;
   }
   return longest;
+}
+
+export function isT3McpServerName(server: string): boolean {
+  return T3_MCP_SERVER_ALIASES.has(server.toLowerCase());
 }
 
 export function resolveT3McpToolId(toolName: string | null | undefined): string | null {

@@ -1,21 +1,20 @@
-import { msg } from "gt-react";
-import { m } from "../../i18n/messages";
+import { msg, type Msg } from "gt-react";
 import { sanitizeBranchFragment } from "@t3tools/shared/git";
 import type { IssueListEntry, IssueListState } from "@t3tools/contracts";
 
 export const ISSUE_STATE_FILTERS: ReadonlyArray<{
   readonly value: IssueListState;
-  readonly label: string;
+  readonly label: string | Msg;
 }> = [
-  { value: "open", label: m(msg("Open")) },
-  { value: "closed", label: m(msg("Closed")) },
-  { value: "all", label: m(msg("All")) },
+  { value: "open", label: msg("Open") },
+  { value: "closed", label: msg("Closed") },
+  { value: "all", label: msg("All") },
 ];
 
 export const ISSUE_SORTS = [
-  { value: "recent", label: m(msg("Recent")) },
-  { value: "oldest", label: m(msg("Oldest")) },
-  { value: "comments", label: m(msg("Discussed")) },
+  { value: "recent", label: msg("Recent") },
+  { value: "oldest", label: msg("Oldest") },
+  { value: "comments", label: msg("Discussed") },
 ] as const;
 
 export type IssueSort = (typeof ISSUE_SORTS)[number]["value"];

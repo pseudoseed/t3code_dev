@@ -1,4 +1,4 @@
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import { requestAgentNotificationPermission } from "./notificationPermissions";
 
 export function DirectPushSettings() {
   const gt = useGT();
+  const messages = useMessages();
   const preferences = useAtomValue(mobilePreferencesAtom);
   const save = useAtomCommand(saveMobilePreferences);
   const statuses = useAtomValue(directPushStatusAtom);
@@ -85,7 +86,7 @@ export function DirectPushSettings() {
                 </Text>
                 {delivery ? (
                   <Text className="text-sm text-foreground-muted">
-                    {describeDirectPushDelivery(delivery)}
+                    {describeDirectPushDelivery(delivery, messages)}
                   </Text>
                 ) : null}
               </View>

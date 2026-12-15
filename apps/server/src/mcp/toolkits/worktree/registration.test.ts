@@ -104,7 +104,7 @@ const layerStubServices = Layer.mergeAll(
   Layer.mock(McpSignIn.McpSignIn)({}),
   Layer.mock(WorkspaceFolders.WorkspaceFolders)({}),
   ThreadViewers.layer,
-  Workflows.layerDisabled,
+  Layer.mock(Workflows.Workflows)({}),
 );
 
 const ToolsListPayload = Schema.fromJsonString(

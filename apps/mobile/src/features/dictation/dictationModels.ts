@@ -1,5 +1,7 @@
-import { msg } from "gt-react-native";
-import { m } from "../../i18n/messages";
+import { msg, type Msg } from "gt-react-native";
+
+import type { MessageResolver } from "../../i18n/messages";
+
 export const LOCAL_DICTATION_MODEL_IDS = [
   "parakeet-110m",
   "parakeet-v3",
@@ -17,7 +19,7 @@ export const DICTATION_PROCESSING = "auto";
 export interface LocalDictationModel {
   readonly id: LocalDictationModelId;
   readonly name: string;
-  readonly summary: string;
+  readonly summary: string | Msg;
   /** Measured on disk after download. */
   readonly downloadBytes: number;
   /** Decimal bytes, because a "4 GB" device reports a little under 4 GiB. */
@@ -29,7 +31,7 @@ export const LOCAL_DICTATION_MODELS: ReadonlyArray<LocalDictationModel> = [
   {
     id: "parakeet-110m",
     name: "Fast",
-    summary: m(msg("Parakeet 110M. English only.")),
+    summary: msg("Parakeet 110M. English only."),
     downloadBytes: 243_000_000,
     minimumMemoryBytes: 3_500_000_000,
     englishOnly: true,
@@ -37,7 +39,7 @@ export const LOCAL_DICTATION_MODELS: ReadonlyArray<LocalDictationModel> = [
   {
     id: "parakeet-v3",
     name: "Balanced",
-    summary: m(msg("Parakeet v3. 25 European languages.")),
+    summary: msg("Parakeet v3. 25 European languages."),
     downloadBytes: 491_000_000,
     minimumMemoryBytes: 3_500_000_000,
     englishOnly: false,
@@ -45,7 +47,7 @@ export const LOCAL_DICTATION_MODELS: ReadonlyArray<LocalDictationModel> = [
   {
     id: "parakeet-ultra",
     name: "Most accurate",
-    summary: m(msg("Parakeet Ultra. 25 European languages.")),
+    summary: msg("Parakeet Ultra. 25 European languages."),
     downloadBytes: 637_000_000,
     minimumMemoryBytes: 5_500_000_000,
     englishOnly: false,
@@ -64,8 +66,8 @@ export function localDictationModel(id: LocalDictationModelId): LocalDictationMo
   return LOCAL_DICTATION_MODELS.find((model) => model.id === id)!;
 }
 
-export function dictationModelName(id: DictationModelId): string {
-  return id === "apple" ? m(msg("Apple")) : localDictationModel(id).name;
+export function dictationModelName(id: DictationModelId, resolve: MessageResolver): string {
+  return id === "apple" ? resolve(msg("Apple")) : localDictationModel(id).name;
 }
 
 export function deviceCanRun(model: LocalDictationModel, physicalMemoryBytes: number): boolean {

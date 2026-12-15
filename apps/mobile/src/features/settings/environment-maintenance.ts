@@ -7,10 +7,8 @@ import {
 } from "@t3tools/contracts";
 import { CLI_RELEASES_PAGE_URL, newestCliReleaseVersion } from "@t3tools/shared/cliRelease";
 import { compareSemverVersions } from "@t3tools/shared/semver";
-import { msg } from "gt-react-native";
+import { getMessages, msg } from "gt-react-native";
 import * as Schema from "effect/Schema";
-
-import { m } from "../../i18n/messages";
 
 export function canMaintainEnvironment(session: AuthSessionState | null, connected: boolean) {
   return (
@@ -58,10 +56,14 @@ export async function findEnvironmentUpdate(currentVersion: string, signal: Abor
     headers: { Accept: "application/json" },
   });
   if (!response.ok) {
-    throw new Error(m(msg`Could not check releases (${{ status: response.status }}). Try again.`));
+    throw new Error(
+      (await getMessages())(
+        msg`Could not check releases (${{ status: response.status }}). Try again.`,
+      ),
+    );
   }
   const version = newestCliReleaseVersion([decodeRelease(await response.json())], "stable");
   if (version === undefined)
-    throw new Error(m(msg`No ${{ channel: "stable" }} release was found.`));
+    throw new Error((await getMessages())(msg`No ${{ channel: "stable" }} release was found.`));
   return compareSemverVersions(version, currentVersion) > 0 ? version : null;
 }

@@ -30,16 +30,23 @@ const migrationLedgerExists = Effect.fn("migrationLedgerExists")(function* (tabl
   return rows.length > 0;
 });
 
-/** Move the released fork ledger to upstream numbering before upstream runs V2. */
-export const reconcileForkMigrationHistory = Effect.fn("reconcileForkMigrationHistory")(
+export const hasLegacyForkMigrationHistory = Effect.fn("hasLegacyForkMigrationHistory")(
   function* () {
     const sql = yield* SqlClient.SqlClient;
-    if (!(yield* migrationLedgerExists("effect_sql_migrations"))) return;
+    if (!(yield* migrationLedgerExists("effect_sql_migrations"))) return false;
     const legacy = yield* sql`
       SELECT migration_id FROM effect_sql_migrations
       WHERE migration_id IN (44, 48) AND name = ${legacyNames[0]}
     `;
-    if (legacy.length === 0) return;
+    return legacy.length > 0;
+  },
+);
+
+/** Move the released fork ledger to upstream numbering before upstream runs V2. */
+export const reconcileForkMigrationHistory = Effect.fn("reconcileForkMigrationHistory")(
+  function* () {
+    const sql = yield* SqlClient.SqlClient;
+    if (!(yield* hasLegacyForkMigrationHistory())) return;
     yield* sql.withTransaction(
       Effect.gen(function* () {
         const earlyFork = yield* sql`

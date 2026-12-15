@@ -1,5 +1,4 @@
-import { msg } from "gt-react-native";
-import { m } from "../../i18n/messages";
+import { getMessages, msg } from "gt-react-native";
 import { nativeErrorMessage } from "./dictationDownloads";
 import type { DictationNativeModule } from "./dictationNative";
 
@@ -99,7 +98,10 @@ export function createVoiceEnrollment(deps: VoiceEnrollmentDeps): VoiceEnrollmen
     const uri = await active.stop().catch(() => null);
     if (mine !== run) return discard(uri === null ? [] : [uri]);
     if (uri === null)
-      return set({ phase: "idle", message: m(msg("The recording failed. Try again.")) });
+      return set({
+        phase: "idle",
+        message: (await getMessages())(msg("The recording failed. Try again.")),
+      });
 
     const problem = await deps.native.checkEnrollmentClip(uri).then(
       (check) => (check.problem === null ? null : (check.message ?? "Record that sample again.")),

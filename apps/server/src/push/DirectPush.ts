@@ -26,6 +26,7 @@ import { AuthSessionRepository } from "../persistence/AuthSessions.ts";
 import { ServerEnvironment } from "../environment/ServerEnvironment.ts";
 import { ThreadManagementService } from "../orchestration-v2/ThreadManagementService.ts";
 import { ProjectService } from "../project/ProjectService.ts";
+import { makeForegroundWorkTracker } from "../orchestration-v2/foregroundWork.ts";
 import { eventThreadId, shouldPublishAgentAwarenessEvent } from "../relay/AgentAwarenessRelay.ts";
 import { forkParked } from "../serverActivation.ts";
 import { ApnsTransport, ApnsTransportError, type ApnsRequest } from "./ApnsTransport.ts";
@@ -404,6 +405,7 @@ export const make = Effect.gen(function* () {
           .withPermit(hydrate)
           .pipe(Effect.catch(() => Effect.logWarning("Direct push initial snapshot unavailable.")));
         const queued = new Set<ThreadId>();
+        const isForegroundItem = makeForegroundWorkTracker();
         const worker = yield* makeDrainableWorker((threadId: ThreadId) => {
           queued.delete(threadId);
           return publishThread(threadId);
@@ -411,7 +413,12 @@ export const make = Effect.gen(function* () {
         yield* events.pipe(
           Stream.runForEach((event) => {
             const threadId = eventThreadId(event);
-            if (!threadId || !shouldPublishAgentAwarenessEvent(event) || queued.has(threadId))
+            const foreground = isForegroundItem(event);
+            if (
+              !threadId ||
+              !shouldPublishAgentAwarenessEvent(event, foreground) ||
+              queued.has(threadId)
+            )
               return Effect.void;
             queued.add(threadId);
             return worker.enqueue(threadId);

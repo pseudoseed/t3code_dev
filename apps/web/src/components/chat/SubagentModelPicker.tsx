@@ -1,10 +1,10 @@
-import { msg, T, useGT } from "gt-react";
-import { m } from "../../i18n/messages";
+import { msg, T, useGT, useMessages } from "gt-react";
 import type { ProviderDriverKind } from "@t3tools/contracts";
 import { memo } from "react";
 import { UsersIcon } from "lucide-react";
 import { Menu, MenuGroup, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "../ui/menu";
 import { cn } from "~/lib/utils";
+import type { MessageResolver } from "../../i18n/messages";
 import { ComposerControl, ComposerControlIcon, type ComposerControlSize } from "./ComposerControl";
 import { useComposerMenuState } from "./useComposerMenuState";
 import { ModelEsque, getTriggerDisplayModelName } from "./providerIconUtils";
@@ -30,7 +30,9 @@ function subagentModelTriggerLabel(input: {
   value: string | null;
   instanceModels: ReadonlyArray<ModelEsque>;
   driverKind: ProviderDriverKind;
+  m: MessageResolver;
 }): string {
+  const { m } = input;
   if (input.value === null) return m(msg("Subagents: inherit"));
   const match = input.instanceModels.find((option) => option.slug === input.value);
   return m(
@@ -100,9 +102,11 @@ export const SubagentModelPicker = memo(function SubagentModelPicker(
   },
 ) {
   const gt = useGT();
+  const messages = useMessages();
   const size = props.size ?? "sm";
   const [isMenuOpen, setIsMenuOpen] = useComposerMenuState(props.hidden);
   const label = subagentModelTriggerLabel({
+    m: messages,
     value: props.value,
     instanceModels: props.instanceModels,
     driverKind: props.driverKind,
