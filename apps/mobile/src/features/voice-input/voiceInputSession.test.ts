@@ -186,7 +186,11 @@ describe("global voice input", () => {
     await session.start(createVoiceInputTarget("first", () => text, commit, { start: 0, end: 0 }));
     text = "edited prompt";
     await session.controller.stop();
-    expect(commit).toHaveBeenCalledWith("edited prompt spoken text", { start: 25, end: 25 });
+    expect(commit).toHaveBeenCalledWith(
+      "edited prompt spoken text",
+      { start: 0, end: 0 },
+      expect.any(Function),
+    );
   });
 
   it("does not write to a draft that was removed during the recording", async () => {
@@ -217,7 +221,11 @@ describe("global voice input", () => {
     await session.retry();
 
     expect(recorder.record).toHaveBeenCalledOnce();
-    expect(commit).toHaveBeenCalledWith("first spoken text", { start: 17, end: 17 });
+    expect(commit).toHaveBeenCalledWith(
+      "first spoken text",
+      { start: 17, end: 17 },
+      expect.any(Function),
+    );
     expect(session.getSnapshot().state.phase).toBe("idle");
   });
 
@@ -350,10 +358,8 @@ describe("global voice input", () => {
 
       enabled = true;
       await session.retry();
-      if (rawAudio) {
-        expect(recorder.record).toHaveBeenCalledOnce();
-        await session.start(target);
-      }
+      expect(recorder.record).toHaveBeenCalledOnce();
+      await session.start(target);
       expect(recorder.record).toHaveBeenCalledTimes(2);
       session.cancel("first");
     },
@@ -402,7 +408,11 @@ describe("global voice input", () => {
     registry.set(draft, "changed");
     registry.set(draft, "hello world");
     await session.controller.stop();
-    expect(commit).toHaveBeenCalledWith("hello world spoken text", { start: 23, end: 23 });
+    expect(commit).toHaveBeenCalledWith(
+      "hello world spoken text",
+      { start: 6, end: 6 },
+      expect.any(Function),
+    );
     expect(unsubscribe).toHaveBeenCalledTimes(1);
     registry.dispose();
   });
@@ -566,7 +576,11 @@ describe("global voice input", () => {
         await interrupt.mock.results[0]!.value;
 
         expect(recorder.stop).toHaveBeenCalled();
-        expect(commit).toHaveBeenCalledWith("first spoken text", { start: 17, end: 17 });
+        expect(commit).toHaveBeenCalledWith(
+          "first spoken text",
+          { start: 17, end: 17 },
+          expect.any(Function),
+        );
         expect(session.controller.currentState.error).toContain("stopped early");
       } finally {
         vi.useRealTimers();

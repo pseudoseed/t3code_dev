@@ -39,6 +39,17 @@ vi.mock("../../components/ui/AppText", () => ({
   AppText: ({ children }: Children) => <span>{children}</span>,
 }));
 vi.mock("../../components/ui/ControlPill", () => ({ ControlPill: () => null }));
+vi.mock("../../components/ui/Chip", () => ({ Chip: () => null }));
+vi.mock("../../state/atom-registry", () => ({ appAtomRegistry: { get: () => undefined } }));
+vi.mock("../../state/server", () => ({
+  serverEnvironment: { configValueAtom: () => undefined },
+}));
+vi.mock("../../components/ui/ListSection", () => ({
+  ListSection: ({ children }: { children?: ReactNode }) => children,
+}));
+vi.mock("../../components/ui/useControlTheme", () => ({
+  useControlTheme: () => ({ colorScheme: "light" }),
+}));
 vi.mock("../../components/ui/Button", () => ({
   Button: (props: { label: string; disabled?: boolean; onPress?: () => void }) => (
     <button type="button" disabled={props.disabled} onClick={props.onPress}>
