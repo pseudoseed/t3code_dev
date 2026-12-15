@@ -4486,12 +4486,12 @@
     ["organization"],
     " n’autorise pas les commandes de disposition des worktrees des projets."
   ],
-  "b13dfb8a465528df": [
+  "69348e493244afab": [
     "Prépare le contexte pendant que l’agent travaille avec ",
     ["providers"],
     ". Pour ",
     ["openCode"],
-    ", les changements prennent effet au prochain démarrage du serveur par T3 Code. Lors des tests avec Codex, les pauses sont passées de 7 à 8 secondes à environ 20 ms. Codex nécessite la compaction à distance v2 et applique les changements au tour suivant."
+    ", les changements prennent effet au prochain démarrage du serveur par PseudoCode. Lors des tests avec Codex, les pauses sont passées de 7 à 8 secondes à environ 20 ms. Codex nécessite la compaction à distance v2 et applique les changements au tour suivant."
   ],
   "5d32a2f2dc3fa825": "Utiliser la valeur par défaut",
   "9166fb07e13f1ba7": "À votre retour",
@@ -4585,11 +4585,11 @@
   "883d489d2c10e9c0": ["Accepté pour ", ["machine"]],
   "9438f05ee269d191": "Refusé",
   "d507ee6caf81d7fd": "Fermé",
-  "127f416f5b8ac336": "macOS peut inclure la mémoire des agents locaux et de leurs outils dans le total de T3 Code.",
-  "0720c6a62e83b5b4": [
+  "624437c4f701d665": "macOS peut inclure la mémoire des agents locaux et de leurs outils dans le total de PseudoCode.",
+  "0483b763bd50fc59": [
     "Les agents locaux et leurs outils utilisent environ ",
     ["usage"],
-    ". macOS peut inclure cette mémoire dans le total de T3 Code."
+    ". macOS peut inclure cette mémoire dans le total de PseudoCode."
   ],
   "cd1f04ec5213bc69": ["a fermé ce ticket comme ", ["reason"]],
   "37e7b53aa3d58048": "a fermé ce ticket",
@@ -7768,7 +7768,7 @@
     "."
   ],
   "bea831d808c58a30": "Échec de la mise à jour du serveur :",
-  "806f44c2bf6a1aa6": "Outils T3 Code",
+  "4321b481ac217782": "Outils PseudoCode",
   "4794fd5ae2302a97": ["Toujours autorisés : ", ["count"]],
   "7d58eea9b7b3617b": "Impossible de synchroniser les données de l’environnement.",
   "1f18ce565b54190e": [
@@ -13983,26 +13983,6 @@
   "025dcc42eb22e58a": "Ouvrir les fils à votre dernier message",
   "3b2d9ef9d4799c03": "Ouverture des fils",
   "a4b4399b75cd2179": "Affiche votre dernier message en haut avec la réponse en dessous, au lieu d’aller directement à la fin.",
-  "d181b3bad4079daa": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " rapport de retour T3 rédigé"],
-        "other": [["count"], " rapports de retour T3 rédigés"]
-      }
-    ]
-  ],
-  "e7c9da1231bedb7a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tentative de rédaction de ", ["count"], " rapport de retour T3"],
-        "other": ["Tentative de rédaction de ", ["count"], " rapports de retour T3"]
-      }
-    ]
-  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",

@@ -52,12 +52,12 @@
     ["organization"],
     " no permite comandos de diseño de worktrees de proyectos."
   ],
-  "b13dfb8a465528df": [
+  "69348e493244afab": [
     "Prepara el contexto mientras el agente trabaja con ",
     ["providers"],
     ". En ",
     ["openCode"],
-    ", los cambios se aplican la próxima vez que T3 Code inicia el servidor. En pruebas con Codex, las pausas pasaron de 7–8 segundos a unos 20 ms. Codex necesita compactación remota v2 y aplica los cambios en el siguiente turno."
+    ", los cambios se aplican la próxima vez que PseudoCode inicia el servidor. En pruebas con Codex, las pausas pasaron de 7–8 segundos a unos 20 ms. Codex necesita compactación remota v2 y aplica los cambios en el siguiente turno."
   ],
   "5d32a2f2dc3fa825": "Usar valor predeterminado",
   "9166fb07e13f1ba7": "Cuando vuelvas",
@@ -147,11 +147,11 @@
   "883d489d2c10e9c0": ["Aceptado para ", ["machine"]],
   "9438f05ee269d191": "Rechazado",
   "d507ee6caf81d7fd": "Cerrado",
-  "127f416f5b8ac336": "macOS puede incluir los agentes locales y sus herramientas en el consumo de memoria de T3 Code.",
-  "0720c6a62e83b5b4": [
+  "624437c4f701d665": "macOS puede incluir los agentes locales y sus herramientas en el consumo de memoria de PseudoCode.",
+  "0483b763bd50fc59": [
     "Los agentes locales y sus herramientas usan unos ",
     ["usage"],
-    ". macOS puede incluirlos en el consumo de memoria de T3 Code."
+    ". macOS puede incluirlos en el consumo de memoria de PseudoCode."
   ],
   "cd1f04ec5213bc69": ["cerró esta issue como ", ["reason"]],
   "37e7b53aa3d58048": "cerró esta issue",
@@ -3333,7 +3333,7 @@
     "."
   ],
   "bea831d808c58a30": "Falló la actualización del servidor:",
-  "806f44c2bf6a1aa6": "Herramientas de T3 Code",
+  "4321b481ac217782": "Herramientas de PseudoCode",
   "4794fd5ae2302a97": ["Siempre permitidas: ", ["count"]],
   "7d58eea9b7b3617b": "No se pudieron sincronizar los datos del entorno.",
   "1f18ce565b54190e": [
@@ -17726,7 +17726,6 @@
   "e466d65f3252de93": ["No se pudo actualizar ", ["provider"]],
   "f3d22b20bb1626fd": "No se pudo iniciar el comando de actualización del proveedor.",
   "bf8dc75bfb03ff52": "No se pudo actualizar la instancia del proveedor",
-  "16cd2351d95d9dbc": "Este ajuste ya no existe en la versión de T3 Code que ejecuta este entorno.",
   "169deb753849aaea": ["¿Quitar la instancia del proveedor ", ["provider"], "?"],
   "c7cbf68c5346e288": "No se pudo eliminar la instancia del proveedor",
   "e2b388715f77b641": "Proveedor eliminado, pero quedan archivos gestionados",
@@ -20032,6 +20031,7 @@
   "7f29049c25857579": ["Sesión cerrada en ", ["server"]],
   "50c4ca8304c74866": ["No se pudo quitar ", ["server"]],
   "e63d54d19bfab6c5": [["server"], " quitado"],
+  "29e35fa81a2de735": ["Quitar ", ["server"], " de PseudoCode"],
   "3945df5ce3096fc9": ["Cerrar sesión en ", ["server"]],
   "ca1bdac0c5379462": ["Volver a comprobar ", ["server"]],
   "68175de4e6df4d1d": ["¿Quitar ", ["server"], "?"],
@@ -20047,8 +20047,6 @@
   ],
   "7acaee18e3a7470e": [["provider"], " requiere iniciar sesión"],
   "30a9a76e5bc07697": ["No se pudo iniciar en ", ["provider"]],
-  "961326a902d7b9df": ["Quitar ", ["server"], " de T3 Code"],
-  "84f36e855a325b37": "Los agentes de T3 Code dejarán de cargar este servidor. Se conserva la configuración original. Puedes volver a activarlo en «Encontrados en tus agentes».",
   "ed16b7112186fcee": "Encontrados en tus agentes",
   "ac0e43322ffe0fa7": "Mostrar servidores de",
   "62f675cebd956a18": "Desactivado",
@@ -20076,8 +20074,9 @@
   "1513719fec2eab1c": "Con sesión iniciada",
   "09699211838572a5": "Requiere inicio de sesión",
   "4cfc9c05b5b568d7": "Otros servidores",
+  "9abd7d4d19f6c84e": "Los agentes de PseudoCode dejarán de cargar este servidor. Se conserva la configuración original. Puedes volver a activarlo en «Encontrados en tus agentes».",
+  "dfb7a3a41b20801a": "PseudoCode cierra la sesión a menos que otra configuración la use.",
   "ce3e67b64d87bb9c": "Cerrando sesión…",
-  "1982fcdabf3508e7": "T3 Code cierra la sesión a menos que otra configuración la use.",
   "7d15dc75ec276b91": "Leyendo las configuraciones de tus agentes…",
   "14f96c8b70800339": "No se pudieron leer las configuraciones de tus agentes",
   "afa0931235ed3081": "No se encontraron servidores MCP",
@@ -20442,6 +20441,7 @@
   "12036a935185b94f": "Conecta un entorno para guardar este ajuste.",
   "a13bf104e9658b64": "Conecta los checkouts seleccionados, o actualiza sus entornos, para restablecer esta anulación.",
   "ccbf9b85953438d9": "Conecta los entornos para restablecer estas anulaciones.",
+  "5d817fa3d318c3fb": "Este ajuste ya no existe en la versión de PseudoCode que ejecuta este entorno.",
   "bb07d11abf370eed": "Detalles de la política en segundo plano",
   "0a8e9faa011e7f80": ["Restablecer ", ["title"], " al valor predeterminado"],
   "c0b6755ebd063022": "Restablecer la anulación al valor predeterminado",
@@ -20967,6 +20967,11 @@
   "f2b9f0ec0a0cdd88": "No se pudo iniciar la descarga de la actualización",
   "090e7070ddac5217": "Buscando actualizaciones…",
   "8c7ca771b5379228": "No se pudo actualizar todo",
+  "c67b7c6a00a44710": [
+    "Actualiza PseudoCode a la versión ",
+    ["version"],
+    " manualmente en este equipo."
+  ],
   "59872434619c8cae": [["tooltip"], ": ", ["detail"]],
   "27800417c1db21cd": "Notas de la versión de la actualización",
   "9dd53d8800e2c835": "Compilación para Intel en Apple Silicon",
@@ -22768,11 +22773,6 @@
   "50423d47fe8e463f": "Esta copia no puede instalar actualizaciones. Ejecuta la AppImage directamente o instala el paquete .deb en Ubuntu o Debian.",
   "c38ec1ad5100c82e": "Se requiere una actualización manual",
   "bfd4ecb7c3b3287e": "Abrir descargas",
-  "f463760dbdf1e4fa": [
-    "Actualiza T3 Code a la versión ",
-    ["version"],
-    " manualmente en este equipo."
-  ],
   "280f5129804c69ed": [["label"], " (opcional)"],
   "025dcc42eb22e58a": "Abrir los hilos en tu último mensaje",
   "3b2d9ef9d4799c03": "Abrir hilos",
@@ -22796,26 +22796,6 @@
   "f98a3eced4876b0c": "Ocio y vida",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monograma",
-  "d181b3bad4079daa": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Redactó ", ["count"], " informe de comentarios de T3"],
-        "other": ["Redactó ", ["count"], " informes de comentarios de T3"]
-      }
-    ]
-  ],
-  "e7c9da1231bedb7a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Intentó redactar ", ["count"], " informe de comentarios de T3"],
-        "other": ["Intentó redactar ", ["count"], " informes de comentarios de T3"]
-      }
-    ]
-  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -23688,7 +23668,6 @@
   "11effaaefdafb981": "Se ejecuta en esta máquina. PseudoCode mantiene su inicio de sesión.",
   "4623b253f8df2780": "HTTP sin cifrar a otra máquina; PseudoCode no le enviará un inicio de sesión. PseudoCode mantiene su inicio de sesión.",
   "e4cd8f30b56c1514": "HTTP sin cifrar a otra máquina; PseudoCode no le enviará un inicio de sesión.",
-  "11d91116fe84a34e": "Los agentes dejan de recibirlo de PseudoCode, y PseudoCode cierra su sesión en él.",
   "13cd0571cf35525f": "Los agentes dejan de recibirlo de PseudoCode.",
   "98bbbbf4c17014d6": "Servidores de la configuración propia de tus agentes. Añadir uno lo copia a PseudoCode sin cambiar sus archivos.",
   "f975c105567445ed": "Añadido",

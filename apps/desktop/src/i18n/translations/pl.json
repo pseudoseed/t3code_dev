@@ -26,10 +26,10 @@
   "c94fd55a1205c79a": ["Pobieranie wersji ", ["version"], " (", ["percent"], "%)."],
   "542df728e6d87def": "Sprawdź dostępne aktualizacje na stronie wydań.",
   "c53bda742e62e95f": "Otwórz stronę wydań",
-  "1b72f23fba113a64": "Ta wersja T3 Code nie obsługuje historii migracji bazy danych. Użyj wersji, która ostatnio zapisała dane w tej bazie, lub zainstaluj zgodną aktualizację.",
   "2a1bb6d6e945a5e9": "Skopiuj szczegóły",
   "36376190a4b2e0fa": "Zakończ",
   "8ac85f6f6b935f15": "Serwer nie zwrócił żadnych komunikatów.",
+  "df934b20ce912c78": "Ta wersja PseudoCode nie obsługuje historii migracji bazy danych. Użyj wersji, która ostatnio zapisała dane w tej bazie, lub zainstaluj zgodną aktualizację.",
   "4b99117c06a10209": ["Wersja ", ["version"], ". Dzienniki: ", ["logDir"]],
   "4f12f349194f1c68": "Backend WSL nadal jest niedostępny",
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
@@ -164,24 +164,12 @@
   "9836bb67559ddebc": "Otwórz stronę pobierania",
   "3a9511ba6abea4b6": "Nie udało się uruchomić PseudoCode",
   "d72bd52d6c1a600b": "Podaj główny adres URL działającego serwera deweloperskiego PseudoCode na tym urządzeniu, w sieci LAN lub w sieci Tailscale.",
-  "59ccff6d905e63f1": [
-    "Downloading ",
-    ["version"],
-    ". PseudoCode restarts when the download is done."
-  ],
-  "ffcf664cef458c50": [
-    "Downloading ",
-    ["version"],
-    " (",
-    ["percent"],
-    "%). PseudoCode restarts when the download is done."
-  ],
   "1c306347811581a6": "Zarządzana zasada Twojej organizacji zablokowała uruchomienie PseudoCode. Przekaż poniższe szczegóły administratorowi IT.",
   "1a40a01c3453434b": "Nie udało się uruchomić PseudoCode",
   "9908cbba3f377008": [
-    "Version ",
+    "Wersja ",
     ["version"],
-    ". PseudoCode tries again in the background. Logs: ",
+    ". PseudoCode spróbuje ponownie w tle. Dzienniki: ",
     ["logDir"]
   ],
   "f31b56588df6d9bf": "Przy tym uruchomieniu PseudoCode użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji.",
@@ -226,14 +214,14 @@
   "5a023d7f21808099": "macOS zablokował PseudoCode możliwość korzystania z kamery",
   "79a1db8528d9ba42": "PseudoCode nie mógł zapisać tej zgody, więc strona pozostaje zablokowana. Sprawdź, czy dysk nie jest pełny i czy folder danych umożliwia zapis, a następnie spróbuj ponownie.",
   "7cb777e9d0226037": "Zezwól PseudoCode w Ustawieniach systemowych › Prywatność i ochrona, a następnie uruchom PseudoCode ponownie.",
-  "ec6b88b8b950fe58": ["PseudoCode ", ["version"], " is currently the newest version available."],
+  "ec6b88b8b950fe58": ["PseudoCode ", ["version"], " to obecnie najnowsza dostępna wersja."],
   "179ccd514abf186a": "Dostępna jest nowa wersja PseudoCode.",
-  "f4b742c995921a96": ["PseudoCode ", ["version"], " is available."],
-  "0dd6e7348f89b867": ["You're running PseudoCode ", ["version"], "."],
+  "f4b742c995921a96": ["Dostępny jest PseudoCode ", ["version"], "."],
+  "0dd6e7348f89b867": ["Korzystasz z PseudoCode ", ["version"], "."],
   "118667e5fe044f3b": "Nowa wersja PseudoCode już się pobiera.",
-  "2e22b75d60c1903b": ["PseudoCode ", ["version"], " is already downloading."],
+  "2e22b75d60c1903b": ["PseudoCode ", ["version"], " już się pobiera."],
   "dd4bed2ca1e92d33": "Nowa wersja PseudoCode jest gotowa do instalacji.",
-  "635bb0369fd5396a": ["PseudoCode ", ["version"], " is ready to install."],
+  "635bb0369fd5396a": ["PseudoCode ", ["version"], " jest gotowy do instalacji."],
   "6bb472cbda9fd597": "PseudoCode uruchomi się ponownie, aby ją zainstalować. Wszystkie uruchomione zadania zostaną przerwane.",
   "d9830888e50bf6ec": "PseudoCode wczyta ten interfejs przy uruchomieniu. W każdej chwili możesz wrócić do wbudowanego interfejsu w menu Widok."
 }

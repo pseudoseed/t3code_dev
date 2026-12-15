@@ -25,10 +25,10 @@
   "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "542df728e6d87def": "Check the releases page for updates.",
   "c53bda742e62e95f": "Open releases",
-  "1b72f23fba113a64": "This version of T3 Code does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update.",
   "2a1bb6d6e945a5e9": "Copy details",
   "36376190a4b2e0fa": "Quit",
   "8ac85f6f6b935f15": "The server wrote no output.",
+  "df934b20ce912c78": "This version of PseudoCode does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update.",
   "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
   "4f12f349194f1c68": "WSL backend is still unavailable",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
@@ -163,18 +163,6 @@
   "9836bb67559ddebc": "Open downloads",
   "3a9511ba6abea4b6": "PseudoCode failed to start",
   "d72bd52d6c1a600b": "Enter the root URL of a running PseudoCode development server on this device, your LAN or your tailnet.",
-  "59ccff6d905e63f1": [
-    "Downloading ",
-    ["version"],
-    ". PseudoCode restarts when the download is done."
-  ],
-  "ffcf664cef458c50": [
-    "Downloading ",
-    ["version"],
-    " (",
-    ["percent"],
-    "%). PseudoCode restarts when the download is done."
-  ],
   "1c306347811581a6": "Your organization's managed policy stopped PseudoCode from starting. Send the details below to your IT administrator.",
   "1a40a01c3453434b": "PseudoCode could not start",
   "9908cbba3f377008": [
