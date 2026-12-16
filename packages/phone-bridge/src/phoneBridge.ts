@@ -26,13 +26,28 @@ import {
   readPanelMessage,
   viewerRequests,
   type PhoneAction,
+  type PhoneButton,
 } from "./phoneInput.ts";
+import { keyStrokes, strokeKeySets } from "./phoneKeys.ts";
+import { makeStepWatch, takePngs, takeThumbs } from "./screenWatch.ts";
 import { readViewerFrame, takeViewerFrames, viewerFrameToAnnexB } from "./viewerFrames.ts";
 
 const LOOPBACK = "127.0.0.1";
 const VIEWER_READY_TIMEOUT_MS = 45_000;
 const VIEWER_READY_RETRY_MS = 400;
 const SCREENSHOT_TIMEOUT_MS = 15_000;
+// The watcher decodes the phone's video for agents; it stops this long after they last used it.
+const WATCH_IDLE_MS = 60_000;
+const LOOK_TIMEOUT_MS = 8_000;
+const CHANGE_TIMEOUT_MS = 2_000;
+const STILL_TIMEOUT_MS = 4_000;
+const TAP_HOLD_MS = 60;
+const SWIPE_SAMPLE_MS = 16;
+const SWIPE_DEFAULT_MS = 250;
+const KEY_GAP_MS = 25;
+const THUMB_DIVISOR = 20;
+const LOOK_PICTURES_PER_SECOND = 8;
+export const MAX_STEPS = 20;
 const STREAM_PATH = /^\/vendor\/serve-sim\/helper\/([^/]+)\/stream\.avcc$/;
 const INPUT_PATH = "/vendor/serve-sim/helper/ws";
 // A viewer that cannot keep up is cut loose at this much unsent video and reconnects.
@@ -108,6 +123,53 @@ export const panelVideoArguments = (size: PictureSize): ReadonlyArray<string> =>
   "pipe:1",
 ];
 
+/** The picture an agent gets: half the screen's size, which costs it a quarter of the tokens. */
+export const lookSize = (screen: PictureSize): PictureSize => {
+  const size = pictureSize(screen);
+  const half = (side: number) => Math.max(2, Math.round(side / 4) * 2);
+  return { width: half(size.width), height: half(size.height) };
+};
+
+const thumbSize = (screen: PictureSize): PictureSize => {
+  const size = pictureSize(screen);
+  return {
+    width: Math.max(8, Math.floor(size.width / THUMB_DIVISOR)),
+    height: Math.max(8, Math.floor(size.height / THUMB_DIVISOR)),
+  };
+};
+
+/** ffmpeg arguments for the watcher: raw grayscale thumbs on stdout and half-size PNGs on fd 3. */
+export const watcherArguments = (screen: PictureSize): ReadonlyArray<string> => {
+  const size = pictureSize(screen);
+  const thumb = thumbSize(screen);
+  const look = lookSize(screen);
+  return [
+    ...LOW_DELAY_INPUT,
+    "-filter_complex",
+    `[0:v]crop=${size.width}:${size.height}:0:0,split=2[a][b];` +
+      `[a]scale=${thumb.width}:${thumb.height}:flags=fast_bilinear,format=gray[thumb];` +
+      `[b]fps=${LOOK_PICTURES_PER_SECOND},scale=${look.width}:${look.height}:flags=bilinear[look]`,
+    "-map",
+    "[thumb]",
+    "-flush_packets",
+    "1",
+    "-f",
+    "rawvideo",
+    "pipe:1",
+    "-map",
+    "[look]",
+    "-c:v",
+    "png",
+    "-compression_level",
+    "1",
+    "-flush_packets",
+    "1",
+    "-f",
+    "image2pipe",
+    "pipe:3",
+  ];
+};
+
 const screenshotArguments = (size: PictureSize): ReadonlyArray<string> => [
   ...LOW_DELAY_INPUT,
   ...crop(size),
@@ -174,6 +236,10 @@ export interface PhoneBridge {
   readonly act: (udid: string, actor: PhoneActor, action: PhoneAction) => Promise<GateDecision>;
   readonly actionLog: (udid: string) => ReadonlyArray<ActionLogEntry>;
   readonly videoStats: (udid: string) => PhoneVideoStats | null;
+  /** A half-size PNG of the screen as it is now. Agents are held to the phone's gates. */
+  readonly look: (udid: string, actor: PhoneActor) => Promise<PhoneLookResult>;
+  /** Runs steps for an agent at the phone's speed and stops at the first surprise. */
+  readonly runSteps: (udid: string, steps: ReadonlyArray<PhoneStep>) => Promise<PhoneStepsResult>;
   readonly stop: () => Promise<void>;
 }
 
@@ -184,6 +250,64 @@ export type PhoneOpenResult =
 export type PhoneScreenshotResult =
   | { readonly ok: true; readonly png: Uint8Array }
   | { readonly ok: false; readonly reason: string };
+
+export type PhoneLookResult =
+  | {
+      readonly ok: true;
+      readonly png: Uint8Array;
+      readonly width: number;
+      readonly height: number;
+    }
+  | { readonly ok: false; readonly reason: string };
+
+type Expectation = "change" | "none";
+
+/** One thing to do on the phone. Positions are pixels of the picture `look` returns. */
+export type PhoneStep =
+  | {
+      readonly do: "tap";
+      readonly x: number;
+      readonly y: number;
+      readonly expect?: Expectation;
+    }
+  | {
+      readonly do: "swipe";
+      readonly x: number;
+      readonly y: number;
+      readonly toX: number;
+      readonly toY: number;
+      readonly ms?: number;
+      readonly expect?: Expectation;
+    }
+  | { readonly do: "press"; readonly button: PhoneButton; readonly expect?: Expectation }
+  | { readonly do: "type"; readonly text: string; readonly expect?: Expectation }
+  | { readonly do: "wait"; readonly ms?: number };
+
+export interface PhoneStepOutcome {
+  readonly step: number;
+  /** `changed`: the screen reacted. `unchanged`: it did not. `sent`: nothing was expected. */
+  readonly outcome: "changed" | "unchanged" | "sent" | "waited";
+  readonly ms: number;
+  /** The screen was still moving when the wait for it ended. */
+  readonly stillMoving?: boolean;
+}
+
+export interface PhoneStepsResult {
+  readonly outcomes: ReadonlyArray<PhoneStepOutcome>;
+  /** Set when the run ended before its last step. */
+  readonly stopped?: { readonly step: number; readonly reason: string };
+  readonly look: PhoneLookResult;
+}
+
+interface Watcher {
+  readonly decoder: NodeChildProcess.ChildProcess;
+  readonly source: NodeHttp.ClientRequest;
+  readonly thumbListeners: Set<(thumb: Uint8Array) => void>;
+  readonly lookWaiters: Set<(png: Uint8Array | null) => void>;
+  thumb: Uint8Array | null;
+  idleTimer: ReturnType<typeof setTimeout> | null;
+  stopped: boolean;
+}
 
 interface VideoClient {
   readonly response: NodeHttp.ServerResponse;
@@ -218,6 +342,9 @@ interface Session {
   readonly log: ReturnType<typeof makeActionLog>;
   screen: PhoneScreen;
   transcoder: Transcoder | null;
+  watcher: Watcher | null;
+  /** Agent runs on one phone happen one after another. */
+  agentTail: Promise<unknown>;
   policy: PhonePolicy;
   agentsStopped: boolean;
   personActedAt: number | null;
@@ -464,6 +591,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     session.ended = true;
     if (sessions.get(session.udid) === session) sessions.delete(session.udid);
     stopTranscoder(session);
+    stopWatcher(session);
     for (const socket of session.inputSockets) socket.close(4001, "ended");
     session.inputSockets.clear();
     session.agent.destroy();
@@ -500,6 +628,8 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       log: makeActionLog(),
       screen: { width: 1, height: 1, rotation: 0 },
       transcoder: null,
+      watcher: null,
+      agentTail: Promise.resolve(),
       policy: DENY_ALL,
       agentsStopped: false,
       personActedAt: null,
@@ -643,6 +773,285 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       decoder.on("exit", () => finish());
     });
 
+  const stopWatcher = (session: Session) => {
+    const watcher = session.watcher;
+    if (!watcher) return;
+    session.watcher = null;
+    watcher.stopped = true;
+    if (watcher.idleTimer) clearTimeout(watcher.idleTimer);
+    watcher.source.destroy();
+    watcher.decoder.kill("SIGKILL");
+    for (const waiter of watcher.lookWaiters) waiter(null);
+    watcher.lookWaiters.clear();
+    watcher.thumbListeners.clear();
+  };
+
+  /** Starts the watcher if it is not running, and keeps it for another idle period. */
+  const useWatcher = (session: Session): Watcher => {
+    const running = session.watcher;
+    const watcher = running ?? startWatcher(session);
+    if (watcher.idleTimer) clearTimeout(watcher.idleTimer);
+    watcher.idleTimer = setTimeout(() => {
+      if (session.watcher === watcher) stopWatcher(session);
+    }, WATCH_IDLE_MS);
+    return watcher;
+  };
+
+  const startWatcher = (session: Session): Watcher => {
+    const decoder = NodeChildProcess.spawn(
+      options.ffmpegPath,
+      [...watcherArguments(session.screen)],
+      { env: options.environment, stdio: ["pipe", "pipe", "ignore", "pipe"] },
+    );
+    const thumb = thumbSize(session.screen);
+    const thumbBytes = thumb.width * thumb.height;
+    let thumbs: Uint8Array = new Uint8Array();
+    let pngs: Uint8Array = new Uint8Array();
+    const end = () => {
+      if (session.watcher === watcher) stopWatcher(session);
+    };
+    const source = openViewerVideo(
+      session,
+      (annexB) => {
+        if (watcher.stopped || !decoder.stdin?.writable) return;
+        if (decoder.stdin.writableLength > ENCODER_BACKLOG_LIMIT_BYTES) return end();
+        decoder.stdin.write(annexB);
+      },
+      end,
+    );
+    const watcher: Watcher = {
+      decoder,
+      source,
+      thumbListeners: new Set(),
+      lookWaiters: new Set(),
+      thumb: null,
+      idleTimer: null,
+      stopped: false,
+    };
+    decoder.stdin?.on("error", end);
+    decoder.on("error", end);
+    decoder.on("exit", end);
+    decoder.stdout?.on("data", (chunk: Buffer) => {
+      const taken = takeThumbs(concat(thumbs, chunk), thumbBytes);
+      thumbs = taken.rest;
+      for (const next of taken.thumbs) {
+        watcher.thumb = next;
+        for (const listener of watcher.thumbListeners) listener(next);
+      }
+    });
+    decoder.stdio[3]?.on("data", (chunk: Buffer) => {
+      const taken = takePngs(concat(pngs, chunk));
+      pngs = taken.rest;
+      const latest = taken.pngs.at(-1);
+      if (!latest) return;
+      const waiters = [...watcher.lookWaiters];
+      watcher.lookWaiters.clear();
+      for (const waiter of waiters) waiter(latest);
+    });
+    session.watcher = watcher;
+    return watcher;
+  };
+
+  /** The next picture the watcher produces, so it is never older than the call. */
+  const nextLook = (session: Session) =>
+    new Promise<PhoneLookResult>((resolve) => {
+      const watcher = useWatcher(session);
+      const size = lookSize(session.screen);
+      const waiter = (png: Uint8Array | null) => {
+        clearTimeout(timer);
+        resolve(
+          png
+            ? { ok: true, png, ...size }
+            : { ok: false, reason: "The phone's video stopped. Check that it is unlocked." },
+        );
+      };
+      const timer = setTimeout(() => {
+        watcher.lookWaiters.delete(waiter);
+        resolve({ ok: false, reason: "The phone sent no picture. Check that it is unlocked." });
+      }, LOOK_TIMEOUT_MS);
+      watcher.lookWaiters.add(waiter);
+    });
+
+  const currentThumb = (session: Session) =>
+    new Promise<Uint8Array | null>((resolve) => {
+      const watcher = useWatcher(session);
+      if (watcher.thumb) return resolve(watcher.thumb);
+      const listener = (thumb: Uint8Array) => {
+        clearTimeout(timer);
+        watcher.thumbListeners.delete(listener);
+        resolve(thumb);
+      };
+      const timer = setTimeout(() => {
+        watcher.thumbListeners.delete(listener);
+        resolve(null);
+      }, LOOK_TIMEOUT_MS);
+      watcher.thumbListeners.add(listener);
+    });
+
+  /** Watches the screen after a step: did it change, and has it stopped moving. */
+  const watchStep = (session: Session, baseline: Uint8Array, expectChange: boolean) =>
+    new Promise<{ readonly changed: boolean; readonly still: boolean }>((resolve) => {
+      const watcher = useWatcher(session);
+      const watch = makeStepWatch(baseline, expectChange);
+      let timer: ReturnType<typeof setTimeout>;
+      const finish = () => {
+        clearTimeout(timer);
+        watcher.thumbListeners.delete(listener);
+        const state = watch.state();
+        resolve({ changed: state !== "waiting", still: state === "still" });
+      };
+      const listener = (thumb: Uint8Array) => {
+        const before = watch.state();
+        const state = watch.feed(thumb);
+        if (state === "still") return finish();
+        if (before === "waiting" && state === "changed") {
+          clearTimeout(timer);
+          timer = setTimeout(finish, STILL_TIMEOUT_MS);
+        }
+      };
+      timer = setTimeout(finish, expectChange ? CHANGE_TIMEOUT_MS : STILL_TIMEOUT_MS);
+      watcher.thumbListeners.add(listener);
+    });
+
+  const gateFor = (session: Session, actor: PhoneActor) =>
+    decide(
+      session.policy,
+      { agentsStopped: session.agentsStopped, personActedAt: session.personActedAt },
+      actor,
+      now(),
+    );
+
+  const look = async (udid: string, actor: PhoneActor): Promise<PhoneLookResult> => {
+    const session = sessions.get(udid);
+    if (!session) return { ok: false, reason: describeDenial("phone_closed") };
+    const decision = gateFor(session, actor);
+    session.log.add({
+      at: now(),
+      actor,
+      action: "look",
+      ...(decision.allowed ? {} : { denied: decision.reason }),
+    });
+    if (!decision.allowed) return { ok: false, reason: describeDenial(decision.reason) };
+    return nextLook(session);
+  };
+
+  /** Carries out one step's input. Returns why it could not, or null when it was sent. */
+  const sendStep = async (session: Session, step: PhoneStep): Promise<string | null> => {
+    const size = lookSize(session.screen);
+    const at = (x: number, y: number) => ({ x: x / size.width, y: y / size.height });
+    const send = async (action: PhoneAction) => {
+      const decision = await act(session.udid, "agent", action);
+      return decision.allowed ? null : describeDenial(decision.reason);
+    };
+    if (step.do === "tap") {
+      const point = at(step.x, step.y);
+      const refused = await send({ kind: "touch", phase: "begin", ...point });
+      if (refused) return refused;
+      await delay(TAP_HOLD_MS);
+      return send({ kind: "touch", phase: "end", ...point });
+    }
+    if (step.do === "swipe") {
+      const from = at(step.x, step.y);
+      const to = at(step.toX, step.toY);
+      const samples = Math.max(2, Math.round((step.ms ?? SWIPE_DEFAULT_MS) / SWIPE_SAMPLE_MS));
+      const refused = await send({ kind: "touch", phase: "begin", ...from });
+      if (refused) return refused;
+      for (let sample = 1; sample <= samples; sample++) {
+        await delay(SWIPE_SAMPLE_MS);
+        const share = sample / samples;
+        const moved = await send({
+          kind: "touch",
+          phase: "move",
+          x: from.x + (to.x - from.x) * share,
+          y: from.y + (to.y - from.y) * share,
+        });
+        if (moved) return moved;
+      }
+      return send({ kind: "touch", phase: "end", ...to });
+    }
+    if (step.do === "press") return send({ kind: "button", name: step.button });
+    if (step.do === "type") {
+      const typed = keyStrokes(step.text);
+      if (!typed.ok)
+        return `A hardware keyboard cannot type "${typed.character}". Use letters, digits and common punctuation.`;
+      const decision = gateFor(session, "agent");
+      session.log.add({
+        at: now(),
+        actor: "agent",
+        action: `type ${typed.strokes.length} keys`,
+        ...(decision.allowed ? {} : { denied: decision.reason }),
+      });
+      if (!decision.allowed) return describeDenial(decision.reason);
+      for (const stroke of typed.strokes) {
+        for (const usages of strokeKeySets(stroke)) {
+          if (session.ended) return describeDenial("phone_closed");
+          if (!gateFor(session, "agent").allowed) return describeDenial("person_in_control");
+          await viewerPost(session, "/key", { usages }).catch(() => undefined);
+          await delay(KEY_GAP_MS);
+        }
+      }
+      return null;
+    }
+    return null;
+  };
+
+  const runStepsNow = async (
+    session: Session,
+    steps: ReadonlyArray<PhoneStep>,
+  ): Promise<PhoneStepsResult> => {
+    const outcomes: Array<PhoneStepOutcome> = [];
+    const stop = async (step: number, reason: string): Promise<PhoneStepsResult> => ({
+      outcomes,
+      stopped: { step, reason },
+      look: await look(session.udid, "agent"),
+    });
+    for (const [index, step] of steps.slice(0, MAX_STEPS).entries()) {
+      const number = index + 1;
+      const startedAt = now();
+      const baseline = await currentThumb(session);
+      if (!baseline) return stop(number, "The phone sent no picture. Check that it is unlocked.");
+      if (step.do === "wait") {
+        const settled = await watchStep(session, baseline, false);
+        outcomes.push({
+          step: number,
+          outcome: "waited",
+          ms: now() - startedAt,
+          ...(settled.still ? {} : { stillMoving: true }),
+        });
+        continue;
+      }
+      const refused = await sendStep(session, step);
+      if (refused) return stop(number, refused);
+      const expectChange = (step.expect ?? "change") === "change";
+      const seen = await watchStep(session, baseline, expectChange);
+      outcomes.push({
+        step: number,
+        outcome: expectChange ? (seen.changed ? "changed" : "unchanged") : "sent",
+        ms: now() - startedAt,
+        ...(seen.changed && !seen.still ? { stillMoving: true } : {}),
+      });
+      if (expectChange && !seen.changed)
+        return stop(
+          number,
+          "The screen did not change after this step, so the rest were not run. Look at the picture before going on.",
+        );
+    }
+    return { outcomes, look: await look(session.udid, "agent") };
+  };
+
+  const runSteps = (udid: string, steps: ReadonlyArray<PhoneStep>) => {
+    const session = sessions.get(udid);
+    if (!session)
+      return Promise.resolve<PhoneStepsResult>({
+        outcomes: [],
+        stopped: { step: 0, reason: describeDenial("phone_closed") },
+        look: { ok: false, reason: describeDenial("phone_closed") },
+      });
+    const run = session.agentTail.then(() => runStepsNow(session, steps));
+    session.agentTail = run.catch(() => undefined);
+    return run;
+  };
+
   const authorized = (request: NodeHttp.IncomingMessage) => {
     const expected = Buffer.from(`Bearer ${token}`);
     const given = Buffer.from(request.headers.authorization ?? "");
@@ -721,6 +1130,8 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     },
     act,
     actionLog: (udid) => requireSession(udid)?.log.list() ?? [],
+    look,
+    runSteps,
     videoStats: (udid) => {
       const transcoder = requireSession(udid)?.transcoder;
       return transcoder

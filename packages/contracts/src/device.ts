@@ -746,6 +746,55 @@ export const DeviceToolScreenshotResult = Schema.Struct({
 });
 export type DeviceToolScreenshotResult = typeof DeviceToolScreenshotResult.Type;
 
+/**
+ * One thing to do on a USB phone. Flat, because some providers reject a union of step
+ * shapes, and terse, because every agent session pays for this schema.
+ */
+export const DeviceToolStep = Schema.Struct({
+  do: Schema.Literals(["tap", "swipe", "press", "type", "wait"]),
+  x: Schema.optional(Schema.Finite),
+  y: Schema.optional(Schema.Finite),
+  toX: Schema.optional(Schema.Finite),
+  toY: Schema.optional(Schema.Finite),
+  ms: Schema.optional(Schema.Int.check(Schema.isBetween({ minimum: 50, maximum: 3000 }))),
+  button: Schema.optional(Schema.Literals(["home", "app_switcher", "volume-up", "volume-down"])),
+  text: Schema.optional(Schema.String.check(Schema.isMaxLength(500))),
+  expect: Schema.optional(
+    Schema.Literals(["change", "none"]).annotate({
+      description: "change (default): stop if the screen does not react. none: it may not.",
+    }),
+  ),
+});
+export type DeviceToolStep = typeof DeviceToolStep.Type;
+
+export const DeviceToolStepsInput = Schema.Struct({
+  deviceId: Schema.optional(DeviceId),
+  hostId: Schema.optional(DeviceHostId),
+  steps: Schema.Array(DeviceToolStep).check(Schema.isMinLength(1), Schema.isMaxLength(20)),
+});
+export type DeviceToolStepsInput = typeof DeviceToolStepsInput.Type;
+
+export const DeviceToolStepsResult = Schema.Struct({
+  device: DeviceSummary,
+  steps: Schema.Array(
+    Schema.Struct({
+      step: Schema.Int,
+      outcome: Schema.Literals(["changed", "unchanged", "sent", "waited"]),
+      ms: Schema.Int,
+      stillMoving: Schema.optional(Schema.Boolean),
+    }),
+  ),
+  /** Set when the run ended before its last step. */
+  stopped: Schema.optional(Schema.Struct({ step: Schema.Int, reason: Schema.String })),
+  screenshot: Schema.Struct({
+    mimeType: Schema.Literal("image/png"),
+    data: Schema.String,
+    width: Schema.Int,
+    height: Schema.Int,
+  }),
+});
+export type DeviceToolStepsResult = typeof DeviceToolStepsResult.Type;
+
 export const DeviceToolCloseInput = Schema.Struct({
   deviceId: Schema.optional(
     DeviceId.annotate({

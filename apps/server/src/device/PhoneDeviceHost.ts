@@ -17,7 +17,10 @@ import {
   parseConnectedPhones,
   startPhoneBridge,
   type PhoneBridge,
+  type PhoneLookResult,
   type PhonePolicy,
+  type PhoneStep,
+  type PhoneStepsResult,
 } from "@t3tools/phone-bridge";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveCommandPath } from "@t3tools/shared/shell";
@@ -32,7 +35,7 @@ import * as ProcessRunner from "../processRunner.ts";
 import * as DeviceHost from "./DeviceHost.ts";
 
 /** The pymobiledevice3 release the bridge was written and measured against. */
-export const PHONE_TOOL_VERSION = "11.77.5";
+const PHONE_TOOL_VERSION = "11.77.5";
 const PHONE_TOOL = "pymobiledevice3";
 const LIST_TIMEOUT = Duration.seconds(15);
 const VERSION_TIMEOUT = Duration.seconds(15);
@@ -41,6 +44,18 @@ const STREAM_PATH = /^\/vendor\/serve-sim\/helper\/([^/]+)\/stream\.avcc$/;
 const INPUT_PATH = "/vendor/serve-sim/helper/ws";
 
 const INSTALL_HINT = `Install it with: uv tool install ${PHONE_TOOL}==${PHONE_TOOL_VERSION}`;
+
+/** What agent tools can do with an open phone. Every call is held to the phone's gates. */
+export interface PhoneControl {
+  readonly look: (udid: string) => Effect.Effect<PhoneLookResult>;
+  readonly steps: (
+    udid: string,
+    steps: ReadonlyArray<PhoneStep>,
+  ) => Effect.Effect<PhoneStepsResult>;
+}
+
+/** The running phone host's controls. Null while USB phones are switched off. */
+export const phoneControls: { current: PhoneControl | null } = { current: null };
 
 interface Tools {
   readonly toolPath: string;
@@ -242,7 +257,9 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
     screenshot: (device) => screenshotPhone(device.id),
     agentEndpoint: () =>
       Effect.fail(
-        unavailable("Agents cannot control USB phones yet. A person can, from the Device panel."),
+        unavailable(
+          "USB phones have no agent-device command. Use device_steps and device_screenshot.",
+        ),
       ),
     endsDevices: true,
   };
@@ -288,6 +305,32 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
     };
     return ready;
   });
+
+  const closed = "This phone is not open.";
+  const control: PhoneControl = {
+    look: (udid) =>
+      Effect.promise(async () => {
+        const running = bridge;
+        return running ? running.look(udid, "agent") : { ok: false as const, reason: closed };
+      }),
+    steps: (udid, steps) =>
+      Effect.promise(async () => {
+        const running = bridge;
+        return running
+          ? running.runSteps(udid, steps)
+          : {
+              outcomes: [],
+              stopped: { step: 0, reason: closed },
+              look: { ok: false as const, reason: closed },
+            };
+      }),
+  };
+  phoneControls.current = control;
+  yield* Effect.addFinalizer(() =>
+    Effect.sync(() => {
+      if (phoneControls.current === control) phoneControls.current = null;
+    }),
+  );
 
   const stopAll = Effect.promise(async () => {
     openedAt.clear();

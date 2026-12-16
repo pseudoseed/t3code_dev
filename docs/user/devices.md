@@ -57,6 +57,25 @@ The enrolled phones and tablets that are ready on a connected, undrained worker 
 - A leased phone has no stop button in the device list. Open it and choose **Return device to the pool**.
 - An iPhone's screen needs iOS 27 or later and a worker on Xcode 27 or later, and it takes no clicks or typing from the panel. Agents can still drive it.
 
+## USB phones (alpha)
+
+Show an iPhone or iPad plugged into the server's machine in the Device panel, tap and type on it from there, and let agents use it.
+
+1. On the machine with the phone, install the two tools it needs: `uv tool install pymobiledevice3==11.77.5` and `ffmpeg` with the libx264 encoder. The phone needs iOS 27 or later, Developer Mode on, and to have trusted the machine.
+2. Enable **Settings → Labs → USB phones (alpha)** and **Settings → Devices → Use devices**. The phone appears in the Device panel under **USB phones**, marked **Physical**.
+3. Start it. The panel plays its screen, and takes no taps yet.
+4. Open the panel's **⋯** menu. Under **This phone allows**, turn on **My taps and typing** to use it yourself, and **Agents** to let agents use it. Both are off for every phone until you turn them on, and each phone has its own switches.
+
+What to expect:
+
+- **Your touch wins.** While you tap, and for two seconds after, agents are refused.
+- **Turning Agents off stops them at once**, even in the middle of a run.
+- **Agents get 30 minutes** from when the phone was opened. Stop showing the phone and start it again to give them more.
+- **Agents see a half-size picture** and act through `device_steps`, which runs a few taps at the phone's speed and stops at the first one that changes nothing.
+- **Stop showing this phone** ends the video. It never turns the phone off.
+- The phone has to stay unlocked. PseudoCode does not type your passcode.
+- Rotating the device from the panel is not available for a phone. Android phones on USB are listed under **This machine**, as before.
+
 ## Device tool updates
 
 The T3 server manages device hub and `agent-device` versions automatically on itself and SSH hosts. Check versions in **Settings → Devices → Check versions**; update the remote T3 server to receive newer device tools.
