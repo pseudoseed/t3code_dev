@@ -180,6 +180,13 @@ describe("the owner's gates on a phone's input", () => {
       lifted(0.25, 0.5),
       { path: "/key", usages: [] },
     ]);
+    // What the owner tapped is theirs: the log says that they touched, never where.
+    expect(rig.bridge.actionLog(UDID).map((entry) => entry.action)).toEqual([
+      "touch begin",
+      "key down",
+      "touch end",
+      "key up",
+    ]);
   });
 
   it("does not send input that was still waiting when the owner turned taps off", async () => {

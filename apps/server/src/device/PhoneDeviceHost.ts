@@ -362,6 +362,8 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
   });
 
   const openAppNow = Effect.fn("PhoneDeviceHost.openApp")(function* (udid: string, app: string) {
+    // This may have waited behind another phone's open while its own phone was closed.
+    if (!bridge?.isOpen(udid)) return refuse("This phone is not open.");
     yield* fs.makeDirectory(runnerStateDir, { recursive: true }).pipe(Effect.ignore);
     helperStarted = true;
     const opened = yield* runHelper(
@@ -430,6 +432,14 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
 
   const expiries = new Map<string, Fiber.Fiber<void>>();
 
+  /** Turns Agents off if the saved policy's time is up now, whatever it was when the timer began. */
+  const expireAgents = Effect.fn("PhoneDeviceHost.expireAgents")(function* (udid: string) {
+    const saved = (yield* savedPolicies).find((policy) => policy.udid === udid);
+    const until = bridgePolicy(saved).agentUntil;
+    if (saved?.agentInput && until !== null && (yield* Clock.currentTimeMillis) >= until)
+      yield* turnAgentsOff(udid);
+  });
+
   const applyPolicy = Effect.fn("PhoneDeviceHost.applyPolicy")(function* (udid: string) {
     const pending = expiries.get(udid);
     expiries.delete(udid);
@@ -445,7 +455,7 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
     expiries.set(
       udid,
       yield* Effect.sleep(Duration.millis(Math.max(0, left))).pipe(
-        Effect.andThen(turnAgentsOff(udid)),
+        Effect.andThen(expireAgents(udid)),
         Effect.forkIn(hostScope),
       ),
     );

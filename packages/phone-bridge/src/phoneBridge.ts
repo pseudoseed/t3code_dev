@@ -47,6 +47,10 @@ const WATCH_IDLE_MS = 60_000;
 const LOOK_TIMEOUT_MS = 8_000;
 const CHANGE_TIMEOUT_MS = 2_000;
 const STILL_TIMEOUT_MS = 4_000;
+// A step that expects no change still gets this long for the screen to start reacting. What
+// is read next is then the screen after the step: read sooner, an app the step just left
+// still counts as in front, and reading it brings it back.
+const SETTLE_GRACE_MS = 600;
 const TAP_HOLD_MS = 60;
 const SWIPE_SAMPLE_MS = 16;
 const SWIPE_DEFAULT_MS = 250;
@@ -799,6 +803,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     actor: PhoneActor,
     action: PhoneAction,
     held?: Held,
+    cancelled?: AbortSignal,
   ): Promise<InputResult> => {
     const session = sessions.get(udid);
     if (!session) return { allowed: false, reason: "phone_closed" };
@@ -808,7 +813,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     session.log.add({
       at,
       actor,
-      action: describeAction(action),
+      action: describeAction(action, actor),
       ...(admitted.allowed || release ? {} : { denied: admitted.reason }),
     });
     if (!admitted.allowed && !release) return admitted;
@@ -833,13 +838,15 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
         : action;
     const sent = session.inputTail.then(async (): Promise<InputResult> => {
       if (session.ended) return { allowed: false, reason: "phone_closed" };
-      // This waited behind earlier input, and the owner may have changed a switch since.
+      // Its call may have been cancelled while this waited behind earlier input.
+      if (cancelled?.aborted && !release) return { allowed: false, reason: "not_taken" };
+      // The owner may have changed a switch since.
       const current = release ? admitted : gateFor(session, actor);
       if (!current.allowed && !release) {
         session.log.add({
           at: now(),
           actor,
-          action: describeAction(action),
+          action: describeAction(action, actor),
           denied: current.reason,
         });
         return current;
@@ -1030,13 +1037,13 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
   const watchStep = (session: Session, baseline: Uint8Array, expectChange: boolean) =>
     new Promise<{ readonly changed: boolean; readonly still: boolean }>((resolve) => {
       const watcher = useWatcher(session);
-      const watch = makeStepWatch(baseline, expectChange);
+      const watch = makeStepWatch(baseline);
       let timer: ReturnType<typeof setTimeout>;
       const finish = () => {
         clearTimeout(timer);
         watcher.thumbListeners.delete(listener);
         const state = watch.state();
-        resolve({ changed: state !== "waiting", still: state === "still" });
+        resolve({ changed: state !== "waiting", still: state !== "changed" });
       };
       const listener = (thumb: Uint8Array) => {
         const before = watch.state();
@@ -1047,7 +1054,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
           timer = setTimeout(finish, STILL_TIMEOUT_MS);
         }
       };
-      timer = setTimeout(finish, expectChange ? CHANGE_TIMEOUT_MS : STILL_TIMEOUT_MS);
+      timer = setTimeout(finish, expectChange ? CHANGE_TIMEOUT_MS : SETTLE_GRACE_MS);
       watcher.thumbListeners.add(listener);
     });
 
@@ -1078,7 +1085,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       ...(decision.allowed ? {} : { denied: decision.reason }),
     });
     if (!decision.allowed) return { ok: false, reason: describeDenial(decision.reason) };
-    if (actor !== "agent" || session.policy.agentApps.length === 0) return nextLook(session);
+    if (actor !== "agent") return nextLook(session);
     const refuse = (reason: string): PhoneLookResult => {
       session.log.add({ at: now(), actor, action: "look", denied: "outside_allowed_apps" });
       return { ok: false, reason };
@@ -1089,8 +1096,13 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     if (!picture.ok) return picture;
     // The app in front can change while the picture is taken. It is handed over only if an
     // allowed app was in front both before and after.
-    const left = await outsideAllowedApps(session);
-    return left ? refuse(left) : picture;
+    const left = session.policy.agentApps.length > 0 ? await outsideAllowedApps(session) : null;
+    if (left) return refuse(left);
+    // The owner may also have turned agents off, or taken the phone, while it was taken.
+    const still = gateFor(session, actor);
+    if (still.allowed) return picture;
+    session.log.add({ at: now(), actor, action: "look", denied: still.reason });
+    return { ok: false, reason: describeDenial(still.reason) };
   };
 
   const refuseOutside = (session: Session, action: string, reason: string) => {
@@ -1108,9 +1120,16 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     const at = (x: number, y: number) => ({ x: x / size.width, y: y / size.height });
     const send = async (action: PhoneAction) => {
       if (cancelled?.aborted && !isRelease(action)) return CANCELLED;
-      const result = await act(session.udid, "agent", action);
+      const result = await act(session.udid, "agent", action, undefined, cancelled);
       if (result.allowed) return null;
-      return result.reason === "not_taken" ? NOT_TAKEN : describeDenial(result.reason);
+      if (result.reason !== "not_taken") return describeDenial(result.reason);
+      return cancelled?.aborted ? CANCELLED : NOT_TAKEN;
+    };
+    // A touch the phone may have taken without saying so is lifted before giving up.
+    const begin = async (point: { readonly x: number; readonly y: number }) => {
+      const refused = await send({ kind: "touch", phase: "begin", ...point });
+      if (refused === NOT_TAKEN) await send({ kind: "touch", phase: "end", ...point });
+      return refused;
     };
     // The gate comes first, so a refused agent causes no reads on the phone.
     const gate = gateFor(session, "agent");
@@ -1161,7 +1180,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       else return "A tap needs the name of a thing on screen, or x and y.";
       const edge = atEdge(point);
       if (edge) return edge;
-      const refused = await send({ kind: "touch", phase: "begin", ...point });
+      const refused = await begin(point);
       if (refused) return refused;
       await delay(TAP_HOLD_MS);
       return send({ kind: "touch", phase: "end", ...point });
@@ -1172,7 +1191,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       const edge = atEdge(from);
       if (edge) return edge;
       const samples = Math.max(2, Math.round((step.ms ?? SWIPE_DEFAULT_MS) / SWIPE_SAMPLE_MS));
-      const refused = await send({ kind: "touch", phase: "begin", ...from });
+      const refused = await begin(from);
       if (refused) return refused;
       for (let sample = 1; sample <= samples; sample++) {
         await delay(SWIPE_SAMPLE_MS);
@@ -1206,19 +1225,19 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
         action: `type ${typed.strokes.length} keys`,
       });
       for (const [index, stroke] of typed.strokes.entries()) {
-        // Checked before each key and never inside one, so no key is left held.
+        // Enter can send the phone to another app, so the next key waits for a fresh check.
+        const afterEnter = index > 0 && typed.strokes[index - 1]?.usage === ENTER_KEY;
+        if (index > 0 && (afterEnter || index % RECHECK_APP_KEYS === 0)) {
+          const left = await outsideAllowedApps(session);
+          if (left) return refuseOutside(session, "type", left);
+        }
+        // Checked right before each key and never inside one, so no key is left held.
         if (session.ended) return describeDenial("phone_closed");
         if (cancelled?.aborted) return CANCELLED;
         const during = gateFor(session, "agent");
         if (!during.allowed) {
           session.log.add({ at: now(), actor: "agent", action: "type", denied: during.reason });
           return describeDenial(during.reason);
-        }
-        // Enter can send the phone to another app, so the next key waits for a fresh check.
-        const afterEnter = index > 0 && typed.strokes[index - 1]?.usage === ENTER_KEY;
-        if (index > 0 && (afterEnter || index % RECHECK_APP_KEYS === 0)) {
-          const left = await outsideAllowedApps(session);
-          if (left) return refuseOutside(session, "type", left);
         }
         for (const usages of strokeKeySets(stroke)) {
           const status = await viewerPost(session, "/key", { usages }).catch(() => 0);

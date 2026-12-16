@@ -1757,7 +1757,7 @@ const make = Effect.gen(function* () {
         Effect.gen(function* () {
           yield* ensureSecretProviderWritesAllowed(patch, settingsPath);
           yield* ensureProviderInstanceMutationAllowed(current, mutation, settingsPath);
-          const patched = applyServerSettingsPatch(current, patch);
+          const patched = applyServerSettingsPatch(current, patch, yield* Clock.currentTimeMillis);
           return applyProviderInstanceMutation(patched, mutation);
         }),
       ),

@@ -53,7 +53,7 @@ describe("screen watch", () => {
   it("waits for a step to change the screen, then for the screen to stop moving", () => {
     const before = thumb(40);
     const after = thumb(40, 300);
-    const watch = makeStepWatch(before, true);
+    const watch = makeStepWatch(before);
 
     expect(feedAll(watch, [before, before])).toEqual(["waiting", "waiting"]);
     expect(watch.feed(thumb(40, 150))).toBe("changed");
@@ -67,12 +67,12 @@ describe("screen watch", () => {
   });
 
   it("does not take a blinking cursor for a reaction", () => {
-    const watch = makeStepWatch(thumb(40), true);
+    const watch = makeStepWatch(thumb(40));
     expect(watch.feed(thumb(40, 2))).toBe("waiting");
   });
 
   it("starts the still count again whenever the screen moves", () => {
-    const watch = makeStepWatch(thumb(40), false);
+    const watch = makeStepWatch(thumb(40));
     const frame = thumb(40, 300);
     feedAll(
       watch,

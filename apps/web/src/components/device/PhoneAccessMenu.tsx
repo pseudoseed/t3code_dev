@@ -112,8 +112,12 @@ function PhoneAgentLimitsDialog(props: {
   const gt = useGT();
   const id = useId();
   const { policy, save } = usePhonePolicy(props.environmentId, props.udid);
-  const [minutes, setMinutes] = useState<number | null>(policy.agentMinutes);
-  const [apps, setApps] = useState(policy.agentApps.join("\n"));
+  const [opened] = useState({
+    minutes: policy.agentMinutes,
+    apps: policy.agentApps.join("\n"),
+  });
+  const [minutes, setMinutes] = useState<number | null>(opened.minutes);
+  const [apps, setApps] = useState(opened.apps);
   const appList = parseAgentApps(apps);
   const tooManyApps = appList === null;
   return (
@@ -129,7 +133,13 @@ function PhoneAgentLimitsDialog(props: {
           onSubmit={(event) => {
             event.preventDefault();
             if (minutes === null || appList === null) return;
-            save({ agentMinutes: minutes, agentApps: appList });
+            // Only what was changed here is saved, so a field another client changed
+            // while this was open is left as it is.
+            const changed = {
+              ...(minutes === opened.minutes ? {} : { agentMinutes: minutes }),
+              ...(apps === opened.apps ? {} : { agentApps: appList }),
+            };
+            if (Object.keys(changed).length > 0) save(changed);
             props.onClose();
           }}
         >

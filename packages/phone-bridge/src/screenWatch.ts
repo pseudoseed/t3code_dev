@@ -23,10 +23,10 @@ export type WatchState = "waiting" | "changed" | "still";
 
 /**
  * Follows one step. `waiting` until a thumb differs from `baseline`; `changed` while the
- * screen moves; `still` once it has stopped. With `expectChange` false it only waits for still.
+ * screen moves; `still` once it has stopped.
  */
-export const makeStepWatch = (baseline: Uint8Array, expectChange: boolean) => {
-  let state: WatchState = expectChange ? "waiting" : "changed";
+export const makeStepWatch = (baseline: Uint8Array) => {
+  let state: WatchState = "waiting";
   let previous = baseline;
   let quiet = 0;
   return {

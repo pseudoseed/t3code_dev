@@ -113,10 +113,15 @@ export interface ActionLogEntry {
 
 const LOG_LIMIT = 500;
 
-/** A short text form of an action for the log. Typed keys are counted, never recorded. */
-export const describeAction = (action: PhoneAction) =>
+/**
+ * A short text form of an action for the log. Typed keys are counted, never recorded, and a
+ * person's touch is logged without its place: taps on a keypad would spell out a code.
+ */
+export const describeAction = (action: PhoneAction, actor: PhoneActor) =>
   action.kind === "touch"
-    ? `touch ${action.phase} ${action.x.toFixed(3)},${action.y.toFixed(3)}`
+    ? actor === "person"
+      ? `touch ${action.phase}`
+      : `touch ${action.phase} ${action.x.toFixed(3)},${action.y.toFixed(3)}`
     : action.kind === "button"
       ? `button ${action.name}`
       : `key ${action.phase}`;

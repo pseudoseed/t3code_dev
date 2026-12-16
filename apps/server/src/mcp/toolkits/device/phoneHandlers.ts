@@ -105,14 +105,17 @@ export const phoneSteps = Effect.fn("phoneHandlers.steps")(function* (
   const result = yield* control.steps(device.id, phoneSteps);
   if (!result.look.ok) {
     const done = result.outcomes.length;
+    const stopped = result.stopped;
     return yield* new DeviceToolUnavailableError({
-      reason: [
-        result.stopped ? `Stopped at step ${result.stopped.step}: ${result.stopped.reason}` : "",
-        done > 0 ? `${done} of ${steps.length} steps ran before that.` : "",
-        result.look.reason,
-      ]
-        .filter(Boolean)
-        .join(" "),
+      reason: stopped
+        ? [
+            `Stopped at step ${stopped.step}: ${stopped.reason}`,
+            done > 0 ? `${done} of ${steps.length} steps ran before that.` : "",
+            result.look.reason === stopped.reason ? "" : `No picture: ${result.look.reason}`,
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : `All ${done} steps ran, and there is no picture of the result: ${result.look.reason}`,
     });
   }
   return {
