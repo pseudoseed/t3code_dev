@@ -97,7 +97,45 @@ export const SimlockDeviceHostConfig = Schema.Struct({
 });
 export type SimlockDeviceHostConfig = typeof SimlockDeviceHostConfig.Type;
 
-export type DeviceHostConfig = SshDeviceHostConfig | EasDeviceHostConfig | SimlockDeviceHostConfig;
+/**
+ * Alpha, PseudoCode only: iPhones and iPads plugged into the server's machine over USB.
+ * There is one such host and it is switched on in settings, never saved in a host list.
+ */
+export const PHONE_DEVICE_HOST_ID = "usb-phones" as DeviceHostId;
+export const PHONE_DEVICE_HOST_LABEL = "USB phones";
+export interface PhoneDeviceHostConfig {
+  readonly kind: "phone";
+  readonly id: DeviceHostId;
+  readonly label: string;
+}
+
+/** What a phone's owner lets people and agents do with it. A phone without one allows nothing. */
+export const PhoneDevicePolicy = Schema.Struct({
+  udid: TrimmedNonEmptyString.check(Schema.isMaxLength(128)),
+  /** A person may tap and type on the phone from the Device panel. */
+  personInput: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  /** Agents may act on the phone. */
+  agentInput: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  /** Agents lose access this long after the phone is opened. Zero means no limit. */
+  agentMinutes: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1440 })).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(30)),
+  ),
+});
+export type PhoneDevicePolicy = typeof PhoneDevicePolicy.Type;
+
+export const PhoneDevicePolicies = Schema.Array(PhoneDevicePolicy).check(
+  Schema.makeFilter(
+    (policies: ReadonlyArray<{ readonly udid: string }>) =>
+      new Set(policies.map((policy) => policy.udid)).size === policies.length ||
+      "Each phone can have one policy.",
+  ),
+);
+
+export type DeviceHostConfig =
+  | SshDeviceHostConfig
+  | EasDeviceHostConfig
+  | SimlockDeviceHostConfig
+  | PhoneDeviceHostConfig;
 
 const uniqueHostIds = Schema.makeFilter(
   (hosts: ReadonlyArray<{ readonly id: string }>) =>
@@ -224,10 +262,15 @@ const SimlockDeviceHostSummary = Schema.Struct({
   ...deviceHostSummaryFields,
   kind: Schema.Literal("simlock"),
 });
+const PhoneDeviceHostSummary = Schema.Struct({
+  ...deviceHostSummaryFields,
+  kind: Schema.Literal("phone"),
+});
 export const DeviceHostSummary = Schema.Union([
   MachineDeviceHostSummary,
   EasDeviceHostSummary,
   SimlockDeviceHostSummary,
+  PhoneDeviceHostSummary,
 ]);
 export type DeviceHostSummary = typeof DeviceHostSummary.Type;
 
@@ -270,6 +313,8 @@ const deviceServiceStateFields = {
   supportsEasHosts: Schema.optional(Schema.Boolean),
   /** Servers from before Simlock hosts ignore `simlockDeviceHosts`. */
   supportsSimlockHosts: Schema.optional(Schema.Boolean),
+  /** PseudoCode servers that can show USB phones. */
+  supportsPhoneHosts: Schema.optional(Schema.Boolean),
   hostStatus: DeviceHostStatus,
   hostStatusDetail: Schema.optional(Schema.String),
   hostStatuses: DeviceHostStatuses,
@@ -294,6 +339,7 @@ const DeviceServiceStateWire = Schema.Struct({
   hosts: Schema.Array(MachineDeviceHostSummary),
   easHosts: Schema.optional(Schema.Array(EasDeviceHostSummary)),
   simlockHosts: Schema.optional(Schema.Array(SimlockDeviceHostSummary)),
+  phoneHosts: Schema.optional(Schema.Array(PhoneDeviceHostSummary)),
 });
 const DeviceServiceStateDecoded = Schema.Struct({
   ...deviceServiceStateFields,
@@ -307,9 +353,14 @@ export const DeviceServiceState = DeviceServiceStateWire.pipe(
       typeof DeviceServiceStateDecoded.Type,
       typeof DeviceServiceStateWire.Type
     >({
-      decode: ({ easHosts, simlockHosts, ...state }) => ({
+      decode: ({ easHosts, simlockHosts, phoneHosts, ...state }) => ({
         ...state,
-        hosts: [...state.hosts, ...(easHosts ?? []), ...(simlockHosts ?? [])],
+        hosts: [
+          ...state.hosts,
+          ...(easHosts ?? []),
+          ...(simlockHosts ?? []),
+          ...(phoneHosts ?? []),
+        ],
       }),
       encode: (state) => ({
         ...state,
@@ -322,6 +373,9 @@ export const DeviceServiceState = DeviceServiceStateWire.pipe(
         ),
         simlockHosts: state.hosts.filter(
           (host): host is typeof SimlockDeviceHostSummary.Type => host.kind === "simlock",
+        ),
+        phoneHosts: state.hosts.filter(
+          (host): host is typeof PhoneDeviceHostSummary.Type => host.kind === "phone",
         ),
       }),
     }),

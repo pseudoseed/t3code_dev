@@ -11,9 +11,13 @@
   "scripts": {
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
+  "dependencies": {
+    "ws": "^8.21.0"
+  },
   "devDependencies": {
     "@t3tools/client-runtime": "workspace:*",
     "@types/node": "catalog:",
+    "@types/ws": "^8.18.1",
     "vite-plus": "catalog:"
   }
 }

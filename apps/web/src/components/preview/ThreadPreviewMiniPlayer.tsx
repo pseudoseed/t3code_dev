@@ -1,3 +1,4 @@
+import { hostServesSimOnly } from "@t3tools/client-runtime/device/model";
 import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
@@ -331,7 +332,7 @@ function DeviceMiniPlayer({
             deviceDescription={`${hostLabel} · ${device?.version ?? source.platform}`}
             visible
             viewId={viewId}
-            serveSimOnly={host?.kind === "simlock"}
+            serveSimOnly={hostServesSimOnly(host?.kind)}
           />
         </div>
       )}

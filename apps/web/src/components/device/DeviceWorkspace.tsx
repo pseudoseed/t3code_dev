@@ -8,10 +8,13 @@ import {
   captureDeviceScreenshot,
   DeviceScreenshotError,
 } from "@t3tools/client-runtime/device/screenshot";
+import { hostServesSimOnly } from "@t3tools/client-runtime/device/model";
+import { useEnvironmentSettings } from "~/hooks/useSettings";
 import { refreshDeviceHubAccess, useDeviceHubAccess } from "~/state/device";
 import { DeviceControlsRail } from "./DeviceControlsRail";
 import { DeviceStreamView } from "./DeviceStreamView";
 import { DeviceToolsPanel } from "./DeviceToolsPanel";
+import { PhoneAccessMenu } from "./PhoneAccessMenu";
 import { useDeviceControls } from "./useDeviceControls";
 
 const isDeviceScreenshotError = Schema.is(DeviceScreenshotError);
@@ -38,6 +41,14 @@ export function DeviceWorkspace(props: {
   // A capture always finishes, even if the panel hides or closes meanwhile; the user asked for it.
   const capturing = useRef(false);
   const access = useDeviceHubAccess(props.environmentId, props.device.hostId);
+  const phoneTapsOff = useEnvironmentSettings(
+    props.environmentId,
+    (settings) =>
+      props.hostKind === "phone" &&
+      !settings.phoneDevicePolicies.some(
+        (policy) => policy.udid === props.device.id && policy.personInput,
+      ),
+  );
   // Settings and tools run commands on the device's own machine, which Expo and Simlock do not expose.
   const runsHostCommands = props.hostKind === "local" || props.hostKind === "ssh";
   const controls = useDeviceControls({
@@ -95,7 +106,10 @@ export function DeviceWorkspace(props: {
             deviceId={props.device.id}
             hostId={props.device.hostId}
             visible={props.visible}
-            serveSimOnly={props.hostKind === "simlock"}
+            serveSimOnly={hostServesSimOnly(props.hostKind)}
+            {...(phoneTapsOff
+              ? { inputOffNotice: gt`Taps are off for this phone. Turn them on in its menu.` }
+              : {})}
             axOverlay={axOverlay}
             allowPhoneView
             renderControls={(view) => (
@@ -112,6 +126,11 @@ export function DeviceWorkspace(props: {
                 onFloat={props.onFloat}
                 onClose={props.onClose}
                 onPowerOff={props.onPowerOff}
+                phoneAccess={
+                  props.hostKind === "phone" ? (
+                    <PhoneAccessMenu environmentId={props.environmentId} udid={props.device.id} />
+                  ) : null
+                }
               />
             )}
           />

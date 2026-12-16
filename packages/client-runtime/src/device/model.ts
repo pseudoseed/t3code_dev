@@ -1,4 +1,8 @@
-import type { DevicePlatform } from "@t3tools/contracts";
+import type { DeviceHostSummary, DevicePlatform } from "@t3tools/contracts";
+
+/** Hosts whose devices speak only serve-sim's AVCC stream and input socket. */
+export const hostServesSimOnly = (kind: DeviceHostSummary["kind"] | undefined) =>
+  kind === "simlock" || kind === "phone";
 
 export type DeviceModelId = "iphone-18-pro" | "iphone-18-pro-max" | "ipad-pro-13-m5" | "iphone-duo";
 

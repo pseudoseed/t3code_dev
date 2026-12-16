@@ -680,6 +680,13 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "usb-phones",
+    title: msg("USB phones (alpha)"),
+    to: "/settings/labs",
+    scope: "environment-defaults",
+    searchTerms: [msg("beta alpha iphone ipad usb phone real device physical control agents")],
+  },
+  {
     id: "worktree-fast-checkout",
     title: msg("Fast worktree checkout"),
     to: "/settings/labs",
