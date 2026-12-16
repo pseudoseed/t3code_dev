@@ -15,6 +15,7 @@ import {
 import {
   DENY_ALL,
   parseConnectedPhones,
+  readScreen,
   startPhoneBridge,
   type PhoneBridge,
   type PhoneLookResult,
@@ -29,8 +30,11 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
+import type { NodeRuntimeUnavailableError } from "@t3tools/shared/nodeRuntime";
 
+import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as DeviceHost from "./DeviceHost.ts";
 
@@ -40,6 +44,9 @@ const PHONE_TOOL = "pymobiledevice3";
 const LIST_TIMEOUT = Duration.seconds(15);
 const VERSION_TIMEOUT = Duration.seconds(15);
 const TOOLS_TTL_MS = 60_000;
+const RUNNER_OPEN_TIMEOUT = Duration.minutes(10);
+const RUNNER_READ_TIMEOUT = Duration.seconds(40);
+const DEFAULT_RUNNER_BUNDLE_ID = "com.pseudoseed.agentdevice.runner";
 const STREAM_PATH = /^\/vendor\/serve-sim\/helper\/([^/]+)\/stream\.avcc$/;
 const INPUT_PATH = "/vendor/serve-sim/helper/ws";
 
@@ -76,8 +83,32 @@ export const bridgePolicy = (
         personInput: saved.personInput,
         agentInput: saved.agentInput,
         agentUntil: saved.agentMinutes === 0 ? null : openedAtMillis + saved.agentMinutes * 60_000,
+        agentApps: saved.agentApps,
       }
     : DENY_ALL;
+
+/** The Apple team id in `openssl x509 -subject -nameopt multiline` output for a certificate. */
+export const certificateTeamId = (subject: string) =>
+  /^\s*organizationalUnitName\s*=\s*([A-Z0-9]{10})\s*$/m.exec(subject)?.[1] ?? null;
+
+const RunnerReply = Schema.Struct({
+  success: Schema.Boolean,
+  data: Schema.optional(Schema.Unknown),
+  error: Schema.optional(
+    Schema.Struct({
+      message: Schema.optional(Schema.String),
+      hint: Schema.optional(Schema.String),
+    }),
+  ),
+});
+const decodeRunnerReply = Schema.decodeUnknownOption(Schema.fromJsonString(RunnerReply));
+const RunnerAppState = Schema.Struct({ state: Schema.String });
+const decodeRunnerAppState = Schema.decodeUnknownOption(RunnerAppState);
+
+export interface PhoneRunnerSettings {
+  readonly teamId: string;
+  readonly bundleId: string;
+}
 
 export const make = Effect.fn("PhoneDeviceHost.make")(function* (
   config: PhoneDeviceHostConfig,
@@ -85,17 +116,28 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
   savedPolicies: Effect.Effect<ReadonlyArray<PhoneDevicePolicy>>,
   /** Runs after a phone's viewer ends on its own, so sessions on it stop being listed. */
   onPhoneEnded: Effect.Effect<void>,
+  /** T3's own agent-device, whose helper app reads a phone's screen as text. */
+  agentDeviceCli: Effect.Effect<
+    { readonly nodePath: string; readonly entryPath: string },
+    DeviceHost.DeviceHostError | NodeRuntimeUnavailableError
+  >,
+  runnerSettings: Effect.Effect<PhoneRunnerSettings>,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const runner = yield* ProcessRunner.ProcessRunner;
   const environment = yield* HostProcess.Environment;
   const home = yield* HostProcess.HomeDirectory;
+  const platform = yield* HostProcess.Platform;
+  const server = yield* ServerConfig.ServerConfig;
+  const runnerStateDir = path.join(server.stateDir, "device", "phone-agent");
   const nodePath = yield* HostProcess.ExecutablePath;
   const services = yield* Effect.context<never>();
   const runFork = Effect.runForkWith(services);
+  const runPromise = Effect.runPromiseWith(services);
   const hostId = config.id;
   const startLock = yield* Semaphore.make(1);
+  const helperLock = yield* Semaphore.make(1);
   const openedAt = new Map<string, number>();
   let bridge: PhoneBridge | null = null;
   let ready: DeviceHost.DeviceHostReady | null = null;
@@ -184,7 +226,12 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
             log: (message, detail) => void runFork(Effect.logDebug(message, detail ?? {})),
             onPhoneEnded: (udid) => {
               openedAt.delete(udid);
+              runFork(closeHelperSession(udid));
               runFork(onPhoneEnded);
+            },
+            helper: {
+              open: (udid, app) => runPromise(openApp(udid, app)),
+              read: (udid) => runPromise(readPhoneScreen(udid)),
             },
           }),
         catch: (cause) => unavailable("The phone bridge could not start.", cause),
@@ -193,6 +240,154 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
       return started;
     }),
   );
+
+  // The helper app is T3's agent-device with its XCTest runner signed for a real phone.
+  const refuse = (reason: string) => ({ ok: false as const, reason });
+  const runnerSession = (udid: string) => `phone-${udid}`;
+  let detectedTeam: string | null = null;
+  // Phones with an app opened through the helper. Reads for any other phone skip it entirely.
+  const helperPhones = new Set<string>();
+  let helperStarted = false;
+
+  const teamId = Effect.fn("PhoneDeviceHost.teamId")(function* (saved: string) {
+    if (saved) return saved;
+    if (detectedTeam) return detectedTeam;
+    const certificate = yield* runner
+      .run({
+        command: "security",
+        args: ["find-certificate", "-c", "Apple Development", "-p"],
+        env: environment,
+        timeout: VERSION_TIMEOUT,
+      })
+      .pipe(Effect.option);
+    if (certificate._tag === "None" || certificate.value.code !== 0) return null;
+    const subject = yield* runner
+      .run({
+        command: "openssl",
+        args: ["x509", "-noout", "-subject", "-nameopt", "multiline"],
+        stdin: certificate.value.stdout,
+        env: environment,
+        timeout: VERSION_TIMEOUT,
+      })
+      .pipe(Effect.option);
+    detectedTeam = subject._tag === "Some" ? certificateTeamId(subject.value.stdout) : null;
+    return detectedTeam;
+  });
+
+  /** Runs one agent-device command for a phone. Its JSON reply, or why there is none. */
+  const runHelper = Effect.fn("PhoneDeviceHost.runHelper")(function* (
+    args: ReadonlyArray<string>,
+    timeout: Duration.Input,
+  ) {
+    if (platform !== "darwin")
+      return refuse("Reading a phone's screen by name needs a Mac with Xcode.");
+    const settings = yield* runnerSettings;
+    const team = yield* teamId(settings.teamId);
+    if (!team)
+      return refuse(
+        "The helper app needs an Apple developer team to sign it. This Mac has no Apple Development certificate; set phoneRunnerTeamId in settings.",
+      );
+    const cli = yield* agentDeviceCli.pipe(Effect.option);
+    if (cli._tag === "None") return refuse("agent-device could not be installed on this machine.");
+    const result = yield* runner
+      .run({
+        command: cli.value.nodePath,
+        args: [cli.value.entryPath, ...args, "--json"],
+        env: {
+          ...Object.fromEntries(
+            Object.entries(environment).filter(
+              ([name]) =>
+                !/^AGENT_DEVICE_(DAEMON_BASE_URL|DAEMON_AUTH_TOKEN|CONFIG|STATE_DIR|SESSION)$/.test(
+                  name,
+                ),
+            ),
+          ),
+          ELECTRON_RUN_AS_NODE: "1",
+          AGENT_DEVICE_STATE_DIR: runnerStateDir,
+          AGENT_DEVICE_IOS_TEAM_ID: team,
+          AGENT_DEVICE_IOS_BUNDLE_ID: settings.bundleId || DEFAULT_RUNNER_BUNDLE_ID,
+          AGENT_DEVICE_NO_UPDATE_NOTIFIER: "1",
+          NO_COLOR: "1",
+          FORCE_COLOR: "0",
+        },
+        timeout,
+      })
+      .pipe(Effect.option);
+    if (result._tag === "None") return refuse("The helper app did not answer in time.");
+    const reply = decodeRunnerReply(result.value.stdout);
+    if (reply._tag === "None")
+      return refuse("The helper app gave an answer that could not be read.");
+    if (!reply.value.success) {
+      const message = [reply.value.error?.message, reply.value.error?.hint]
+        .filter(Boolean)
+        .join(" ");
+      return refuse(
+        /runner/i.test(message)
+          ? `${message} If the phone shows "Enter iPhone Passcode for XCTest", its owner has to enter it once.`
+          : message || "The helper app refused the request.",
+      );
+    }
+    return { ok: true as const, data: reply.value.data };
+  });
+
+  const openAppNow = Effect.fn("PhoneDeviceHost.openApp")(function* (udid: string, app: string) {
+    yield* fs.makeDirectory(runnerStateDir, { recursive: true }).pipe(Effect.ignore);
+    helperStarted = true;
+    const opened = yield* runHelper(
+      ["open", app, "--platform", "ios", "--udid", udid, "--session", runnerSession(udid)],
+      RUNNER_OPEN_TIMEOUT,
+    );
+    if (!opened.ok) return opened;
+    helperPhones.add(udid);
+    return { ok: true as const };
+  });
+
+  const openApp = (udid: string, app: string) => helperLock.withPermit(openAppNow(udid, app));
+
+  const readPhoneScreen = Effect.fn("PhoneDeviceHost.readScreen")(function* (udid: string) {
+    if (!helperPhones.has(udid))
+      return refuse("No app is open for reading. Start with an open step.");
+    const session = ["--session", runnerSession(udid)];
+    const state = yield* runHelper(["appstate", ...session], RUNNER_READ_TIMEOUT);
+    if (!state.ok) return refuse("No app is open for reading. Start with an open step.");
+    const front = decodeRunnerAppState(state.data);
+    // A snapshot brings its app back to the front, so it only runs while that app is there.
+    if (front._tag === "None" || front.value.state !== "runningForeground")
+      return refuse("The app that was opened is no longer in front. Open it again to read it.");
+    const snapshot = yield* runHelper(["snapshot", "-i", ...session], RUNNER_READ_TIMEOUT);
+    if (!snapshot.ok) return snapshot;
+    const screen = readScreen(snapshot.data);
+    return screen ? { ok: true as const, screen } : refuse("The screen could not be read as text.");
+  });
+
+  // Without --clean the daemon leaves its Xcode test runner running, holding the phone.
+  const stopHelperDaemon = runHelper(
+    ["daemon", "stop", "--clean", "--state-dir", runnerStateDir],
+    RUNNER_READ_TIMEOUT,
+  );
+
+  const stopHelper = Effect.gen(function* () {
+    if (!helperStarted) return;
+    helperStarted = false;
+    helperPhones.clear();
+    yield* stopHelperDaemon;
+  });
+
+  const closeHelperSession = Effect.fn("PhoneDeviceHost.closeHelperSession")(function* (
+    udid: string,
+  ) {
+    if (!helperPhones.delete(udid)) return;
+    yield* runHelper(["close", "--session", runnerSession(udid)], RUNNER_READ_TIMEOUT);
+    if (helperPhones.size === 0) yield* stopHelper;
+  });
+
+  // A server that was killed leaves its helper daemon and test runner behind.
+  if (
+    yield* fs
+      .exists(path.join(runnerStateDir, "daemon.json"))
+      .pipe(Effect.orElseSucceed(() => false))
+  )
+    yield* Effect.forkScoped(helperLock.withPermit(stopHelperDaemon));
 
   const applyPolicy = Effect.fn("PhoneDeviceHost.applyPolicy")(function* (udid: string) {
     if (!bridge?.isOpen(udid)) return;
@@ -251,9 +446,10 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
     attach: (device) => openPhone(device.id).pipe(Effect.mapError(operationError("open"))),
     shutdown: (device) =>
       Effect.promise(async () => {
-        openedAt.delete(device.id);
+        const wasOpen = openedAt.delete(device.id);
         await bridge?.close(device.id);
-      }),
+        return wasOpen;
+      }).pipe(Effect.flatMap((wasOpen) => (wasOpen ? closeHelperSession(device.id) : Effect.void))),
     screenshot: (device) => screenshotPhone(device.id),
     agentEndpoint: () =>
       Effect.fail(
@@ -340,6 +536,7 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
     await running?.stop();
   });
   yield* Effect.addFinalizer(() => stopAll);
+  yield* Effect.addFinalizer(() => stopHelper);
 
   const platformAvailability = (platform: DevicePlatform) =>
     platform === "android"

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  appAllowed,
   decide,
   DENY_ALL,
   makeActionLog,
@@ -9,7 +10,12 @@ import {
 } from "./gates.ts";
 
 const IDLE: GateState = { agentsStopped: false, personActedAt: null };
-const OPEN: PhonePolicy = { personInput: true, agentInput: true, agentUntil: null };
+const OPEN: PhonePolicy = {
+  personInput: true,
+  agentInput: true,
+  agentUntil: null,
+  agentApps: [],
+};
 const NOW = 1_000_000;
 
 describe("phone gates", () => {
@@ -56,6 +62,13 @@ describe("phone gates", () => {
       reason: "person_in_control",
     });
     expect(decide(OPEN, touched, "agent", NOW + PERSON_PRIORITY_MS)).toEqual({ allowed: true });
+  });
+
+  it("lets agents into every app until the owner names some", () => {
+    expect(appAllowed(OPEN, "com.example.notes")).toBe(true);
+    const limited = { ...OPEN, agentApps: ["com.example.notes"] };
+    expect(appAllowed(limited, "com.example.notes")).toBe(true);
+    expect(appAllowed(limited, "com.example.bank")).toBe(false);
   });
 
   it("logs a drag as its start and end, and always logs a refusal", () => {

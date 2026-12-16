@@ -10,9 +10,20 @@ export interface PhonePolicy {
   readonly agentInput: boolean;
   /** Agent access ends at this time (ms since the epoch). Null means no limit. */
   readonly agentUntil: number | null;
+  /** Bundle ids of the only apps agents may use. Empty means any app. */
+  readonly agentApps: ReadonlyArray<string>;
 }
 
-export const DENY_ALL: PhonePolicy = { personInput: false, agentInput: false, agentUntil: null };
+export const DENY_ALL: PhonePolicy = {
+  personInput: false,
+  agentInput: false,
+  agentUntil: null,
+  agentApps: [],
+};
+
+/** Whether the owner lets agents use `app`. */
+export const appAllowed = (policy: PhonePolicy, app: string) =>
+  policy.agentApps.length === 0 || policy.agentApps.includes(app);
 
 /** How long after a person's last touch an agent stays locked out. */
 export const PERSON_PRIORITY_MS = 2_000;

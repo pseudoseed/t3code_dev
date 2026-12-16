@@ -1821,6 +1821,14 @@ export const make = Effect.gen(function* () {
                 Effect.orElseSucceed(() => []),
               ),
               service.retryHost(host.id).pipe(Effect.ignore),
+              simlockAgentCli(host.id),
+              settings.getSettings.pipe(
+                Effect.map((current) => ({
+                  teamId: current.phoneRunnerTeamId.trim(),
+                  bundleId: current.phoneRunnerBundleId.trim(),
+                })),
+                Effect.orElseSucceed(() => ({ teamId: "", bundleId: "" })),
+              ),
             ).pipe(Effect.provideService(Scope.Scope, hostScope), Effect.provide(phoneContext));
             phoneHost = instance;
             yield* Scope.addFinalizer(

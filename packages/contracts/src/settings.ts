@@ -1642,6 +1642,12 @@ export const ServerSettings = Schema.Struct({
   /** Alpha, PseudoCode only: show iPhones and iPads plugged in over USB as devices. */
   phoneDeviceHostEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   phoneDevicePolicies: PhoneDevicePolicies.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  /**
+   * Apple developer team and bundle id that sign the helper app agents read a phone's screen
+   * with. Empty: the team of this machine's Apple Development certificate, and a default id.
+   */
+  phoneRunnerTeamId: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  phoneRunnerBundleId: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   sidebarAutoSettleAfterDays: Schema.NullOr(SidebarAutoSettleAfterDays).pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_AUTO_SETTLE_AFTER_DAYS)),
   ),
@@ -2397,6 +2403,8 @@ export const ServerSettingsPatch = Schema.Struct({
   simlockDeviceHostsEnabled: Schema.optionalKey(Schema.Boolean),
   phoneDeviceHostEnabled: Schema.optionalKey(Schema.Boolean),
   phoneDevicePolicies: Schema.optionalKey(PhoneDevicePolicies),
+  phoneRunnerTeamId: Schema.optionalKey(Schema.String),
+  phoneRunnerBundleId: Schema.optionalKey(Schema.String),
   sidebarAutoSettleAfterDays: Schema.optionalKey(Schema.NullOr(SidebarAutoSettleAfterDays)),
   compactIdleThreads: Schema.optionalKey(LegacyCompactIdleThreads),
   idleCompaction: Schema.optionalKey(IdleCompactionMode),

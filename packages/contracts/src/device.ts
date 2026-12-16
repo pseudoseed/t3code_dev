@@ -120,6 +120,10 @@ export const PhoneDevicePolicy = Schema.Struct({
   agentMinutes: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1440 })).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(30)),
   ),
+  /** Bundle ids of the only apps agents may use. Empty means any app. */
+  agentApps: Schema.Array(TrimmedNonEmptyString.check(Schema.isMaxLength(256)))
+    .check(Schema.isMaxLength(100))
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
 });
 export type PhoneDevicePolicy = typeof PhoneDevicePolicy.Type;
 
@@ -751,7 +755,17 @@ export type DeviceToolScreenshotResult = typeof DeviceToolScreenshotResult.Type;
  * shapes, and terse, because every agent session pays for this schema.
  */
 export const DeviceToolStep = Schema.Struct({
-  do: Schema.Literals(["tap", "swipe", "press", "type", "wait"]),
+  do: Schema.Literals(["tap", "swipe", "press", "type", "wait", "open"]),
+  on: Schema.optional(
+    Schema.String.check(Schema.isMaxLength(200)).annotate({
+      description: "For tap: the name of a thing on screen, in place of x and y.",
+    }),
+  ),
+  app: Schema.optional(
+    Schema.String.check(Schema.isMaxLength(256)).annotate({
+      description: "For open: the app's bundle id.",
+    }),
+  ),
   x: Schema.optional(Schema.Finite),
   y: Schema.optional(Schema.Finite),
   toX: Schema.optional(Schema.Finite),
@@ -786,6 +800,8 @@ export const DeviceToolStepsResult = Schema.Struct({
   ),
   /** Set when the run ended before its last step. */
   stopped: Schema.optional(Schema.Struct({ step: Schema.Int, reason: Schema.String })),
+  /** What is on the final screen, by name, when the helper app could read it. */
+  elements: Schema.optional(Schema.Array(Schema.String)),
   screenshot: Schema.Struct({
     mimeType: Schema.Literal("image/png"),
     data: Schema.String,

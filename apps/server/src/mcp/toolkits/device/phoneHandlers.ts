@@ -31,7 +31,8 @@ export const phoneQuickStart = (device: DeviceSummary) =>
     "It has no agent-device command. Use two tools:",
     "  device_screenshot  # a picture of the screen, half the phone's size",
     "  device_steps       # taps, swipes, typing and button presses, with a picture back",
-    "Positions are pixels of the last picture you were given.",
+    'To work inside an app, start with an open step: {"do":"open","app":"<bundle id>"}. After it, device_steps also returns `elements`, the names of what is on screen, and you can tap by name with {"do":"tap","on":"<name>"}. That is more exact than x and y and reads without a picture. Names come from the last `elements` list.',
+    "Without an open step, or on the home screen, tap by x and y: pixels of the last picture you were given.",
     "Plan several steps per device_steps call when you know what each tap leads to: the phone runs them in about a second each and checks the screen after every one. It stops at the first step that does not change the screen and shows you why, so never assume a step worked without the picture.",
     "The phone's owner decides what you may do. If a call says agents are not allowed, are stopped, or that a person is using the phone, tell the user; do not retry in a loop.",
     "This is someone's own phone with their accounts and data. Do only what the task needs, and ask before anything that sends, buys, deletes or changes settings.",
@@ -55,8 +56,14 @@ const toPhoneStep = Effect.fn("phoneHandlers.toPhoneStep")(function* (
 ) {
   const expect = step.expect === undefined ? {} : { expect: step.expect };
   if (step.do === "tap") {
-    if (step.x === undefined || step.y === undefined) return yield* needs(step, index, "x and y");
+    if (step.on) return { do: "tap", on: step.on, ...expect } satisfies PhoneStep;
+    if (step.x === undefined || step.y === undefined)
+      return yield* needs(step, index, "on, or x and y");
     return { do: "tap", x: step.x, y: step.y, ...expect } satisfies PhoneStep;
+  }
+  if (step.do === "open") {
+    if (!step.app) return yield* needs(step, index, "app");
+    return { do: "open", app: step.app } satisfies PhoneStep;
   }
   if (step.do === "swipe") {
     if (
@@ -111,6 +118,7 @@ export const phoneSteps = Effect.fn("phoneHandlers.steps")(function* (
     device,
     steps: result.outcomes.map((outcome) => ({ ...outcome, ms: Math.round(outcome.ms) })),
     ...(result.stopped ? { stopped: result.stopped } : {}),
+    ...(result.elements ? { elements: result.elements } : {}),
     screenshot: png(result.look),
   } satisfies DeviceToolStepsResult;
 });

@@ -7,6 +7,7 @@ import * as NodeNet from "node:net";
 import { WebSocketServer, type WebSocket } from "ws";
 
 import {
+  appAllowed,
   decide,
   DENY_ALL,
   describeAction,
@@ -29,6 +30,7 @@ import {
   type PhoneButton,
 } from "./phoneInput.ts";
 import { keyStrokes, strokeKeySets } from "./phoneKeys.ts";
+import { findElement, listElements, type ScreenRead } from "./screenElements.ts";
 import { makeStepWatch, takePngs, takeThumbs } from "./screenWatch.ts";
 import { readViewerFrame, takeViewerFrames, viewerFrameToAnnexB } from "./viewerFrames.ts";
 
@@ -210,6 +212,21 @@ export interface PhoneScreen {
   readonly rotation: number;
 }
 
+type Refusal = { readonly ok: false; readonly reason: string };
+
+/**
+ * The helper app on the phone, when the machine has one set up. It opens apps and reads the
+ * front app's screen as text. Without it agents work from pictures alone.
+ */
+export interface PhoneHelper {
+  /** Brings an app to the front and binds screen reads to it. */
+  readonly open: (udid: string, app: string) => Promise<{ readonly ok: true } | Refusal>;
+  /** The screen of the app in front, when that is the app last opened here. */
+  readonly read: (udid: string) => Promise<PhoneScreenRead>;
+}
+
+export type PhoneScreenRead = { readonly ok: true; readonly screen: ScreenRead } | Refusal;
+
 export interface PhoneBridgeOptions {
   /** pymobiledevice3's executable. It only ever runs as its own process. */
   readonly toolPath: string;
@@ -219,6 +236,7 @@ export interface PhoneBridgeOptions {
   readonly now?: () => number;
   /** Called when a phone's viewer ends on its own, as it does when the phone is unplugged. */
   readonly onPhoneEnded?: (udid: string) => void;
+  readonly helper?: PhoneHelper;
 }
 
 export interface PhoneBridge {
@@ -266,10 +284,14 @@ type Expectation = "change" | "none";
 export type PhoneStep =
   | {
       readonly do: "tap";
-      readonly x: number;
-      readonly y: number;
+      /** The name of the thing to tap, read from the screen. Used in place of x and y. */
+      readonly on?: string;
+      readonly x?: number;
+      readonly y?: number;
       readonly expect?: Expectation;
     }
+  /** Brings an app to the front by bundle id. */
+  | { readonly do: "open"; readonly app: string }
   | {
       readonly do: "swipe";
       readonly x: number;
@@ -297,6 +319,8 @@ export interface PhoneStepsResult {
   /** Set when the run ended before its last step. */
   readonly stopped?: { readonly step: number; readonly reason: string };
   readonly look: PhoneLookResult;
+  /** What is on the final screen, by name, when the helper app could read it. */
+  readonly elements?: ReadonlyArray<string>;
 }
 
 interface Watcher {
@@ -362,6 +386,9 @@ const concat = (left: Uint8Array, right: Uint8Array): Uint8Array => {
 };
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const NO_HELPER =
+  "This needs the helper app, which is not set up on this machine. Tap by x and y from the picture.";
 
 const freeLoopbackPort = () =>
   new Promise<number>((resolve, reject) => {
@@ -607,6 +634,14 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       [...viewerArguments({ udid, port, password })],
       { env: options.environment, stdio: ["ignore", "ignore", "pipe"] },
     );
+    // If this process is killed, the shell's stdin closes and it ends the viewer with it.
+    const guard =
+      viewer.pid === undefined
+        ? null
+        : NodeChildProcess.spawn("/bin/sh", ["-c", 'read _; kill "$1"', "sh", String(viewer.pid)], {
+            stdio: ["pipe", "ignore", "ignore"],
+          });
+    guard?.on("error", () => undefined);
     let stderrTail = "";
     viewer.stderr?.on("data", (chunk: Buffer) => {
       stderrTail = (stderrTail + chunk.toString()).slice(-STDERR_TAIL_BYTES);
@@ -638,6 +673,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     };
     viewer.on("exit", (code) => {
       exited = true;
+      guard?.kill("SIGKILL");
       const wasOpen = sessions.get(udid) === session;
       endSession(session);
       if (wasOpen) {
@@ -921,7 +957,23 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       now(),
     );
 
-  const look = async (udid: string, actor: PhoneActor): Promise<PhoneLookResult> => {
+  /** With an app list set, agents may only see and act while one of those apps is in front. */
+  const outsideAllowedApps = async (
+    session: Session,
+    known?: PhoneScreenRead,
+  ): Promise<string | null> => {
+    if (session.policy.agentApps.length === 0) return null;
+    if (!options.helper) return NO_HELPER;
+    const read = known ?? (await options.helper.read(session.udid));
+    if (read.ok && appAllowed(session.policy, read.screen.app)) return null;
+    return `The phone's owner limits agents to these apps: ${session.policy.agentApps.join(", ")}. Start with an open step for one of them.`;
+  };
+
+  const look = async (
+    udid: string,
+    actor: PhoneActor,
+    read?: PhoneScreenRead,
+  ): Promise<PhoneLookResult> => {
     const session = sessions.get(udid);
     if (!session) return { ok: false, reason: describeDenial("phone_closed") };
     const decision = gateFor(session, actor);
@@ -932,6 +984,10 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       ...(decision.allowed ? {} : { denied: decision.reason }),
     });
     if (!decision.allowed) return { ok: false, reason: describeDenial(decision.reason) };
+    if (actor === "agent") {
+      const outside = await outsideAllowedApps(session, read);
+      if (outside) return { ok: false, reason: outside };
+    }
     return nextLook(session);
   };
 
@@ -943,8 +999,39 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       const decision = await act(session.udid, "agent", action);
       return decision.allowed ? null : describeDenial(decision.reason);
     };
+    if (step.do === "open") {
+      const decision = gateFor(session, "agent");
+      session.log.add({
+        at: now(),
+        actor: "agent",
+        action: `open ${step.app}`,
+        ...(decision.allowed ? {} : { denied: decision.reason }),
+      });
+      if (!decision.allowed) return describeDenial(decision.reason);
+      if (!appAllowed(session.policy, step.app))
+        return `The phone's owner has not allowed agents to use ${step.app}.`;
+      if (!options.helper) return NO_HELPER;
+      const opened = await options.helper.open(session.udid, step.app);
+      return opened.ok ? null : opened.reason;
+    }
+    // One read serves both the app check and a tap by name.
+    const byName = step.do === "tap" && step.on !== undefined;
+    const read =
+      options.helper && (byName || session.policy.agentApps.length > 0)
+        ? await options.helper.read(session.udid)
+        : undefined;
+    const outside = await outsideAllowedApps(session, read);
+    if (outside) return outside;
     if (step.do === "tap") {
-      const point = at(step.x, step.y);
+      let point: { readonly x: number; readonly y: number };
+      if (step.on !== undefined) {
+        if (!read) return NO_HELPER;
+        if (!read.ok) return read.reason;
+        const place = findElement(read.screen, step.on);
+        if (!place.ok) return place.reason;
+        point = place;
+      } else if (step.x !== undefined && step.y !== undefined) point = at(step.x, step.y);
+      else return "A tap needs the name of a thing on screen, or x and y.";
       const refused = await send({ kind: "touch", phase: "begin", ...point });
       if (refused) return refused;
       await delay(TAP_HOLD_MS);
@@ -1000,11 +1087,16 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     steps: ReadonlyArray<PhoneStep>,
   ): Promise<PhoneStepsResult> => {
     const outcomes: Array<PhoneStepOutcome> = [];
-    const stop = async (step: number, reason: string): Promise<PhoneStepsResult> => ({
-      outcomes,
-      stopped: { step, reason },
-      look: await look(session.udid, "agent"),
-    });
+    const finish = async (stopped?: PhoneStepsResult["stopped"]): Promise<PhoneStepsResult> => {
+      const read = options.helper ? await options.helper.read(session.udid) : undefined;
+      return {
+        outcomes,
+        ...(stopped ? { stopped } : {}),
+        look: await look(session.udid, "agent", read),
+        ...(read?.ok ? { elements: listElements(read.screen) } : {}),
+      };
+    };
+    const stop = (step: number, reason: string) => finish({ step, reason });
     for (const [index, step] of steps.slice(0, MAX_STEPS).entries()) {
       const number = index + 1;
       const startedAt = now();
@@ -1022,7 +1114,8 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       }
       const refused = await sendStep(session, step);
       if (refused) return stop(number, refused);
-      const expectChange = (step.expect ?? "change") === "change";
+      // Opening an app that is already in front changes nothing, and that is fine.
+      const expectChange = step.do !== "open" && (step.expect ?? "change") === "change";
       const seen = await watchStep(session, baseline, expectChange);
       outcomes.push({
         step: number,
@@ -1036,7 +1129,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
           "The screen did not change after this step, so the rest were not run. Look at the picture before going on.",
         );
     }
-    return { outcomes, look: await look(session.udid, "agent") };
+    return finish();
   };
 
   const runSteps = (udid: string, steps: ReadonlyArray<PhoneStep>) => {

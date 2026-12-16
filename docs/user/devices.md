@@ -70,8 +70,10 @@ What to expect:
 
 - **Your touch wins.** While you tap, and for two seconds after, agents are refused.
 - **Turning Agents off stops them at once**, even in the middle of a run.
-- **Agents get 30 minutes** from when the phone was opened. Stop showing the phone and start it again to give them more.
+- **Agents get 30 minutes** from when the phone was opened. Stop showing the phone and start it again to give them more. Change the number under **⋯ → Agent limits**; 0 means no limit.
+- **You can limit agents to certain apps.** Under **⋯ → Agent limits**, list app IDs, one per line (for example `com.apple.calculator`). While any other app is in front, agents get no picture and cannot tap. This needs the helper app below.
 - **Agents see a half-size picture** and act through `device_steps`, which runs a few taps at the phone's speed and stops at the first one that changes nothing.
+- **Agents can read an app's screen as text.** When an agent opens an app by its ID, PseudoCode installs a small helper app on the phone that reads the names of the buttons and fields, so the agent can tap "Sign In" by name instead of guessing a position. The helper needs Xcode on the server's machine with an Apple developer account signed in. The first time, the phone asks for its passcode to allow UI automation; enter it on the phone yourself. Stopping the phone, or the server, stops the helper.
 - **Stop showing this phone** ends the video. It never turns the phone off.
 - The phone has to stay unlocked. PseudoCode does not type your passcode.
 - Rotating the device from the panel is not available for a phone. Android phones on USB are listed under **This machine**, as before.
