@@ -45,7 +45,9 @@ const LIST_TIMEOUT = Duration.seconds(15);
 const VERSION_TIMEOUT = Duration.seconds(15);
 const TOOLS_TTL_MS = 60_000;
 const RUNNER_OPEN_TIMEOUT = Duration.minutes(10);
-const RUNNER_READ_TIMEOUT = Duration.seconds(40);
+const RUNNER_READ_TIMEOUT = Duration.seconds(15);
+// Server shutdown waits on this, so it matches the local host's daemon stop.
+const RUNNER_STOP_TIMEOUT = Duration.seconds(10);
 const DEFAULT_RUNNER_BUNDLE_ID = "com.pseudoseed.agentdevice.runner";
 const HELPER_PATH = /^\/vendor\/serve-sim\/helper\/([^/]+)\/(stream\.avcc|activity)$/;
 const INPUT_PATH = "/vendor/serve-sim/helper/ws";
@@ -76,13 +78,14 @@ type ToolCheck =
 /** The bridge's policy for a phone: what its saved policy allows, from when it was opened. */
 export const bridgePolicy = (
   saved: PhoneDevicePolicy | undefined,
-  openedAtMillis: number,
+  agentsSinceMillis: number,
 ): PhonePolicy =>
   saved
     ? {
         personInput: saved.personInput,
         agentInput: saved.agentInput,
-        agentUntil: saved.agentMinutes === 0 ? null : openedAtMillis + saved.agentMinutes * 60_000,
+        agentUntil:
+          saved.agentMinutes === 0 ? null : agentsSinceMillis + saved.agentMinutes * 60_000,
         agentApps: saved.agentApps,
       }
     : DENY_ALL;
@@ -104,6 +107,31 @@ const RunnerReply = Schema.Struct({
 const decodeRunnerReply = Schema.decodeUnknownOption(Schema.fromJsonString(RunnerReply));
 const RunnerAppState = Schema.Struct({ state: Schema.String });
 const decodeRunnerAppState = Schema.decodeUnknownOption(RunnerAppState);
+
+type HelperReply =
+  | { readonly ok: true; readonly data: unknown }
+  | { readonly ok: false; readonly reason: string };
+
+const refuse = (reason: string) => ({ ok: false as const, reason });
+
+/**
+ * The screen of the helper session's app, by name. A snapshot brings its app back to the
+ * front, so it only runs while the helper reports that app there.
+ */
+export const readFrontScreen = Effect.fn("PhoneDeviceHost.readFrontScreen")(function* (
+  run: (args: ReadonlyArray<string>) => Effect.Effect<HelperReply>,
+  session: string,
+) {
+  const state = yield* run(["appstate", "--session", session]);
+  if (!state.ok) return refuse("No app is open for reading. Start with an open step.");
+  const front = decodeRunnerAppState(state.data);
+  if (front._tag === "None" || front.value.state !== "runningForeground")
+    return refuse("The app that was opened is no longer in front. Open it again to read it.");
+  const snapshot = yield* run(["snapshot", "-i", "--session", session]);
+  if (!snapshot.ok) return snapshot;
+  const screen = readScreen(snapshot.data);
+  return screen ? { ok: true as const, screen } : refuse("The screen could not be read as text.");
+});
 
 export interface PhoneRunnerSettings {
   readonly teamId: string;
@@ -139,6 +167,9 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
   const startLock = yield* Semaphore.make(1);
   const helperLock = yield* Semaphore.make(1);
   const openedAt = new Map<string, number>();
+  // When agents were first let onto each phone. Closing and reopening must not restart their
+  // time, or an agent could give itself more; only the owner turning Agents off does.
+  const agentsSince = new Map<string, number>();
   let bridge: PhoneBridge | null = null;
   let ready: DeviceHost.DeviceHostReady | null = null;
   let checked: { readonly at: number; readonly result: ToolCheck } | null = null;
@@ -242,7 +273,6 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
   );
 
   // The helper app is T3's agent-device with its XCTest runner signed for a real phone.
-  const refuse = (reason: string) => ({ ok: false as const, reason });
   const runnerSession = (udid: string) => `phone-${udid}`;
   let detectedTeam: string | null = null;
   // Phones with an app opened through the helper. Reads for any other phone skip it entirely.
@@ -347,23 +377,16 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
   const readPhoneScreen = Effect.fn("PhoneDeviceHost.readScreen")(function* (udid: string) {
     if (!helperPhones.has(udid))
       return refuse("No app is open for reading. Start with an open step.");
-    const session = ["--session", runnerSession(udid)];
-    const state = yield* runHelper(["appstate", ...session], RUNNER_READ_TIMEOUT);
-    if (!state.ok) return refuse("No app is open for reading. Start with an open step.");
-    const front = decodeRunnerAppState(state.data);
-    // A snapshot brings its app back to the front, so it only runs while that app is there.
-    if (front._tag === "None" || front.value.state !== "runningForeground")
-      return refuse("The app that was opened is no longer in front. Open it again to read it.");
-    const snapshot = yield* runHelper(["snapshot", "-i", ...session], RUNNER_READ_TIMEOUT);
-    if (!snapshot.ok) return snapshot;
-    const screen = readScreen(snapshot.data);
-    return screen ? { ok: true as const, screen } : refuse("The screen could not be read as text.");
+    return yield* readFrontScreen(
+      (args) => runHelper(args, RUNNER_READ_TIMEOUT),
+      runnerSession(udid),
+    );
   });
 
   // Without --clean the daemon leaves its Xcode test runner running, holding the phone.
   const stopHelperDaemon = runHelper(
     ["daemon", "stop", "--clean", "--state-dir", runnerStateDir],
-    RUNNER_READ_TIMEOUT,
+    RUNNER_STOP_TIMEOUT,
   );
 
   const stopHelper = Effect.gen(function* () {
@@ -376,8 +399,9 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
   const closeHelperSession = Effect.fn("PhoneDeviceHost.closeHelperSession")(function* (
     udid: string,
   ) {
-    if (!helperPhones.delete(udid)) return;
-    yield* runHelper(["close", "--session", runnerSession(udid)], RUNNER_READ_TIMEOUT);
+    if (helperPhones.delete(udid))
+      yield* runHelper(["close", "--session", runnerSession(udid)], RUNNER_READ_TIMEOUT);
+    // Also after an open that failed: its daemon and test runner would still hold the phone.
     if (helperPhones.size === 0) yield* stopHelper;
   });
 
@@ -392,7 +416,9 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
   const applyPolicy = Effect.fn("PhoneDeviceHost.applyPolicy")(function* (udid: string) {
     if (!bridge?.isOpen(udid)) return;
     const saved = (yield* savedPolicies).find((policy) => policy.udid === udid);
-    bridge.setPolicy(udid, bridgePolicy(saved, openedAt.get(udid) ?? 0));
+    if (saved?.agentInput && !agentsSince.has(udid))
+      agentsSince.set(udid, yield* Clock.currentTimeMillis);
+    bridge.setPolicy(udid, bridgePolicy(saved, agentsSince.get(udid) ?? 0));
   });
 
   const openPhone = Effect.fn("PhoneDeviceHost.openPhone")(function* (udid: string) {
@@ -510,10 +536,10 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
         return running ? running.look(udid, "agent") : { ok: false as const, reason: closed };
       }),
     steps: (udid, steps) =>
-      Effect.promise(async () => {
+      Effect.promise(async (cancelled) => {
         const running = bridge;
         return running
-          ? running.runSteps(udid, steps)
+          ? running.runSteps(udid, steps, cancelled)
           : {
               outcomes: [],
               stopped: { step: 0, reason: closed },
@@ -580,6 +606,9 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
     }),
     /** Applies saved policies to the phones that are open, after settings change. */
     applyPolicies: Effect.gen(function* () {
+      const saved = yield* savedPolicies;
+      for (const udid of agentsSince.keys())
+        if (!saved.find((policy) => policy.udid === udid)?.agentInput) agentsSince.delete(udid);
       for (const udid of openedAt.keys()) yield* applyPolicy(udid);
     }),
   };

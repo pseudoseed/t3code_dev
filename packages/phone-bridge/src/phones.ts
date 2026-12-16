@@ -1,5 +1,5 @@
 /** The first iOS version with the remote-control service the bridge drives. */
-export const MINIMUM_IOS_MAJOR = 27;
+const MINIMUM_IOS_MAJOR = 27;
 
 export interface ConnectedPhone {
   readonly udid: string;

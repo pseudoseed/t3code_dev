@@ -323,15 +323,19 @@ const openTarget = Effect.fn("handlers.openTarget")(function* (input: {
   }
   const state = yield* devices.state;
   const onPhoneHost = state.hosts.find((host) => host.id === target.hostId)?.kind === "phone";
-  return {
-    target,
-    /** Set when the device is a USB phone, which agents reach through the phone bridge. */
-    phone: onPhoneHost
-      ? state.devices.find(
-          (device) => device.hostId === target.hostId && device.id === target.deviceId,
-        )
-      : undefined,
-  };
+  const phone = onPhoneHost
+    ? state.devices.find(
+        (device) => device.hostId === target.hostId && device.id === target.deviceId,
+      )
+    : undefined;
+  // A phone missing from the list must not fall through to the paths that skip its owner's gates.
+  if (onPhoneHost && !phone)
+    return yield* new DeviceToolUnavailableError({
+      reason:
+        "That phone is not listed right now. Check that it is plugged in and unlocked, then call device_open again.",
+    });
+  /** `phone` is set when the device is a USB phone, which agents reach through the phone bridge. */
+  return { target, phone };
 });
 
 const handlers = {

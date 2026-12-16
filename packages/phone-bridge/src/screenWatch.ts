@@ -5,7 +5,7 @@
 /** A pixel counts as changed when its brightness moves by more than this (of 255). */
 const PIXEL_TOLERANCE = 14;
 /** The screen changed when at least this share of its pixels did. A blinking cursor is below it. */
-export const CHANGE_SHARE = 0.004;
+const CHANGE_SHARE = 0.004;
 /** The screen is still when this many pictures in a row match the one before. About 0.2 s. */
 export const STILL_FRAMES = 12;
 

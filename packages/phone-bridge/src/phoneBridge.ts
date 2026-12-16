@@ -12,6 +12,8 @@ import {
   DENY_ALL,
   describeAction,
   describeDenial,
+  isRelease,
+  leavesAllowedApps,
   makeActionLog,
   type ActionLogEntry,
   type GateDecision,
@@ -49,7 +51,7 @@ const SWIPE_DEFAULT_MS = 250;
 const KEY_GAP_MS = 25;
 const THUMB_DIVISOR = 20;
 const LOOK_PICTURES_PER_SECOND = 8;
-export const MAX_STEPS = 20;
+const MAX_STEPS = 20;
 const HELPER_PATH = /^\/vendor\/serve-sim\/helper\/([^/]+)\/(stream\.avcc|activity)$/;
 /** How many of the latest log entries the owner is shown. */
 const ACTIVITY_SHOWN = 200;
@@ -90,7 +92,7 @@ export interface PictureSize {
  * The part of the phone's video that is screen. The phone pads its picture on the right and
  * bottom to a size its encoder likes, and H.264 needs even sides.
  */
-export const pictureSize = (screen: PictureSize): PictureSize => ({
+const pictureSize = (screen: PictureSize): PictureSize => ({
   width: screen.width - (screen.width % 2),
   height: screen.height - (screen.height % 2),
 });
@@ -98,7 +100,7 @@ export const pictureSize = (screen: PictureSize): PictureSize => ({
 const crop = (size: PictureSize) => ["-vf", `crop=${size.width}:${size.height}:0:0`];
 
 /** ffmpeg arguments that turn the phone's H.265 into the H.264 the Device panel plays. */
-export const panelVideoArguments = (size: PictureSize): ReadonlyArray<string> => [
+const panelVideoArguments = (size: PictureSize): ReadonlyArray<string> => [
   ...LOW_DELAY_INPUT,
   ...crop(size),
   "-c:v",
@@ -128,7 +130,7 @@ export const panelVideoArguments = (size: PictureSize): ReadonlyArray<string> =>
 ];
 
 /** The picture an agent gets: half the screen's size, which costs it a quarter of the tokens. */
-export const lookSize = (screen: PictureSize): PictureSize => {
+const lookSize = (screen: PictureSize): PictureSize => {
   const size = pictureSize(screen);
   const half = (side: number) => Math.max(2, Math.round(side / 4) * 2);
   return { width: half(size.width), height: half(size.height) };
@@ -143,7 +145,7 @@ const thumbSize = (screen: PictureSize): PictureSize => {
 };
 
 /** ffmpeg arguments for the watcher: raw grayscale thumbs on stdout and half-size PNGs on fd 3. */
-export const watcherArguments = (screen: PictureSize): ReadonlyArray<string> => {
+const watcherArguments = (screen: PictureSize): ReadonlyArray<string> => {
   const size = pictureSize(screen);
   const thumb = thumbSize(screen);
   const look = lookSize(screen);
@@ -187,7 +189,7 @@ const screenshotArguments = (size: PictureSize): ReadonlyArray<string> => [
 ];
 
 /** Arguments for pymobiledevice3's long-running viewer, which holds the phone's video and input open. */
-export const viewerArguments = (input: {
+const viewerArguments = (input: {
   readonly udid: string;
   readonly port: number;
   readonly password: string;
@@ -252,14 +254,17 @@ export interface PhoneBridge {
   readonly screen: (udid: string) => PhoneScreen | null;
   readonly policy: (udid: string) => PhonePolicy;
   readonly setPolicy: (udid: string, policy: PhonePolicy) => void;
-  readonly stopAgents: (udid: string, stopped: boolean) => void;
   readonly act: (udid: string, actor: PhoneActor, action: PhoneAction) => Promise<GateDecision>;
   readonly actionLog: (udid: string) => ReadonlyArray<ActionLogEntry>;
   readonly videoStats: (udid: string) => PhoneVideoStats | null;
   /** A half-size PNG of the screen as it is now. Agents are held to the phone's gates. */
   readonly look: (udid: string, actor: PhoneActor) => Promise<PhoneLookResult>;
   /** Runs steps for an agent at the phone's speed and stops at the first surprise. */
-  readonly runSteps: (udid: string, steps: ReadonlyArray<PhoneStep>) => Promise<PhoneStepsResult>;
+  readonly runSteps: (
+    udid: string,
+    steps: ReadonlyArray<PhoneStep>,
+    cancelled?: AbortSignal,
+  ) => Promise<PhoneStepsResult>;
   readonly stop: () => Promise<void>;
 }
 
@@ -372,7 +377,6 @@ interface Session {
   /** Agent runs on one phone happen one after another. */
   agentTail: Promise<unknown>;
   policy: PhonePolicy;
-  agentsStopped: boolean;
   personActedAt: number | null;
   /** Requests reach the viewer in the order they were made. */
   inputTail: Promise<void>;
@@ -389,6 +393,13 @@ const concat = (left: Uint8Array, right: Uint8Array): Uint8Array => {
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** A bundle id, and nothing the helper's command line could read as an option or a link. */
+const APP_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$/;
+const CANCELLED = "The call was cancelled, so the rest of its steps were not run.";
+/** One agent call may hold a phone this long. */
+const RUN_LIMIT_MS = 120_000;
+/** With an app list, a long type step checks the app in front again this often. */
+const RECHECK_APP_KEYS = 25;
 const NO_HELPER =
   "This needs the helper app, which is not set up on this machine. Tap by x and y from the picture.";
 
@@ -427,6 +438,11 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
   const token = NodeCrypto.randomBytes(32).toString("base64url");
   const sessions = new Map<string, Session>();
   const opening = new Map<string, Promise<PhoneOpenResult>>();
+  // Sessions still waiting for the phone's screen, so a close or stop can end them too.
+  const starting = new Map<string, Session>();
+  // A phone's log outlives its sessions: closing and reopening must not erase it.
+  const logs = new Map<string, ReturnType<typeof makeActionLog>>();
+  let stopped = false;
 
   const viewerGet = (session: Session, path: string) =>
     new Promise<{ readonly status: number; readonly body: Buffer }>((resolve, reject) => {
@@ -662,13 +678,12 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       agent: new NodeHttp.Agent({ keepAlive: true, maxSockets: 1 }),
       inputSockets: new Set(),
       heldKeys: new Set(),
-      log: makeActionLog(),
+      log: logs.get(udid) ?? makeActionLog(),
       screen: { width: 1, height: 1, rotation: 0 },
       transcoder: null,
       watcher: null,
       agentTail: Promise.resolve(),
       policy: DENY_ALL,
-      agentsStopped: false,
       personActedAt: null,
       inputTail: Promise.resolve(),
       ended: false,
@@ -683,8 +698,18 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
         options.onPhoneEnded?.(udid);
       }
     });
+    logs.set(udid, session.log);
+    starting.set(udid, session);
+    const closedEarly = {
+      ok: false,
+      reason: "The phone was closed while it was opening.",
+    } as const;
     const deadline = now() + VIEWER_READY_TIMEOUT_MS;
     for (;;) {
+      if (session.ended || stopped) {
+        endSession(session);
+        return closedEarly;
+      }
       if (exited) {
         const reason = spawnError
           ? `Could not start pymobiledevice3: ${(spawnError as Error).message}`
@@ -713,7 +738,10 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       }
       await delay(VIEWER_READY_RETRY_MS);
     }
-    if (session.ended) return { ok: false, reason: "The phone was closed while it was opening." };
+    if (session.ended || stopped) {
+      endSession(session);
+      return closedEarly;
+    }
     sessions.set(udid, session);
     options.log("phone viewer started", { udid, pid: viewer.pid ?? null });
     return { ok: true, screen: session.screen };
@@ -724,7 +752,10 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     if (existing) return Promise.resolve<PhoneOpenResult>({ ok: true, screen: existing.screen });
     const pending = opening.get(udid);
     if (pending) return pending;
-    const started = startSession(udid).finally(() => opening.delete(udid));
+    const started = startSession(udid).finally(() => {
+      opening.delete(udid);
+      starting.delete(udid);
+    });
     opening.set(udid, started);
     return started;
   };
@@ -733,20 +764,16 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     const session = sessions.get(udid);
     if (!session) return { allowed: false, reason: "phone_closed" } as const;
     const at = now();
-    const decision = decide(
-      session.policy,
-      { agentsStopped: session.agentsStopped, personActedAt: session.personActedAt },
-      actor,
-      at,
-    );
+    const decision = decide(session.policy, { personActedAt: session.personActedAt }, actor, at);
+    const release = isRelease(action);
     session.log.add({
       at,
       actor,
       action: describeAction(action),
-      ...(decision.allowed ? {} : { denied: decision.reason }),
+      ...(decision.allowed || release ? {} : { denied: decision.reason }),
     });
-    if (!decision.allowed) return decision;
-    if (actor === "person") session.personActedAt = at;
+    if (!decision.allowed && !release) return decision;
+    if (actor === "person" && decision.allowed) session.personActedAt = at;
     // A touch is placed on the picture a viewer sees; the phone wants it on its whole screen.
     const size = pictureSize(session.screen);
     const onScreen: PhoneAction =
@@ -952,12 +979,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     });
 
   const gateFor = (session: Session, actor: PhoneActor) =>
-    decide(
-      session.policy,
-      { agentsStopped: session.agentsStopped, personActedAt: session.personActedAt },
-      actor,
-      now(),
-    );
+    decide(session.policy, { personActedAt: session.personActedAt }, actor, now());
 
   /** With an app list set, agents may only see and act while one of those apps is in front. */
   const outsideAllowedApps = async (
@@ -988,30 +1010,46 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     if (!decision.allowed) return { ok: false, reason: describeDenial(decision.reason) };
     if (actor === "agent") {
       const outside = await outsideAllowedApps(session, read);
-      if (outside) return { ok: false, reason: outside };
+      if (outside) {
+        session.log.add({ at: now(), actor, action: "look", denied: "outside_allowed_apps" });
+        return { ok: false, reason: outside };
+      }
     }
     return nextLook(session);
   };
 
+  const refuseOutside = (session: Session, action: string, reason: string) => {
+    session.log.add({ at: now(), actor: "agent", action, denied: "outside_allowed_apps" });
+    return reason;
+  };
+
   /** Carries out one step's input. Returns why it could not, or null when it was sent. */
-  const sendStep = async (session: Session, step: PhoneStep): Promise<string | null> => {
+  const sendStep = async (
+    session: Session,
+    step: PhoneStep,
+    cancelled?: AbortSignal,
+  ): Promise<string | null> => {
     const size = lookSize(session.screen);
     const at = (x: number, y: number) => ({ x: x / size.width, y: y / size.height });
     const send = async (action: PhoneAction) => {
       const decision = await act(session.udid, "agent", action);
       return decision.allowed ? null : describeDenial(decision.reason);
     };
+    // The gate comes first, so a refused agent causes no reads on the phone.
+    const gate = gateFor(session, "agent");
+    if (!gate.allowed) {
+      session.log.add({ at: now(), actor: "agent", action: step.do, denied: gate.reason });
+      return describeDenial(gate.reason);
+    }
     if (step.do === "open") {
-      const decision = gateFor(session, "agent");
-      session.log.add({
-        at: now(),
-        actor: "agent",
-        action: `open ${step.app}`,
-        ...(decision.allowed ? {} : { denied: decision.reason }),
-      });
-      if (!decision.allowed) return describeDenial(decision.reason);
+      if (!APP_ID.test(step.app)) return "An app ID looks like com.example.app.";
       if (!appAllowed(session.policy, step.app))
-        return `The phone's owner has not allowed agents to use ${step.app}.`;
+        return refuseOutside(
+          session,
+          `open ${step.app}`,
+          `The phone's owner has not allowed agents to use ${step.app}.`,
+        );
+      session.log.add({ at: now(), actor: "agent", action: `open ${step.app}` });
       if (!options.helper) return NO_HELPER;
       const opened = await options.helper.open(session.udid, step.app);
       return opened.ok ? null : opened.reason;
@@ -1023,7 +1061,15 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
         ? await options.helper.read(session.udid)
         : undefined;
     const outside = await outsideAllowedApps(session, read);
-    if (outside) return outside;
+    if (outside) return refuseOutside(session, step.do, outside);
+    const atEdge = (point: { readonly x: number; readonly y: number }) =>
+      leavesAllowedApps(session.policy, { ...point, turned: session.screen.rotation !== 0 })
+        ? refuseOutside(
+            session,
+            step.do,
+            "With an app list, a touch cannot start at the screen's edge, where system screens open.",
+          )
+        : null;
     if (step.do === "tap") {
       let point: { readonly x: number; readonly y: number };
       if (step.on !== undefined) {
@@ -1034,6 +1080,8 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
         point = place;
       } else if (step.x !== undefined && step.y !== undefined) point = at(step.x, step.y);
       else return "A tap needs the name of a thing on screen, or x and y.";
+      const edge = atEdge(point);
+      if (edge) return edge;
       const refused = await send({ kind: "touch", phase: "begin", ...point });
       if (refused) return refused;
       await delay(TAP_HOLD_MS);
@@ -1042,39 +1090,56 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     if (step.do === "swipe") {
       const from = at(step.x, step.y);
       const to = at(step.toX, step.toY);
+      const edge = atEdge(from);
+      if (edge) return edge;
       const samples = Math.max(2, Math.round((step.ms ?? SWIPE_DEFAULT_MS) / SWIPE_SAMPLE_MS));
       const refused = await send({ kind: "touch", phase: "begin", ...from });
       if (refused) return refused;
       for (let sample = 1; sample <= samples; sample++) {
         await delay(SWIPE_SAMPLE_MS);
         const share = sample / samples;
-        const moved = await send({
-          kind: "touch",
-          phase: "move",
-          x: from.x + (to.x - from.x) * share,
-          y: from.y + (to.y - from.y) * share,
-        });
-        if (moved) return moved;
+        const point = { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
+        const moved = await send({ kind: "touch", phase: "move", ...point });
+        if (moved) {
+          // The finger is down: lift it where it is before giving up.
+          await send({ kind: "touch", phase: "end", ...point });
+          return moved;
+        }
       }
       return send({ kind: "touch", phase: "end", ...to });
     }
-    if (step.do === "press") return send({ kind: "button", name: step.button });
+    if (step.do === "press") {
+      if (leavesAllowedApps(session.policy, { button: step.button }))
+        return refuseOutside(
+          session,
+          `button ${step.button}`,
+          "With an app list, agents cannot open the app switcher or Siri.",
+        );
+      return send({ kind: "button", name: step.button });
+    }
     if (step.do === "type") {
       const typed = keyStrokes(step.text);
       if (!typed.ok)
         return `A hardware keyboard cannot type "${typed.character}". Use letters, digits and common punctuation.`;
-      const decision = gateFor(session, "agent");
       session.log.add({
         at: now(),
         actor: "agent",
         action: `type ${typed.strokes.length} keys`,
-        ...(decision.allowed ? {} : { denied: decision.reason }),
       });
-      if (!decision.allowed) return describeDenial(decision.reason);
-      for (const stroke of typed.strokes) {
+      for (const [index, stroke] of typed.strokes.entries()) {
+        // Checked before each key and never inside one, so no key is left held.
+        if (session.ended) return describeDenial("phone_closed");
+        if (cancelled?.aborted) return CANCELLED;
+        const during = gateFor(session, "agent");
+        if (!during.allowed) {
+          session.log.add({ at: now(), actor: "agent", action: "type", denied: during.reason });
+          return describeDenial(during.reason);
+        }
+        if (index > 0 && index % RECHECK_APP_KEYS === 0) {
+          const left = await outsideAllowedApps(session);
+          if (left) return refuseOutside(session, "type", left);
+        }
         for (const usages of strokeKeySets(stroke)) {
-          if (session.ended) return describeDenial("phone_closed");
-          if (!gateFor(session, "agent").allowed) return describeDenial("person_in_control");
           await viewerPost(session, "/key", { usages }).catch(() => undefined);
           await delay(KEY_GAP_MS);
         }
@@ -1087,10 +1152,15 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
   const runStepsNow = async (
     session: Session,
     steps: ReadonlyArray<PhoneStep>,
+    cancelled?: AbortSignal,
   ): Promise<PhoneStepsResult> => {
     const outcomes: Array<PhoneStepOutcome> = [];
+    const runStarted = now();
     const finish = async (stopped?: PhoneStepsResult["stopped"]): Promise<PhoneStepsResult> => {
-      const read = options.helper ? await options.helper.read(session.udid) : undefined;
+      const read =
+        options.helper && gateFor(session, "agent").allowed
+          ? await options.helper.read(session.udid)
+          : undefined;
       return {
         outcomes,
         ...(stopped ? { stopped } : {}),
@@ -1101,6 +1171,15 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     const stop = (step: number, reason: string) => finish({ step, reason });
     for (const [index, step] of steps.slice(0, MAX_STEPS).entries()) {
       const number = index + 1;
+      // Nobody is waiting for a cancelled run, so it ends without another look at the phone.
+      if (cancelled?.aborted)
+        return {
+          outcomes,
+          stopped: { step: number, reason: CANCELLED },
+          look: { ok: false, reason: CANCELLED },
+        };
+      if (now() - runStarted > RUN_LIMIT_MS)
+        return stop(number, "This run passed two minutes, so the rest of its steps were not run.");
       const startedAt = now();
       const baseline = await currentThumb(session);
       if (!baseline) return stop(number, "The phone sent no picture. Check that it is unlocked.");
@@ -1114,7 +1193,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
         });
         continue;
       }
-      const refused = await sendStep(session, step);
+      const refused = await sendStep(session, step, cancelled);
       if (refused) return stop(number, refused);
       // Opening an app that is already in front changes nothing, and that is fine.
       const expectChange = step.do !== "open" && (step.expect ?? "change") === "change";
@@ -1134,7 +1213,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     return finish();
   };
 
-  const runSteps = (udid: string, steps: ReadonlyArray<PhoneStep>) => {
+  const runSteps = (udid: string, steps: ReadonlyArray<PhoneStep>, cancelled?: AbortSignal) => {
     const session = sessions.get(udid);
     if (!session)
       return Promise.resolve<PhoneStepsResult>({
@@ -1142,7 +1221,7 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
         stopped: { step: 0, reason: describeDenial("phone_closed") },
         look: { ok: false, reason: describeDenial("phone_closed") },
       });
-    const run = session.agentTail.then(() => runStepsNow(session, steps));
+    const run = session.agentTail.then(() => runStepsNow(session, steps, cancelled));
     session.agentTail = run.catch(() => undefined);
     return run;
   };
@@ -1213,8 +1292,8 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     open,
     isOpen: (udid) => sessions.has(udid),
     close: async (udid) => {
-      const session = sessions.get(udid);
-      if (session) endSession(session);
+      for (const session of [sessions.get(udid), starting.get(udid)])
+        if (session) endSession(session);
     },
     screenshot,
     screen: (udid) => requireSession(udid)?.screen ?? null,
@@ -1224,10 +1303,6 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       if (!session) return;
       session.policy = policy;
       sendScreenConfig(session);
-    },
-    stopAgents: (udid, stopped) => {
-      const session = requireSession(udid);
-      if (session) session.agentsStopped = stopped;
     },
     act,
     actionLog: (udid) => requireSession(udid)?.log.list() ?? [],
@@ -1244,7 +1319,8 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
         : null;
     },
     stop: async () => {
-      for (const session of sessions.values()) endSession(session);
+      stopped = true;
+      for (const session of [...sessions.values(), ...starting.values()]) endSession(session);
       for (const client of sockets.clients) client.terminate();
       sockets.close();
       const closed = new Promise<void>((resolve) => server.close(() => resolve()));
@@ -1253,5 +1329,3 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
     },
   };
 };
-
-export { describeDenial };

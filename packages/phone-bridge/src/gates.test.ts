@@ -2,6 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   appAllowed,
   decide,
+  isRelease,
+  leavesAllowedApps,
   DENY_ALL,
   makeActionLog,
   PERSON_PRIORITY_MS,
@@ -9,7 +11,7 @@ import {
   type PhonePolicy,
 } from "./gates.ts";
 
-const IDLE: GateState = { agentsStopped: false, personActedAt: null };
+const IDLE: GateState = { personActedAt: null };
 const OPEN: PhonePolicy = {
   personInput: true,
   agentInput: true,
@@ -46,15 +48,6 @@ describe("phone gates", () => {
     expect(decide(policy, IDLE, "person", NOW)).toEqual({ allowed: true });
   });
 
-  it("holds agents while they are stopped and never holds the person", () => {
-    const stopped = { ...IDLE, agentsStopped: true };
-    expect(decide(OPEN, stopped, "agent", NOW)).toEqual({
-      allowed: false,
-      reason: "agents_stopped",
-    });
-    expect(decide(OPEN, stopped, "person", NOW)).toEqual({ allowed: true });
-  });
-
   it("gives a person's touch priority over an agent for a short while", () => {
     const touched = { ...IDLE, personActedAt: NOW };
     expect(decide(OPEN, touched, "agent", NOW + PERSON_PRIORITY_MS - 1)).toEqual({
@@ -76,7 +69,46 @@ describe("phone gates", () => {
     log.add({ at: 1, actor: "person", action: "touch begin 0.100,0.100" });
     log.add({ at: 2, actor: "person", action: "touch move 0.200,0.200" });
     log.add({ at: 3, actor: "person", action: "touch end 0.300,0.300" });
-    log.add({ at: 4, actor: "agent", action: "touch move 0.500,0.500", denied: "agents_stopped" });
+    log.add({ at: 4, actor: "agent", action: "touch move 0.500,0.500", denied: "agent_input_off" });
     expect(log.list().map((entry) => entry.at)).toEqual([1, 3, 4]);
+  });
+});
+
+describe("letting go", () => {
+  it("counts the end of a touch and a key coming up, and nothing that presses", () => {
+    expect(isRelease({ kind: "touch", phase: "end", x: 0.5, y: 0.5 })).toBe(true);
+    expect(isRelease({ kind: "key", phase: "up", usage: 4 })).toBe(true);
+    expect(isRelease({ kind: "touch", phase: "begin", x: 0.5, y: 0.5 })).toBe(false);
+    expect(isRelease({ kind: "touch", phase: "move", x: 0.5, y: 0.5 })).toBe(false);
+    expect(isRelease({ kind: "key", phase: "down", usage: 4 })).toBe(false);
+    expect(isRelease({ kind: "button", name: "home" })).toBe(false);
+  });
+});
+
+describe("ways out of an allowed app", () => {
+  const listed = { ...OPEN, agentApps: ["com.example.notes"] };
+  const upright = { turned: false };
+
+  it("blocks nothing while agents may use any app", () => {
+    expect(leavesAllowedApps(OPEN, { button: "app_switcher" })).toBe(false);
+    expect(leavesAllowedApps(OPEN, { x: 0.5, y: 0.999, ...upright })).toBe(false);
+  });
+
+  it("blocks the app switcher and Siri, and leaves Home, which ends the agent's access", () => {
+    expect(leavesAllowedApps(listed, { button: "app_switcher" })).toBe(true);
+    expect(leavesAllowedApps(listed, { button: "siri" })).toBe(true);
+    expect(leavesAllowedApps(listed, { button: "home" })).toBe(false);
+  });
+
+  it("blocks a touch starting at the top or bottom edge, and not a back swipe from the side", () => {
+    expect(leavesAllowedApps(listed, { x: 0.5, y: 0.01, ...upright })).toBe(true);
+    expect(leavesAllowedApps(listed, { x: 0.5, y: 0.99, ...upright })).toBe(true);
+    expect(leavesAllowedApps(listed, { x: 0.01, y: 0.5, ...upright })).toBe(false);
+    expect(leavesAllowedApps(listed, { x: 0.5, y: 0.5, ...upright })).toBe(false);
+  });
+
+  it("blocks every edge on a phone held sideways", () => {
+    expect(leavesAllowedApps(listed, { x: 0.01, y: 0.5, turned: true })).toBe(true);
+    expect(leavesAllowedApps(listed, { x: 0.99, y: 0.5, turned: true })).toBe(true);
   });
 });

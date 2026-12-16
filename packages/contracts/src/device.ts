@@ -141,7 +141,7 @@ export const PhoneActivity = Schema.Struct({
           "person_input_off",
           "agent_input_off",
           "agent_time_ended",
-          "agents_stopped",
+          "outside_allowed_apps",
           "person_in_control",
         ]),
       ),

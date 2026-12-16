@@ -285,7 +285,7 @@ function PhoneActivityDialog(props: {
     person_input_off: gt`Refused: your taps are off`,
     agent_input_off: gt`Refused: agents are off`,
     agent_time_ended: gt`Refused: the agents' time had ended`,
-    agents_stopped: gt`Refused: agents were stopped`,
+    outside_allowed_apps: gt`Refused: not one of the allowed apps`,
     person_in_control: gt`Refused: you were using the phone`,
   };
   // A tap is logged as a begin and an end, a key as a down and an up; one line each is enough.
@@ -308,7 +308,7 @@ function PhoneActivityDialog(props: {
             <T>Recent activity</T>
           </DialogTitle>
           <DialogDescription>
-            <T>What you and agents did on this phone since it was opened, newest first.</T>
+            <T>The latest things you and agents did on this phone, newest first.</T>
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>

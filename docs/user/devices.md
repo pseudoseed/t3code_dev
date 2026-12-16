@@ -70,11 +70,11 @@ What to expect:
 
 - **Your touch wins.** While you tap, and for two seconds after, agents are refused.
 - **Turning Agents off stops them at once**, even in the middle of a run.
-- **Agents get 30 minutes** from when the phone was opened. Stop showing the phone and start it again to give them more. Change the number under **⋯ → Agent limits**; 0 means no limit.
-- **You can limit agents to certain apps.** Under **⋯ → Agent limits**, list app IDs, one per line (for example `com.apple.calculator`). While any other app is in front, agents get no picture and cannot tap. This needs the helper app below.
+- **Agents get 30 minutes** on a phone, counted from when it is first open with **Agents** on. Closing and reopening the phone does not add time, so an agent cannot give itself more. Turn **Agents** off and on again to start a new 30 minutes. Change the number under **⋯ → Agent limits**; 0 means no limit.
+- **You can limit agents to certain apps.** Under **⋯ → Agent limits**, list app IDs, one per line (for example `com.apple.calculator`). While any other app is in front, agents get no picture and cannot tap. With a list, agents also cannot open the app switcher or Siri, or start a touch at the top or bottom edge of the screen. A notification banner that appears over an allowed app is still in the agent's picture. This needs the helper app below.
 - **Agents see a half-size picture** and act through `device_steps`, which runs a few taps at the phone's speed and stops at the first one that changes nothing.
 - **Agents can read an app's screen as text.** When an agent opens an app by its ID, PseudoCode installs a small helper app on the phone that reads the names of the buttons and fields, so the agent can tap "Sign In" by name instead of guessing a position. The helper needs Xcode on the server's machine with an Apple developer account signed in. The first time, the phone asks for its passcode to allow UI automation; enter it on the phone yourself. Stopping the phone, or the server, stops the helper. It shows on the phone as two apps, AgentDeviceRunner and AgentDeviceRunnerUITests-Runner; delete them like any other app to remove it.
-- **Recent activity** in the **⋯** menu lists what you and agents did on the phone since it was opened, and what was refused. Typing is counted, never recorded.
+- **Recent activity** in the **⋯** menu lists the latest things you and agents did on the phone, and what was refused. Typing is counted, never recorded.
 - **Builds and tests use Apple's tools.** An agent installs a build with `xcrun devicectl device install app` and runs Xcode tests with `xcodebuild test` from its own shell. The switches above do not cover those two commands; they cover looking at the screen and acting on it.
 - **Stop showing this phone** ends the video. It never turns the phone off.
 - The phone has to stay unlocked. PseudoCode does not type your passcode.
