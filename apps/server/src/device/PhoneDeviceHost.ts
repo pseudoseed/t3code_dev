@@ -92,7 +92,7 @@ export const bridgePolicy = (saved: PhoneDevicePolicy | undefined): PhonePolicy 
     : DENY_ALL;
 
 const PASSCODE_HINT =
-  "If the phone is asking for its passcode to allow UI automation, its owner has to enter it on the phone. Then run the open step again.";
+  "If the phone is asking for its passcode to allow UI automation, its owner has to enter it on the phone, or turn on Settings > Developer > Enable UI Automation there so it stops asking. Then run the open step again.";
 
 /** The Apple team id in `openssl x509 -subject -nameopt multiline` output for a certificate. */
 export const certificateTeamId = (subject: string) =>
