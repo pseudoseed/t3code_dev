@@ -16,6 +16,8 @@ export function threadDevicePreviews(state: DeviceServiceState | null, threadId:
         name: device?.name ?? (session.platform === "ios" ? "iOS Simulator" : "Android Emulator"),
         description: [device?.version, host?.label].filter(Boolean).join(" · "),
         serveSimOnly: hostServesSimOnly(host?.kind),
+        /** A real phone on USB: its owner's switches and limits are in the menu. */
+        phone: host?.kind === "phone",
       };
     });
 }

@@ -29,6 +29,7 @@ import { useTheme } from "../../ui/theme.ts";
 import { alert, impactHaptic } from "../../ui/uikit.ts";
 import { browserInk, RoundButton } from "../browser/BrowserChrome.tsx";
 import { DeviceStreamWebView, type DeviceStreamRef } from "./DeviceStreamWebView.tsx";
+import { usePhoneAccessMenu } from "./phoneAccessMenu.tsx";
 import { createShakeDetector } from "./shakeDetector.ts";
 import {
   selectedThreadDevicePreview,
@@ -77,6 +78,7 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
 
   const previews = threadDevicePreviews(stateData, threadId);
   const preview = selectedThreadDevicePreview(previews, selectedKey);
+  const phoneAccess = usePhoneAccessMenu(environmentId, preview);
 
   const onInputConnected = (connected: boolean) => {
     setInputConnected(connected);
@@ -136,6 +138,7 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
           on: device.key === preview?.key,
         }))
       : []),
+    ...phoneAccess.items,
     ...(stateData?.hosts
       .filter(
         (candidate) =>
@@ -194,7 +197,7 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
       on: false,
       disabled: !inputConnected,
     },
-    ...(preview?.session.platform === "ios"
+    ...(preview?.session.platform === "ios" && !preview.phone
       ? [
           {
             id: "rotate",
@@ -208,7 +211,11 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
       : []),
     {
       id: "shutdown",
-      title: shuttingDown ? m(msg("Shutting down…")) : m(msg("Shut down device")),
+      title: preview?.phone
+        ? m(msg("Stop showing this phone"))
+        : shuttingDown
+          ? m(msg("Shutting down…"))
+          : m(msg("Shut down device")),
       icon: "power",
       group: "",
       on: false,
@@ -218,6 +225,7 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
   ];
 
   const handleMenuSelect = (id: string) => {
+    if (phoneAccess.select(id)) return;
     if (id.startsWith("device:")) {
       setSelectedKey(id.slice("device:".length));
       return;
@@ -274,6 +282,7 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
 
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.sheet }}>
+      {phoneAccess.overlay}
       {preview && focused && foreground ? (
         <OpenDevicePreview
           key={`${preview.key}:${streamAttempt}`}

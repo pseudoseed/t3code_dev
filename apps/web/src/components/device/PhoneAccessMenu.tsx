@@ -1,9 +1,14 @@
 import {
-  type DeviceHubAccess,
-  withDeviceHubQuery,
-} from "@t3tools/client-runtime/state/deviceHubAccess";
-import { type EnvironmentId, PhoneActivity, type PhoneDevicePolicy } from "@t3tools/contracts";
-import * as Schema from "effect/Schema";
+  fetchPhoneActivity,
+  MAX_AGENT_MINUTES,
+  parseAgentApps,
+  type PhoneActivityDenial,
+  type PhoneActivityEntry,
+  phonePolicyFor,
+  withPhonePolicy,
+} from "@t3tools/client-runtime/device/phone-access";
+import type { DeviceHubAccess } from "@t3tools/client-runtime/state/deviceHubAccess";
+import type { EnvironmentId, PhoneDevicePolicy } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { History, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
@@ -35,9 +40,7 @@ import {
 import { Textarea } from "~/components/ui/textarea";
 import { useEnvironmentSettings, useUpdateEnvironmentSettings } from "~/hooks/useSettings";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
-
-const MAX_AGENT_MINUTES = 1440;
-const MAX_AGENT_APPS = 100;
+import { refreshDeviceHubAccess } from "~/state/device";
 
 /** A USB phone allows nothing until its owner turns these on. */
 function usePhonePolicy(environmentId: EnvironmentId, udid: string) {
@@ -46,21 +49,9 @@ function usePhonePolicy(environmentId: EnvironmentId, udid: string) {
     (settings) => settings.phoneDevicePolicies,
   );
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
-  const policy: PhoneDevicePolicy = policies.find((saved) => saved.udid === udid) ?? {
-    udid,
-    personInput: false,
-    agentInput: false,
-    agentMinutes: 30,
-    agentApps: [],
-  };
-  const save = (patch: Partial<PhoneDevicePolicy>) =>
-    updateSettings({
-      phoneDevicePolicies: [
-        ...policies.filter((saved) => saved.udid !== udid),
-        { ...policy, ...patch },
-      ],
-    });
-  return { policy, save };
+  const save = (patch: Partial<Omit<PhoneDevicePolicy, "udid">>) =>
+    updateSettings({ phoneDevicePolicies: withPhonePolicy(policies, udid, patch) });
+  return { policy: phonePolicyFor(policies, udid), save };
 }
 
 /** The phone's part of the Device panel's menu. */
@@ -115,15 +106,8 @@ function PhoneAgentLimitsDialog(props: {
   const { policy, save } = usePhonePolicy(props.environmentId, props.udid);
   const [minutes, setMinutes] = useState<number | null>(policy.agentMinutes);
   const [apps, setApps] = useState(policy.agentApps.join("\n"));
-  const appList = [
-    ...new Set(
-      apps
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean),
-    ),
-  ];
-  const tooManyApps = appList.length > MAX_AGENT_APPS;
+  const appList = parseAgentApps(apps);
+  const tooManyApps = appList === null;
   return (
     <Dialog
       open
@@ -136,7 +120,7 @@ function PhoneAgentLimitsDialog(props: {
           className="flex min-h-0 flex-col"
           onSubmit={(event) => {
             event.preventDefault();
-            if (minutes === null || tooManyApps) return;
+            if (minutes === null || appList === null) return;
             save({ agentMinutes: minutes, agentApps: appList });
             props.onClose();
           }}
@@ -160,7 +144,7 @@ function PhoneAgentLimitsDialog(props: {
                 onValueChange={setMinutes}
               >
                 <Label htmlFor={`${id}-minutes`}>
-                  <T>Minutes agents get after the phone is opened</T>
+                  <T>Minutes agents get on this phone</T>
                 </Label>
                 <NumberFieldGroup>
                   <NumberFieldDecrement aria-label={gt`Fewer minutes`} />
@@ -212,24 +196,7 @@ function PhoneAgentLimitsDialog(props: {
   );
 }
 
-type ActivityState = PhoneActivity | "loading" | "failed";
-
-const decodeActivity = Schema.decodeUnknownOption(PhoneActivity);
-
-const fetchPhoneActivity = (access: DeviceHubAccess, udid: string): Promise<ActivityState> =>
-  fetch(
-    withDeviceHubQuery(
-      `${access.httpBase}/vendor/serve-sim/helper/${encodeURIComponent(udid)}/activity`,
-      access,
-    ),
-    { credentials: access.credentials ? "include" : "omit" },
-  )
-    .then((response) => (response.ok ? response.json() : null))
-    .then((body: unknown) => {
-      const activity = decodeActivity(body);
-      return activity._tag === "Some" ? activity.value : "failed";
-    })
-    .catch(() => "failed" as const);
+type ActivityState = ReadonlyArray<PhoneActivityEntry> | "loading" | "failed";
 
 /** The phone's menu entries and the dialogs they open, which outlive the menu. */
 export function usePhoneDialogs(
@@ -241,8 +208,12 @@ export function usePhoneDialogs(
   const [activity, setActivity] = useState<ActivityState>("loading");
   const loadActivity = () => {
     setActivity("loading");
-    if (access) void fetchPhoneActivity(access, udid).then(setActivity);
-    else setActivity("failed");
+    if (!access) return setActivity("failed");
+    void fetchPhoneActivity(access, udid).then((result) => {
+      // A remote connection's ticket runs out; with a new one, Refresh works.
+      if (!result.ok && result.unauthorized) refreshDeviceHubAccess(environmentId);
+      setActivity(result.ok ? result.entries : "failed");
+    });
   };
   return {
     menu: (
@@ -280,7 +251,7 @@ function PhoneActivityDialog(props: {
 }) {
   const gt = useGT();
   const locale = useFormattingLocale();
-  const refusals: Record<NonNullable<PhoneActivity["entries"][number]["denied"]>, string> = {
+  const refusals: Record<PhoneActivityDenial, string> = {
     phone_closed: gt`Refused: the phone was not open`,
     person_input_off: gt`Refused: your taps are off`,
     agent_input_off: gt`Refused: agents are off`,
@@ -288,13 +259,7 @@ function PhoneActivityDialog(props: {
     outside_allowed_apps: gt`Refused: not one of the allowed apps`,
     person_in_control: gt`Refused: you were using the phone`,
   };
-  // A tap is logged as a begin and an end, a key as a down and an up; one line each is enough.
-  const entries =
-    typeof props.activity === "string"
-      ? []
-      : props.activity.entries.filter(
-          (entry) => entry.denied !== undefined || !/^(touch end|key up)/.test(entry.action),
-        );
+  const entries = typeof props.activity === "string" ? [] : props.activity;
   return (
     <Dialog
       open

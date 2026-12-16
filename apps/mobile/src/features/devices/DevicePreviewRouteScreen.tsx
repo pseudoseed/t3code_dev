@@ -40,6 +40,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { DeviceStreamWebView, type DeviceStreamRef } from "./DeviceStreamWebView";
+import { usePhoneAccessMenu } from "./phoneAccessMenu";
 import {
   selectedThreadDevicePreview,
   threadDevicePreviews,
@@ -111,6 +112,7 @@ export function DevicePreviewScreen({
   const state = useEnvironmentQuery(deviceEnvironment.state({ environmentId, input: {} }));
   const previews = threadDevicePreviews(state.data, threadId);
   const preview = selectedThreadDevicePreview(previews, selectedKey);
+  const phoneAccess = usePhoneAccessMenu(environmentId, preview);
   const onInputConnected = async (connected: boolean) => {
     setInputConnected(connected);
     if (!connected) setControlsVisible(true);
@@ -231,7 +233,7 @@ export function DevicePreviewScreen({
       disabled: !inputConnected,
       onPress: () => streamRef.current?.appSwitcher(),
     },
-    ...(preview?.session.platform === "ios"
+    ...(preview?.session.platform === "ios" && !preview.phone
       ? [
           {
             id: "rotate",
@@ -244,7 +246,11 @@ export function DevicePreviewScreen({
       : []),
     {
       id: "shutdown",
-      title: shuttingDown ? gt`Shutting down…` : gt`Shut down device`,
+      title: preview?.phone
+        ? gt`Stop showing this phone`
+        : shuttingDown
+          ? gt`Shutting down…`
+          : gt`Shut down device`,
       icon: "power",
       disabled: !preview || shuttingDown,
       onPress: () => void shutDownDevice(),
@@ -268,6 +274,7 @@ export function DevicePreviewScreen({
           },
         ]
       : []),
+    ...phoneAccess.items,
     ...controls,
   ];
   return (
@@ -294,6 +301,7 @@ export function DevicePreviewScreen({
           <View style={{ height: barOverlap }} />
         </>
       ) : null}
+      {phoneAccess.overlay}
       {preview && focused && foreground ? (
         <OpenDevicePreview
           key={`${preview.key}:${streamAttempt}`}

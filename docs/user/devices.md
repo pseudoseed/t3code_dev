@@ -64,7 +64,7 @@ Show an iPhone or iPad plugged into the server's machine in the Device panel, ta
 1. On the machine with the phone, install the two tools it needs: `uv tool install pymobiledevice3==11.77.5` and `ffmpeg` with the libx264 encoder. The phone needs iOS 27 or later, Developer Mode on, and to have trusted the machine.
 2. Enable **Settings → Labs → USB phones (alpha)** and **Settings → Devices → Use devices**. The phone appears in the Device panel under **USB phones**, marked **Physical**.
 3. Start it. The panel plays its screen, and takes no taps yet.
-4. Open the panel's **⋯** menu. Under **This phone allows**, turn on **My taps and typing** to use it yourself, and **Agents** to let agents use it. Both are off for every phone until you turn them on, and each phone has its own switches.
+4. Open the panel's **⋯** menu. Under **This phone allows**, turn on **My taps and typing** to use it yourself, and **Agents** to let agents use it. Both are off for every phone until you turn them on, and each phone has its own switches. The mobile app has the same switches, limits and activity in the device screen's **⋯** menu, once an agent has opened the phone in a thread.
 
 What to expect:
 
