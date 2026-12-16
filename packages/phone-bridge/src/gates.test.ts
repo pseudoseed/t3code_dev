@@ -11,7 +11,7 @@ import {
   type PhonePolicy,
 } from "./gates.ts";
 
-const IDLE: GateState = { personActedAt: null };
+const IDLE: GateState = { personActedAt: null, personHolding: false };
 const OPEN: PhonePolicy = {
   personInput: true,
   agentInput: true,
@@ -55,6 +55,14 @@ describe("phone gates", () => {
       reason: "person_in_control",
     });
     expect(decide(OPEN, touched, "agent", NOW + PERSON_PRIORITY_MS)).toEqual({ allowed: true });
+  });
+
+  it("keeps agents out for as long as a person holds a finger or key down", () => {
+    const holding = { personActedAt: NOW, personHolding: true };
+    expect(decide(OPEN, holding, "agent", NOW + PERSON_PRIORITY_MS * 10)).toEqual({
+      allowed: false,
+      reason: "person_in_control",
+    });
   });
 
   it("lets agents into every app until the owner names some", () => {

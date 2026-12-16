@@ -720,7 +720,11 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
                 (session) =>
                   session.hostId !== ready.hostId ||
                   !before.has(sessionKey(session)) ||
-                  devices.some((device) => device.id === session.deviceId),
+                  devices.some(
+                    (device) =>
+                      device.id === session.deviceId &&
+                      (device.booted || ready.devices.endsDevices !== "stopped"),
+                  ),
               )
             : state.sessions,
           hostStatuses: {
@@ -1829,6 +1833,10 @@ export const make = Effect.gen(function* () {
                 })),
                 Effect.orElseSucceed(() => ({ teamId: "", bundleId: "" })),
               ),
+              (udid) =>
+                settings
+                  .updateSettings({ setPhoneDevicePolicy: { udid, agentInput: false } })
+                  .pipe(Effect.ignore),
             ).pipe(Effect.provideService(Scope.Scope, hostScope), Effect.provide(phoneContext));
             phoneHost = instance;
             yield* Scope.addFinalizer(

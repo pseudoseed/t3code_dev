@@ -213,8 +213,10 @@ const handler = Effect.gen(function* () {
   const controlsDevice =
     (upgrade && hubPath !== "/api/devices/ws") ||
     (!readOnly && /\/api\/(stream-(mode|settings)|fold)$/.test(hubPath));
+  // What was done on a USB phone is for those who may use it, not for every paired viewer.
+  const phoneActivity = /^\/vendor\/serve-sim\/helper\/[^/]+\/activity$/.test(hubPath);
   const session = yield* authenticateMediaRequest(
-    controlsDevice ? AuthOrchestrationOperateScope : AuthOrchestrationReadScope,
+    controlsDevice || phoneActivity ? AuthOrchestrationOperateScope : AuthOrchestrationReadScope,
   );
   const sessions = yield* SessionStore.SessionStore;
   const invalidated = sessions.awaitInvalidation(session.sessionId).pipe(

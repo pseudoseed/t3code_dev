@@ -1,7 +1,12 @@
 // oxlint-disable effecttsgo/global-fetch -- This client transport runs without an Effect runtime, like the screenshot.
 // What a USB phone's owner allows, and what was done on it (alpha, PseudoCode only).
 // Every client's phone menu reads and saves through here.
-import { PhoneActivity, type PhoneDevicePolicy } from "@t3tools/contracts";
+import {
+  defaultPhoneDevicePolicy,
+  PhoneActivity,
+  type PhoneDevicePolicy,
+  type PhoneDevicePolicyChange,
+} from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 
@@ -16,23 +21,22 @@ export const phonePolicyFor = (
   policies: ReadonlyArray<PhoneDevicePolicy>,
   udid: string,
 ): PhoneDevicePolicy =>
-  policies.find((saved) => saved.udid === udid) ?? {
-    udid,
-    personInput: false,
-    agentInput: false,
-    agentMinutes: 30,
-    agentApps: [],
-  };
+  policies.find((saved) => saved.udid === udid) ?? defaultPhoneDevicePolicy(udid);
 
-/** Every saved policy with one phone's changed: the value to save as `phoneDevicePolicies`. */
-export const withPhonePolicy = (
-  policies: ReadonlyArray<PhoneDevicePolicy>,
+/** The parts of a phone's policy its owner can change. */
+export type PhonePolicyFields = Omit<PhoneDevicePolicyChange, "udid">;
+
+/**
+ * The settings patch that changes one phone's policy. Only the named fields are sent, and the
+ * server merges them into the policy it has, so a client that has not caught up cannot undo
+ * a switch another client just changed.
+ */
+export const phonePolicyChange = (
   udid: string,
-  patch: Partial<Omit<PhoneDevicePolicy, "udid">>,
-): ReadonlyArray<PhoneDevicePolicy> => [
-  ...policies.filter((saved) => saved.udid !== udid),
-  { ...phonePolicyFor(policies, udid), ...patch },
-];
+  change: PhonePolicyFields,
+): { readonly setPhoneDevicePolicy: PhoneDevicePolicyChange } => ({
+  setPhoneDevicePolicy: { udid, ...change },
+});
 
 /** App IDs a person typed, one per line or separated by commas. Null when there are too many. */
 export const parseAgentApps = (text: string): ReadonlyArray<string> | null => {

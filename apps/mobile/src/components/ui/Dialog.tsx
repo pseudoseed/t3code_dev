@@ -37,6 +37,7 @@ export async function prompt(request: TextInputDialogRequest): Promise<void> {
     ],
     "plain-text",
     request.initialValue,
+    request.numeric ? "number-pad" : "default",
   );
 }
 

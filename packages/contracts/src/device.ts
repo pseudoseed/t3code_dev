@@ -116,7 +116,7 @@ export const PhoneDevicePolicy = Schema.Struct({
   personInput: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
   /** Agents may act on the phone. */
   agentInput: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
-  /** Agents lose access this long after the phone is opened. Zero means no limit. */
+  /** Agents lose access this long after the owner turns them on. Zero means no limit. */
   agentMinutes: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1440 })).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(30)),
   ),
@@ -124,8 +124,58 @@ export const PhoneDevicePolicy = Schema.Struct({
   agentApps: Schema.Array(TrimmedNonEmptyString.check(Schema.isMaxLength(256)))
     .check(Schema.isMaxLength(100))
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  /**
+   * When the owner last turned Agents on, in ms since the epoch. The server sets it; the time
+   * limit counts from it, so restarting the server or reopening the phone adds no time.
+   */
+  agentSince: Schema.optionalKey(Schema.Number),
 });
 export type PhoneDevicePolicy = typeof PhoneDevicePolicy.Type;
+
+/**
+ * A change to one phone's policy. Only the named fields change, and the server merges it into
+ * the policy it has now, so two clients changing different things cannot undo each other.
+ */
+export const PhoneDevicePolicyChange = Schema.Struct({
+  udid: PhoneDevicePolicy.fields.udid,
+  personInput: Schema.optionalKey(Schema.Boolean),
+  agentInput: Schema.optionalKey(Schema.Boolean),
+  agentMinutes: Schema.optionalKey(
+    Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1440 })),
+  ),
+  agentApps: Schema.optionalKey(
+    Schema.Array(TrimmedNonEmptyString.check(Schema.isMaxLength(256))).check(
+      Schema.isMaxLength(100),
+    ),
+  ),
+});
+export type PhoneDevicePolicyChange = typeof PhoneDevicePolicyChange.Type;
+
+/** The policy of a phone its owner has not set up: nothing is allowed. */
+export const defaultPhoneDevicePolicy = (udid: string): PhoneDevicePolicy => ({
+  udid,
+  personInput: false,
+  agentInput: false,
+  agentMinutes: 30,
+  agentApps: [],
+});
+
+/** `policies` with one phone's change merged in. `now` is when the change is saved. */
+export const withPhoneDevicePolicyChange = (
+  policies: ReadonlyArray<PhoneDevicePolicy>,
+  change: PhoneDevicePolicyChange,
+  now?: number,
+): ReadonlyArray<PhoneDevicePolicy> => {
+  const before =
+    policies.find((policy) => policy.udid === change.udid) ?? defaultPhoneDevicePolicy(change.udid);
+  const { agentSince, ...merged } = { ...before, ...change };
+  // Agents' time starts when the owner turns them on and is forgotten when they turn them off.
+  const since = !merged.agentInput ? undefined : before.agentInput ? agentSince : now;
+  return [
+    ...policies.filter((policy) => policy.udid !== change.udid),
+    since === undefined ? merged : { ...merged, agentSince: since },
+  ];
+};
 
 /** What a person or an agent did on a USB phone, or was refused. Served by the phone's host. */
 export const PhoneActivity = Schema.Struct({

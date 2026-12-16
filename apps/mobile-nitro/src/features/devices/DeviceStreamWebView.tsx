@@ -43,6 +43,8 @@ type NativeStreamBridge = {
   readonly ref?: Ref<DeviceStreamRef>;
   readonly onUnauthorized: () => void;
   readonly onInputConnected: (connected: boolean) => void;
+  /** Shown in place of the reconnecting notice when input is off on purpose. */
+  readonly inputOffNotice?: string;
 };
 
 export function DeviceStreamWebView({
@@ -54,6 +56,7 @@ export function DeviceStreamWebView({
   colors,
   onUnauthorized,
   onInputConnected,
+  inputOffNotice,
 }: Omit<DeviceStreamConfiguration, "labels"> & NativeStreamBridge) {
   const resolve = useMessages();
   const [attempt, setAttempt] = useState(0);
@@ -69,7 +72,7 @@ export function DeviceStreamWebView({
         platform === "ios"
           ? resolve(msg("iOS Simulator screen"))
           : resolve(msg("Android Emulator screen")),
-      reconnectingControls: resolve(msg("Reconnecting device controls...")),
+      reconnectingControls: inputOffNotice ?? resolve(msg("Reconnecting device controls...")),
     },
   } satisfies DeviceStreamConfiguration);
 

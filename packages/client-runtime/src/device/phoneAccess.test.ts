@@ -4,8 +4,8 @@ import {
   parseAgentApps,
   parseAgentMinutes,
   phoneActivityLines,
+  phonePolicyChange,
   phonePolicyFor,
-  withPhonePolicy,
 } from "./phoneAccess.ts";
 
 const saved = {
@@ -27,12 +27,10 @@ describe("a phone's policy", () => {
     });
   });
 
-  it("changes one phone and keeps the others", () => {
-    const next = withPhonePolicy([saved], "phone-b", { agentInput: true });
-    expect(next).toHaveLength(2);
-    expect(phonePolicyFor(next, "phone-a")).toEqual(saved);
-    expect(phonePolicyFor(next, "phone-b").agentInput).toBe(true);
-    expect(phonePolicyFor(next, "phone-b").personInput).toBe(false);
+  it("saves only the fields that changed, for one phone", () => {
+    expect(phonePolicyChange("phone-b", { agentMinutes: 10 })).toEqual({
+      setPhoneDevicePolicy: { udid: "phone-b", agentMinutes: 10 },
+    });
   });
 });
 

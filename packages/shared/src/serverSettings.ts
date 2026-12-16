@@ -25,6 +25,7 @@ import {
   ServerSettings,
   type ServerSettingsPatch,
   withIdleCompaction,
+  withPhoneDevicePolicyChange,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
@@ -414,6 +415,8 @@ export function setProjectMcpServer(
 export function applyServerSettingsPatch(
   current: ServerSettings,
   rawPatch: ServerSettingsPatch,
+  /** When the patch is saved, in ms since the epoch. The server passes it; a preview need not. */
+  now?: number,
 ): ServerSettings {
   const patch = translateLegacyProjectOverridePatch(current, rawPatch);
   const selectionPatch = patch.textGenerationModelSelection;
@@ -440,6 +443,7 @@ export function applyServerSettingsPatch(
     rememberCodexMcpToolApproval,
     revokeCodexMcpToolApprovals,
     setAgentMcpServerOff,
+    setPhoneDevicePolicy,
     // Entry replacement: deepMerge would keep keys the client meant to clear.
     projectSettingsOverrides: projectSettingsOverridesPatch,
     projectAgentBrowserAccessOverrides: _legacyBrowserAccess,
@@ -560,6 +564,15 @@ export function applyServerSettingsPatch(
           : disabled.filter((name) => name !== setAgentMcpServerOff.name),
     favorites,
     providerModelPreferences: nextModelPreferences,
+    ...(setPhoneDevicePolicy === undefined
+      ? {}
+      : {
+          phoneDevicePolicies: withPhoneDevicePolicyChange(
+            next.phoneDevicePolicies,
+            setPhoneDevicePolicy,
+            now,
+          ),
+        }),
     ...(worktreeCleanupPatch === undefined
       ? {}
       : {

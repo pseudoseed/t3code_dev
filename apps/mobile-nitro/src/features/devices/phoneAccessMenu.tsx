@@ -7,11 +7,12 @@ import {
   parseAgentMinutes,
   type PhoneActivityDenial,
   phoneActivityLines,
+  phonePolicyChange,
   phonePolicyFor,
-  withPhonePolicy,
+  type PhonePolicyFields,
 } from "@t3tools/client-runtime/device/phone-access";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, PhoneDevicePolicy } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -32,19 +33,20 @@ export function usePhoneAccessMenu(
   const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const canUpdate = useAtomValue(serverEnvironment.updateSettings.permissionAtom(environmentId));
   const [showingActivity, setShowingActivity] = useState(false);
-  if (!preview?.phone) return { items: [], select: () => false, overlay: null as ReactNode };
+  if (!preview?.phone)
+    return { items: [], select: () => false, overlay: null as ReactNode, tapsOff: false };
 
   const udid = preview.session.deviceId;
   const policies = config?.settings.phoneDevicePolicies ?? [];
   const policy = phonePolicyFor(policies, udid);
   const group = m(msg("This phone allows"));
-  const save = (patch: Partial<Omit<PhoneDevicePolicy, "udid">>) =>
+  const save = (patch: PhonePolicyFields) =>
     void runAtomCommand(
       appAtomRegistry,
       serverEnvironment.updateSettings,
       {
         environmentId,
-        input: { patch: { phoneDevicePolicies: withPhonePolicy(policies, udid, patch) } },
+        input: { patch: phonePolicyChange(udid, patch) },
       },
       { label: "phone access update" },
     );
@@ -74,6 +76,8 @@ export function usePhoneAccessMenu(
     else save({ agentApps: apps });
   };
   return {
+    /** The phone takes no taps from here until its owner turns them on. */
+    tapsOff: !policy.personInput,
     items: [
       {
         id: "phone-person",

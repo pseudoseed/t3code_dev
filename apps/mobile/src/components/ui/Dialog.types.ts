@@ -13,6 +13,8 @@ export type TextInputDialogRequest = {
   readonly message?: string;
   readonly placeholder?: string;
   readonly initialValue: string;
+  /** The answer is a whole number, so the keyboard shows digits. */
+  readonly numeric?: boolean;
   readonly cancelText?: string;
   readonly confirmText: string;
   readonly onConfirm: (value: string) => void;

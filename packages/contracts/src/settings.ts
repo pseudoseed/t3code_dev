@@ -2,6 +2,7 @@ import { ReadAloudPreference } from "./readAloud.ts";
 import {
   EasDeviceHostConfigs,
   PhoneDevicePolicies,
+  PhoneDevicePolicyChange,
   SimlockDeviceHostConfigs,
   SshDeviceHostConfigs,
 } from "./device.ts";
@@ -2402,7 +2403,7 @@ export const ServerSettingsPatch = Schema.Struct({
   simlockDeviceHosts: Schema.optionalKey(SimlockDeviceHostConfigs),
   simlockDeviceHostsEnabled: Schema.optionalKey(Schema.Boolean),
   phoneDeviceHostEnabled: Schema.optionalKey(Schema.Boolean),
-  phoneDevicePolicies: Schema.optionalKey(PhoneDevicePolicies),
+  setPhoneDevicePolicy: Schema.optionalKey(PhoneDevicePolicyChange),
   phoneRunnerTeamId: Schema.optionalKey(Schema.String),
   phoneRunnerBundleId: Schema.optionalKey(Schema.String),
   sidebarAutoSettleAfterDays: Schema.optionalKey(Schema.NullOr(SidebarAutoSettleAfterDays)),

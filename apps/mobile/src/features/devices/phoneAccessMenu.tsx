@@ -7,10 +7,11 @@ import {
   parseAgentMinutes,
   type PhoneActivityDenial,
   phoneActivityLines,
+  phonePolicyChange,
   phonePolicyFor,
-  withPhonePolicy,
+  type PhonePolicyFields,
 } from "@t3tools/client-runtime/device/phone-access";
-import type { EnvironmentId, PhoneDevicePolicy } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -25,7 +26,12 @@ import type { ThreadDevicePreview } from "./threadDevicePreviews";
 export function usePhoneAccessMenu(
   environmentId: EnvironmentId,
   preview: ThreadDevicePreview | null,
-): { readonly items: ReadonlyArray<AppBarMenuItem>; readonly overlay: ReactNode } {
+): {
+  readonly items: ReadonlyArray<AppBarMenuItem>;
+  readonly overlay: ReactNode;
+  /** The phone takes no taps from here until its owner turns them on. */
+  readonly tapsOff: boolean;
+} {
   const gt = useGT();
   const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
@@ -34,17 +40,18 @@ export function usePhoneAccessMenu(
   });
   const canUpdate = useAtomValue(serverEnvironment.updateSettings.permissionAtom(environmentId));
   const [showingActivity, setShowingActivity] = useState(false);
-  if (!preview?.phone) return { items: [], overlay: null };
+  if (!preview?.phone) return { items: [], overlay: null, tapsOff: false };
 
   const udid = preview.session.deviceId;
   const policies = config?.settings.phoneDevicePolicies ?? [];
   const policy = phonePolicyFor(policies, udid);
-  const save = (patch: Partial<Omit<PhoneDevicePolicy, "udid">>) =>
+  const save = (patch: PhonePolicyFields) =>
     void updateSettings({
       environmentId,
-      input: { patch: { phoneDevicePolicies: withPhonePolicy(policies, udid, patch) } },
+      input: { patch: phonePolicyChange(udid, patch) },
     });
   return {
+    tapsOff: !policy.personInput,
     items: [
       {
         id: "phone-allows",
@@ -77,6 +84,7 @@ export function usePhoneAccessMenu(
             title: gt`Minutes agents get on this phone`,
             message: gt`0 means no time limit.`,
             initialValue: String(policy.agentMinutes),
+            numeric: true,
             confirmText: gt`Save`,
             onConfirm: (typed) => {
               const minutes = parseAgentMinutes(typed);

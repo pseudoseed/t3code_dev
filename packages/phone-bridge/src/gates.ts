@@ -31,6 +31,8 @@ export const PERSON_PRIORITY_MS = 2_000;
 export interface GateState {
   /** When a person last acted, in ms since the epoch. Null when they have not. */
   readonly personActedAt: number | null;
+  /** A person has a finger or a key down on the phone right now. */
+  readonly personHolding: boolean;
 }
 
 export type GateDenial =
@@ -57,10 +59,13 @@ export const decide = (
   if (actor === "person") return policy.personInput ? { allowed: true } : deny("person_input_off");
   if (!policy.agentInput) return deny("agent_input_off");
   if (policy.agentUntil !== null && now >= policy.agentUntil) return deny("agent_time_ended");
-  if (state.personActedAt !== null && now - state.personActedAt < PERSON_PRIORITY_MS)
-    return deny("person_in_control");
+  const justActed = state.personActedAt !== null && now - state.personActedAt < PERSON_PRIORITY_MS;
+  if (state.personHolding || justActed) return deny("person_in_control");
   return { allowed: true };
 };
+
+/** What became of one input: let through, refused by a gate, or not taken by the phone. */
+export type InputResult = GateDecision | { readonly allowed: false; readonly reason: "not_taken" };
 
 export const describeDenial = (reason: GateDenial) =>
   ({

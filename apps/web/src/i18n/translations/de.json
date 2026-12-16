@@ -12014,7 +12014,7 @@
   "a364239518243c81": "Apps, die Agenten sehen und verwenden dürfen",
   "fcc85009bf637bb0": "Liste höchstens 100 Apps auf.",
   "c3f25ba56069eb91": "Eine App-ID pro Zeile. Leer lassen, um jede App zu erlauben. Mit einer Liste erhalten Agenten kein Bild und können nicht tippen, solange eine andere App im Vordergrund ist.",
-  "5c6bcf3257de277a": "Das Neueste, was du und Agenten auf diesem Telefon getan haben, Neuestes zuerst.",
+  "5c6bcf3257de277a": "Die letzten Aktionen von dir und den Agenten auf diesem Telefon, die neuesten zuerst.",
   "a7bcaf5119a00c0f": "Die Aktivität konnte nicht geladen werden. Prüfe, ob das Telefon noch geöffnet ist.",
   "d42b8c628ac8a27d": "Unerwartete Antwort auf den Android-Faltbefehl.",
   "c586847a4804bd0e": ["Faltbefehl fehlgeschlagen (", ["status"], ")."],

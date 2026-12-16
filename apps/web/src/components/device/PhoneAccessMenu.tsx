@@ -4,11 +4,12 @@ import {
   parseAgentApps,
   type PhoneActivityDenial,
   type PhoneActivityEntry,
+  phonePolicyChange,
   phonePolicyFor,
-  withPhonePolicy,
+  type PhonePolicyFields,
 } from "@t3tools/client-runtime/device/phone-access";
 import type { DeviceHubAccess } from "@t3tools/client-runtime/state/deviceHubAccess";
-import type { EnvironmentId, PhoneDevicePolicy } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { History, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
@@ -38,9 +39,12 @@ import {
   NumberFieldInput,
 } from "~/components/ui/number-field";
 import { Textarea } from "~/components/ui/textarea";
-import { useEnvironmentSettings, useUpdateEnvironmentSettings } from "~/hooks/useSettings";
+import { useAtomValue } from "@effect/atom-react";
+import { useEnvironmentSettings } from "~/hooks/useSettings";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { refreshDeviceHubAccess } from "~/state/device";
+import { serverEnvironment } from "~/state/server";
+import { useAtomCommand } from "~/state/use-atom-command";
 
 /** A USB phone allows nothing until its owner turns these on. */
 function usePhonePolicy(environmentId: EnvironmentId, udid: string) {
@@ -48,10 +52,12 @@ function usePhonePolicy(environmentId: EnvironmentId, udid: string) {
     environmentId,
     (settings) => settings.phoneDevicePolicies,
   );
-  const updateSettings = useUpdateEnvironmentSettings(environmentId);
-  const save = (patch: Partial<Omit<PhoneDevicePolicy, "udid">>) =>
-    updateSettings({ phoneDevicePolicies: withPhonePolicy(policies, udid, patch) });
-  return { policy: phonePolicyFor(policies, udid), save };
+  // Sent as a change to this one phone, which the server merges into the policy it has now.
+  const updateSettings = useAtomCommand(serverEnvironment.updateSettings);
+  const canSave = useAtomValue(serverEnvironment.updateSettings.permissionAtom(environmentId));
+  const save = (patch: PhonePolicyFields) =>
+    void updateSettings({ environmentId, input: { patch: phonePolicyChange(udid, patch) } });
+  return { policy: phonePolicyFor(policies, udid), save, canSave };
 }
 
 /** The phone's part of the Device panel's menu. */
@@ -61,7 +67,7 @@ function PhoneAccessMenu(props: {
   onEditLimits: () => void;
   onShowActivity: () => void;
 }) {
-  const { policy, save } = usePhonePolicy(props.environmentId, props.udid);
+  const { policy, save, canSave } = usePhonePolicy(props.environmentId, props.udid);
   return (
     <>
       <MenuGroup>
@@ -71,6 +77,7 @@ function PhoneAccessMenu(props: {
         <MenuCheckboxItem
           variant="switch"
           checked={policy.personInput}
+          disabled={!canSave}
           onCheckedChange={(checked) => save({ personInput: checked })}
         >
           <T>My taps and typing</T>
@@ -78,11 +85,12 @@ function PhoneAccessMenu(props: {
         <MenuCheckboxItem
           variant="switch"
           checked={policy.agentInput}
+          disabled={!canSave}
           onCheckedChange={(checked) => save({ agentInput: checked })}
         >
           <T>Agents</T>
         </MenuCheckboxItem>
-        <MenuItem onClick={props.onEditLimits}>
+        <MenuItem disabled={!canSave} onClick={props.onEditLimits}>
           <SlidersHorizontal />
           <T>Agent limits</T>
         </MenuItem>

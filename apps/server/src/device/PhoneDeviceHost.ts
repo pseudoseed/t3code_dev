@@ -28,6 +28,7 @@ import { resolveCommandPath } from "@t3tools/shared/shell";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
@@ -75,20 +76,23 @@ type ToolCheck =
   | { readonly ok: true; readonly tools: Tools }
   | { readonly ok: false; readonly reason: string };
 
-/** The bridge's policy for a phone: what its saved policy allows, from when it was opened. */
-export const bridgePolicy = (
-  saved: PhoneDevicePolicy | undefined,
-  agentsSinceMillis: number,
-): PhonePolicy =>
+/**
+ * The bridge's policy for a phone. Agents' time counts from when the owner turned them on;
+ * a policy that never recorded that moment gives them none.
+ */
+export const bridgePolicy = (saved: PhoneDevicePolicy | undefined): PhonePolicy =>
   saved
     ? {
         personInput: saved.personInput,
         agentInput: saved.agentInput,
         agentUntil:
-          saved.agentMinutes === 0 ? null : agentsSinceMillis + saved.agentMinutes * 60_000,
+          saved.agentMinutes === 0 ? null : (saved.agentSince ?? 0) + saved.agentMinutes * 60_000,
         agentApps: saved.agentApps,
       }
     : DENY_ALL;
+
+const PASSCODE_HINT =
+  "If the phone is asking for its passcode to allow UI automation, its owner has to enter it on the phone. Then run the open step again.";
 
 /** The Apple team id in `openssl x509 -subject -nameopt multiline` output for a certificate. */
 export const certificateTeamId = (subject: string) =>
@@ -150,12 +154,15 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
     DeviceHost.DeviceHostError | NodeRuntimeUnavailableError
   >,
   runnerSettings: Effect.Effect<PhoneRunnerSettings>,
+  /** Saves Agents as off for a phone, once the time its owner gave them is up. */
+  turnAgentsOff: (udid: string) => Effect.Effect<void>,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const runner = yield* ProcessRunner.ProcessRunner;
   const environment = yield* HostProcess.Environment;
   const home = yield* HostProcess.HomeDirectory;
+  const hostScope = yield* Effect.scope;
   const platform = yield* HostProcess.Platform;
   const server = yield* ServerConfig.ServerConfig;
   const runnerStateDir = path.join(server.stateDir, "device", "phone-agent");
@@ -167,9 +174,6 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
   const startLock = yield* Semaphore.make(1);
   const helperLock = yield* Semaphore.make(1);
   const openedAt = new Map<string, number>();
-  // When agents were first let onto each phone. Closing and reopening must not restart their
-  // time, or an agent could give itself more; only the owner turning Agents off does.
-  const agentsSince = new Map<string, number>();
   let bridge: PhoneBridge | null = null;
   let ready: DeviceHost.DeviceHostReady | null = null;
   let checked: { readonly at: number; readonly result: ToolCheck } | null = null;
@@ -261,7 +265,8 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
               runFork(onPhoneEnded);
             },
             helper: {
-              open: (udid, app) => runPromise(openApp(udid, app)),
+              open: (udid, app, cancelled) =>
+                runPromise(openApp(udid, app), cancelled ? { signal: cancelled } : undefined),
               read: (udid) => runPromise(readPhoneScreen(udid)),
             },
           }),
@@ -315,7 +320,7 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
     const team = yield* teamId(settings.teamId);
     if (!team)
       return refuse(
-        "The helper app needs an Apple developer team to sign it. This Mac has no Apple Development certificate; set phoneRunnerTeamId in settings.",
+        "The helper app needs an Apple developer team to sign it, and this Mac has no Apple Development certificate. Sign in with an Apple developer account in Xcode > Settings > Accounts, then try again.",
       );
     const cli = yield* agentDeviceCli.pipe(Effect.option);
     if (cli._tag === "None") return refuse("agent-device could not be installed on this machine.");
@@ -351,11 +356,7 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
       const message = [reply.value.error?.message, reply.value.error?.hint]
         .filter(Boolean)
         .join(" ");
-      return refuse(
-        /runner/i.test(message)
-          ? `${message} If the phone shows "Enter iPhone Passcode for XCTest", its owner has to enter it once.`
-          : message || "The helper app refused the request.",
-      );
+      return refuse(message || "The helper app refused the request.");
     }
     return { ok: true as const, data: reply.value.data };
   });
@@ -367,7 +368,21 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
       ["open", app, "--platform", "ios", "--udid", udid, "--session", runnerSession(udid)],
       RUNNER_OPEN_TIMEOUT,
     );
-    if (!opened.ok) return opened;
+    // The helper starts on the phone here, which is when the phone can ask for its passcode.
+    if (!opened.ok)
+      return /timed out|runner|passcode|automation/i.test(opened.reason)
+        ? refuse(`${opened.reason} ${PASSCODE_HINT}`)
+        : opened;
+    // The phone was closed while its app was opening: nothing may keep running for it.
+    if (!bridge?.isOpen(udid)) {
+      if (helperPhones.size > 0)
+        yield* runHelper(["close", "--session", runnerSession(udid)], RUNNER_READ_TIMEOUT);
+      else {
+        helperStarted = true;
+        yield* stopHelper;
+      }
+      return refuse("This phone is not open.");
+    }
     helperPhones.add(udid);
     return { ok: true as const };
   });
@@ -413,12 +428,27 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
   )
     yield* Effect.forkScoped(helperLock.withPermit(stopHelperDaemon));
 
+  const expiries = new Map<string, Fiber.Fiber<void>>();
+
   const applyPolicy = Effect.fn("PhoneDeviceHost.applyPolicy")(function* (udid: string) {
+    const pending = expiries.get(udid);
+    expiries.delete(udid);
+    if (pending) yield* Fiber.interrupt(pending);
     if (!bridge?.isOpen(udid)) return;
     const saved = (yield* savedPolicies).find((policy) => policy.udid === udid);
-    if (saved?.agentInput && !agentsSince.has(udid))
-      agentsSince.set(udid, yield* Clock.currentTimeMillis);
-    bridge.setPolicy(udid, bridgePolicy(saved, agentsSince.get(udid) ?? 0));
+    const policy = bridgePolicy(saved);
+    bridge.setPolicy(udid, policy);
+    if (!policy.agentInput || policy.agentUntil === null) return;
+    // When the time is up the switch turns itself off, so the menu shows what is true and
+    // the owner turning it on again is what gives agents more time.
+    const left = policy.agentUntil - (yield* Clock.currentTimeMillis);
+    expiries.set(
+      udid,
+      yield* Effect.sleep(Duration.millis(Math.max(0, left))).pipe(
+        Effect.andThen(turnAgentsOff(udid)),
+        Effect.forkIn(hostScope),
+      ),
+    );
   });
 
   const openPhone = Effect.fn("PhoneDeviceHost.openPhone")(function* (udid: string) {
@@ -483,7 +513,7 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
           "USB phones have no agent-device command. Use device_steps and device_screenshot.",
         ),
       ),
-    endsDevices: true,
+    endsDevices: "stopped",
   };
 
   /** The client speaks serve-sim to every phone; both of its routes go to the phone's bridge. */
@@ -554,15 +584,16 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
     }),
   );
 
-  const stopAll = Effect.promise(async () => {
+  const stopBridge = Effect.promise(async () => {
     openedAt.clear();
     const running = bridge;
     bridge = null;
     ready = null;
     await running?.stop();
   });
+  // Turning devices off stops the host without closing its scope, so the helper goes here too.
+  const stopAll = stopBridge.pipe(Effect.andThen(stopHelper));
   yield* Effect.addFinalizer(() => stopAll);
-  yield* Effect.addFinalizer(() => stopHelper);
 
   const platformAvailability = (platform: DevicePlatform) =>
     platform === "android"
@@ -605,11 +636,8 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
       stop: stopAll,
     }),
     /** Applies saved policies to the phones that are open, after settings change. */
-    applyPolicies: Effect.gen(function* () {
-      const saved = yield* savedPolicies;
-      for (const udid of agentsSince.keys())
-        if (!saved.find((policy) => policy.udid === udid)?.agentInput) agentsSince.delete(udid);
-      for (const udid of openedAt.keys()) yield* applyPolicy(udid);
-    }),
+    applyPolicies: Effect.suspend(() =>
+      Effect.forEach([...openedAt.keys()], applyPolicy, { discard: true }),
+    ),
   };
 });

@@ -289,6 +289,7 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
           environmentId={environmentId}
           preview={preview}
           streamRef={streamRef}
+          tapsOff={phoneAccess.tapsOff}
           onInputConnected={onInputConnected}
         />
       ) : (
@@ -408,11 +409,13 @@ function OpenDevicePreview({
   environmentId,
   preview,
   streamRef,
+  tapsOff,
   onInputConnected,
 }: {
   readonly environmentId: EnvironmentId;
   readonly preview: ThreadDevicePreview;
   readonly streamRef: RefObject<DeviceStreamRef | null>;
+  readonly tapsOff: boolean;
   readonly onInputConnected: (connected: boolean) => void;
 }) {
   const { session, serveSimOnly } = preview;
@@ -427,6 +430,9 @@ function OpenDevicePreview({
       platform={session.platform}
       deviceId={session.deviceId}
       serveSimOnly={serveSimOnly}
+      {...(tapsOff
+        ? { inputOffNotice: m(msg("Taps are off for this phone. Turn them on in its menu.")) }
+        : {})}
       colors={{
         background: theme.sheet,
         foreground: theme.foreground,

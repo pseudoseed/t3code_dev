@@ -6,27 +6,33 @@ import * as Effect from "effect/Effect";
 
 import { bridgePolicy, certificateTeamId, readFrontScreen } from "./PhoneDeviceHost.ts";
 
-const OPENED_AT = 1_000_000;
+const TURNED_ON_AT = 1_000_000;
 const saved = {
   udid: "00008130-AAAA",
   personInput: true,
   agentInput: true,
   agentMinutes: 30,
   agentApps: ["com.example.notes"],
+  agentSince: TURNED_ON_AT,
 };
 
 describe("phone policy", () => {
   it("allows nothing for a phone its owner has not set up", () => {
-    expect(bridgePolicy(undefined, OPENED_AT)).toEqual(DENY_ALL);
+    expect(bridgePolicy(undefined)).toEqual(DENY_ALL);
   });
 
-  it("ends agent access the saved number of minutes after the phone was opened", () => {
-    expect(bridgePolicy(saved, OPENED_AT)).toEqual({
+  it("ends agent access the saved number of minutes after the owner turned agents on", () => {
+    expect(bridgePolicy(saved)).toEqual({
       personInput: true,
       agentInput: true,
-      agentUntil: OPENED_AT + 30 * 60_000,
+      agentUntil: TURNED_ON_AT + 30 * 60_000,
       agentApps: ["com.example.notes"],
     });
+  });
+
+  it("gives agents no time when the policy never recorded the owner turning them on", () => {
+    const { agentSince: _, ...unstamped } = saved;
+    expect(bridgePolicy(unstamped).agentUntil).toBe(30 * 60_000);
   });
 
   it("reads the team id out of an Apple Development certificate's subject", () => {
@@ -42,7 +48,7 @@ describe("phone policy", () => {
   });
 
   it("sets no time limit when the saved limit is zero", () => {
-    expect(bridgePolicy({ ...saved, agentMinutes: 0 }, OPENED_AT).agentUntil).toBeNull();
+    expect(bridgePolicy({ ...saved, agentMinutes: 0 }).agentUntil).toBeNull();
   });
 });
 
