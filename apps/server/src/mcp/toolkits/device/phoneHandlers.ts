@@ -33,6 +33,7 @@ export const phoneQuickStart = (device: DeviceSummary) =>
     "  device_steps       # taps, swipes, typing and button presses, with a picture back",
     'To work inside an app, start with an open step: {"do":"open","app":"<bundle id>"}. After it, device_steps also returns `elements`, the names of what is on screen, and you can tap by name with {"do":"tap","on":"<name>"}. That is more exact than x and y and reads without a picture. Names come from the last `elements` list.',
     "Without an open step, or on the home screen, tap by x and y: pixels of the last picture you were given.",
+    `To put a build on the phone, run \`xcrun devicectl device install app --device ${device.id} <path to .app>\` in your shell, then use an open step. Its Xcode tests run on the phone with \`xcodebuild test -scheme <scheme> -destination 'id=${device.id}'\`.`,
     "Plan several steps per device_steps call when you know what each tap leads to: the phone runs them in about a second each and checks the screen after every one. It stops at the first step that does not change the screen and shows you why, so never assume a step worked without the picture.",
     "The phone's owner decides what you may do. If a call says agents are not allowed, are stopped, or that a person is using the phone, tell the user; do not retry in a loop.",
     "This is someone's own phone with their accounts and data. Do only what the task needs, and ask before anything that sends, buys, deletes or changes settings.",

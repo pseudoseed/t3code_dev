@@ -127,6 +127,29 @@ export const PhoneDevicePolicy = Schema.Struct({
 });
 export type PhoneDevicePolicy = typeof PhoneDevicePolicy.Type;
 
+/** What a person or an agent did on a USB phone, or was refused. Served by the phone's host. */
+export const PhoneActivity = Schema.Struct({
+  entries: Schema.Array(
+    Schema.Struct({
+      id: Schema.Number,
+      at: Schema.Number,
+      actor: Schema.Literals(["person", "agent"]),
+      action: Schema.String,
+      denied: Schema.optional(
+        Schema.Literals([
+          "phone_closed",
+          "person_input_off",
+          "agent_input_off",
+          "agent_time_ended",
+          "agents_stopped",
+          "person_in_control",
+        ]),
+      ),
+    }),
+  ),
+});
+export type PhoneActivity = typeof PhoneActivity.Type;
+
 export const PhoneDevicePolicies = Schema.Array(PhoneDevicePolicy).check(
   Schema.makeFilter(
     (policies: ReadonlyArray<{ readonly udid: string }>) =>

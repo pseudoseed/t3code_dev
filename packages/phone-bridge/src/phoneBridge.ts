@@ -50,7 +50,9 @@ const KEY_GAP_MS = 25;
 const THUMB_DIVISOR = 20;
 const LOOK_PICTURES_PER_SECOND = 8;
 export const MAX_STEPS = 20;
-const STREAM_PATH = /^\/vendor\/serve-sim\/helper\/([^/]+)\/stream\.avcc$/;
+const HELPER_PATH = /^\/vendor\/serve-sim\/helper\/([^/]+)\/(stream\.avcc|activity)$/;
+/** How many of the latest log entries the owner is shown. */
+const ACTIVITY_SHOWN = 200;
 const INPUT_PATH = "/vendor/serve-sim/helper/ws";
 // A viewer that cannot keep up is cut loose at this much unsent video and reconnects.
 const CLIENT_BACKLOG_LIMIT_BYTES = 8 * 1024 * 1024;
@@ -1157,10 +1159,16 @@ export const startPhoneBridge = async (options: PhoneBridgeOptions): Promise<Pho
       return;
     }
     const url = new URL(request.url ?? "/", `http://${LOOPBACK}`);
-    const stream = request.method === "GET" ? STREAM_PATH.exec(url.pathname) : null;
-    const session = stream ? sessions.get(decodeURIComponent(stream[1]!)) : undefined;
+    const route = request.method === "GET" ? HELPER_PATH.exec(url.pathname) : null;
+    const session = route ? sessions.get(decodeURIComponent(route[1]!)) : undefined;
     if (!session) {
       response.writeHead(404).end();
+      return;
+    }
+    if (route?.[2] === "activity") {
+      response
+        .writeHead(200, { "content-type": "application/json", "cache-control": "no-store" })
+        .end(JSON.stringify({ entries: session.log.list().slice(-ACTIVITY_SHOWN).reverse() }));
       return;
     }
     serveVideo(session, response);

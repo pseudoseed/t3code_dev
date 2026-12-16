@@ -1,7 +1,12 @@
-import type { EnvironmentId, PhoneDevicePolicy } from "@t3tools/contracts";
+import {
+  type DeviceHubAccess,
+  withDeviceHubQuery,
+} from "@t3tools/client-runtime/state/deviceHubAccess";
+import { type EnvironmentId, PhoneActivity, type PhoneDevicePolicy } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
-import { SlidersHorizontal } from "lucide-react";
-import { useId, useState } from "react";
+import { History, SlidersHorizontal } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -29,6 +34,7 @@ import {
 } from "~/components/ui/number-field";
 import { Textarea } from "~/components/ui/textarea";
 import { useEnvironmentSettings, useUpdateEnvironmentSettings } from "~/hooks/useSettings";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 
 const MAX_AGENT_MINUTES = 1440;
 const MAX_AGENT_APPS = 100;
@@ -58,10 +64,11 @@ function usePhonePolicy(environmentId: EnvironmentId, udid: string) {
 }
 
 /** The phone's part of the Device panel's menu. */
-export function PhoneAccessMenu(props: {
+function PhoneAccessMenu(props: {
   environmentId: EnvironmentId;
   udid: string;
   onEditLimits: () => void;
+  onShowActivity: () => void;
 }) {
   const { policy, save } = usePhonePolicy(props.environmentId, props.udid);
   return (
@@ -88,13 +95,17 @@ export function PhoneAccessMenu(props: {
           <SlidersHorizontal />
           <T>Agent limits</T>
         </MenuItem>
+        <MenuItem onClick={props.onShowActivity}>
+          <History />
+          <T>Recent activity</T>
+        </MenuItem>
       </MenuGroup>
       <MenuSeparator />
     </>
   );
 }
 
-export function PhoneAgentLimitsDialog(props: {
+function PhoneAgentLimitsDialog(props: {
   environmentId: EnvironmentId;
   udid: string;
   onClose: () => void;
@@ -196,6 +207,152 @@ export function PhoneAgentLimitsDialog(props: {
             </Button>
           </DialogFooter>
         </form>
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
+type ActivityState = PhoneActivity | "loading" | "failed";
+
+const decodeActivity = Schema.decodeUnknownOption(PhoneActivity);
+
+const fetchPhoneActivity = (access: DeviceHubAccess, udid: string): Promise<ActivityState> =>
+  fetch(
+    withDeviceHubQuery(
+      `${access.httpBase}/vendor/serve-sim/helper/${encodeURIComponent(udid)}/activity`,
+      access,
+    ),
+    { credentials: access.credentials ? "include" : "omit" },
+  )
+    .then((response) => (response.ok ? response.json() : null))
+    .then((body: unknown) => {
+      const activity = decodeActivity(body);
+      return activity._tag === "Some" ? activity.value : "failed";
+    })
+    .catch(() => "failed" as const);
+
+/** The phone's menu entries and the dialogs they open, which outlive the menu. */
+export function usePhoneDialogs(
+  environmentId: EnvironmentId,
+  udid: string,
+  access: DeviceHubAccess | null,
+): { menu: ReactNode; dialogs: ReactNode } {
+  const [open, setOpen] = useState<"limits" | "activity" | null>(null);
+  const [activity, setActivity] = useState<ActivityState>("loading");
+  const loadActivity = () => {
+    setActivity("loading");
+    if (access) void fetchPhoneActivity(access, udid).then(setActivity);
+    else setActivity("failed");
+  };
+  return {
+    menu: (
+      <PhoneAccessMenu
+        environmentId={environmentId}
+        udid={udid}
+        onEditLimits={() => setOpen("limits")}
+        onShowActivity={() => {
+          setOpen("activity");
+          loadActivity();
+        }}
+      />
+    ),
+    dialogs:
+      open === "limits" ? (
+        <PhoneAgentLimitsDialog
+          environmentId={environmentId}
+          udid={udid}
+          onClose={() => setOpen(null)}
+        />
+      ) : open === "activity" ? (
+        <PhoneActivityDialog
+          activity={activity}
+          onRefresh={loadActivity}
+          onClose={() => setOpen(null)}
+        />
+      ) : null,
+  };
+}
+
+function PhoneActivityDialog(props: {
+  activity: ActivityState;
+  onRefresh: () => void;
+  onClose: () => void;
+}) {
+  const gt = useGT();
+  const locale = useFormattingLocale();
+  const refusals: Record<NonNullable<PhoneActivity["entries"][number]["denied"]>, string> = {
+    phone_closed: gt`Refused: the phone was not open`,
+    person_input_off: gt`Refused: your taps are off`,
+    agent_input_off: gt`Refused: agents are off`,
+    agent_time_ended: gt`Refused: the agents' time had ended`,
+    agents_stopped: gt`Refused: agents were stopped`,
+    person_in_control: gt`Refused: you were using the phone`,
+  };
+  // A tap is logged as a begin and an end, a key as a down and an up; one line each is enough.
+  const entries =
+    typeof props.activity === "string"
+      ? []
+      : props.activity.entries.filter(
+          (entry) => entry.denied !== undefined || !/^(touch end|key up)/.test(entry.action),
+        );
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) props.onClose();
+      }}
+    >
+      <DialogPopup className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            <T>Recent activity</T>
+          </DialogTitle>
+          <DialogDescription>
+            <T>What you and agents did on this phone since it was opened, newest first.</T>
+          </DialogDescription>
+        </DialogHeader>
+        <DialogPanel>
+          {props.activity === "loading" ? (
+            <p className="text-sm text-muted-foreground">
+              <T>Loading…</T>
+            </p>
+          ) : props.activity === "failed" ? (
+            <p role="alert" className="text-sm text-destructive">
+              <T>The activity could not be loaded. Check that the phone is still open.</T>
+            </p>
+          ) : entries.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              <T>Nothing yet.</T>
+            </p>
+          ) : (
+            <ul className="flex max-h-80 flex-col gap-1.5 overflow-y-auto text-xs">
+              {entries.map((entry) => (
+                <li key={entry.id} className="flex items-baseline gap-2">
+                  <span className="w-20 shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">
+                    {new Date(entry.at).toLocaleTimeString(locale)}
+                  </span>
+                  <span className="w-12 shrink-0 font-medium">
+                    {entry.actor === "agent" ? <T>Agent</T> : <T>You</T>}
+                  </span>
+                  <span className="min-w-0 flex-1 break-words">
+                    <span className="font-mono">{entry.action}</span>
+                    {entry.denied ? (
+                      <span className="block text-destructive">{refusals[entry.denied]}</span>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogPanel>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={props.onRefresh}>
+            <T>Refresh</T>
+          </Button>
+          <Button type="button" onClick={props.onClose}>
+            <T>Close</T>
+          </Button>
+        </DialogFooter>
       </DialogPopup>
     </Dialog>
   );

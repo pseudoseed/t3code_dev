@@ -14,7 +14,7 @@ import { refreshDeviceHubAccess, useDeviceHubAccess } from "~/state/device";
 import { DeviceControlsRail } from "./DeviceControlsRail";
 import { DeviceStreamView } from "./DeviceStreamView";
 import { DeviceToolsPanel } from "./DeviceToolsPanel";
-import { PhoneAccessMenu, PhoneAgentLimitsDialog } from "./PhoneAccessMenu";
+import { usePhoneDialogs } from "./PhoneAccessMenu";
 import { useDeviceControls } from "./useDeviceControls";
 
 const isDeviceScreenshotError = Schema.is(DeviceScreenshotError);
@@ -36,12 +36,12 @@ export function DeviceWorkspace(props: {
   const gt = useGT();
   const [toolsOpen, setToolsOpen] = useState(false);
   const [axOverlay, setAxOverlay] = useState(false);
-  const [phoneLimitsOpen, setPhoneLimitsOpen] = useState(false);
   const [screenshotPending, setScreenshotPending] = useState(false);
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
   // A capture always finishes, even if the panel hides or closes meanwhile; the user asked for it.
   const capturing = useRef(false);
   const access = useDeviceHubAccess(props.environmentId, props.device.hostId);
+  const phoneDialogs = usePhoneDialogs(props.environmentId, props.device.id, access);
   const phoneTapsOff = useEnvironmentSettings(
     props.environmentId,
     (settings) =>
@@ -127,15 +127,7 @@ export function DeviceWorkspace(props: {
                 onFloat={props.onFloat}
                 onClose={props.onClose}
                 onPowerOff={props.onPowerOff}
-                phoneAccess={
-                  props.hostKind === "phone" ? (
-                    <PhoneAccessMenu
-                      environmentId={props.environmentId}
-                      udid={props.device.id}
-                      onEditLimits={() => setPhoneLimitsOpen(true)}
-                    />
-                  ) : null
-                }
+                phoneAccess={props.hostKind === "phone" ? phoneDialogs.menu : null}
               />
             )}
           />
@@ -153,13 +145,7 @@ export function DeviceWorkspace(props: {
           className="absolute inset-y-0 right-0 z-10 w-full max-w-72 border-l shadow-lg @[700px]:static @[700px]:w-72 @[700px]:shrink-0 @[700px]:shadow-none"
         />
       ) : null}
-      {phoneLimitsOpen ? (
-        <PhoneAgentLimitsDialog
-          environmentId={props.environmentId}
-          udid={props.device.id}
-          onClose={() => setPhoneLimitsOpen(false)}
-        />
-      ) : null}
+      {phoneDialogs.dialogs}
     </>
   );
 }

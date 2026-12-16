@@ -76,6 +76,8 @@ export const describeDenial = (reason: GateDenial) =>
   })[reason];
 
 export interface ActionLogEntry {
+  /** Counts up for the life of the log, so a reader can tell two entries apart. */
+  readonly id: number;
   readonly at: number;
   readonly actor: PhoneActor;
   readonly action: string;
@@ -95,11 +97,12 @@ export const describeAction = (action: PhoneAction) =>
 /** The most recent actions on a phone, newest last. */
 export const makeActionLog = () => {
   const entries: Array<ActionLogEntry> = [];
+  let added = 0;
   return {
-    add(entry: ActionLogEntry) {
+    add(entry: Omit<ActionLogEntry, "id">) {
       // A drag is hundreds of move samples; one line per gesture keeps the log readable.
       if (entry.action.startsWith("touch move") && entry.denied === undefined) return;
-      entries.push(entry);
+      entries.push({ id: ++added, ...entry });
       if (entries.length > LOG_LIMIT) entries.splice(0, entries.length - LOG_LIMIT);
     },
     list: (): ReadonlyArray<ActionLogEntry> => [...entries],

@@ -47,7 +47,7 @@ const TOOLS_TTL_MS = 60_000;
 const RUNNER_OPEN_TIMEOUT = Duration.minutes(10);
 const RUNNER_READ_TIMEOUT = Duration.seconds(40);
 const DEFAULT_RUNNER_BUNDLE_ID = "com.pseudoseed.agentdevice.runner";
-const STREAM_PATH = /^\/vendor\/serve-sim\/helper\/([^/]+)\/stream\.avcc$/;
+const HELPER_PATH = /^\/vendor\/serve-sim\/helper\/([^/]+)\/(stream\.avcc|activity)$/;
 const INPUT_PATH = "/vendor/serve-sim/helper/ws";
 
 const INSTALL_HINT = `Install it with: uv tool install ${PHONE_TOOL}==${PHONE_TOOL_VERSION}`;
@@ -463,7 +463,7 @@ export const make = Effect.fn("PhoneDeviceHost.make")(function* (
   /** The client speaks serve-sim to every phone; both of its routes go to the phone's bridge. */
   const upstream: NonNullable<DeviceHost.DeviceHostReady["upstream"]> = (hubPath, search) =>
     Effect.sync(() => {
-      const stream = STREAM_PATH.exec(hubPath);
+      const stream = HELPER_PATH.exec(hubPath);
       let udid: string | null;
       try {
         udid = stream
