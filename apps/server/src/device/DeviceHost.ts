@@ -143,8 +143,10 @@ export interface DeviceOperations {
   /**
    * Set by hosts that end devices on their own (Expo stops sessions at their
    * limits), so a session on a device the host stops listing is dropped.
+   * `"stopped"` also drops a session on a device the host still lists but no longer runs,
+   * as a USB phone whose viewer ended while it stayed plugged in.
    */
-  readonly endsDevices?: boolean;
+  readonly endsDevices?: boolean | "stopped";
 }
 
 export interface DeviceHostReady {

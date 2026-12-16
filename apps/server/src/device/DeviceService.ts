@@ -30,6 +30,8 @@ import {
   type DeviceHostSummary,
   LOCAL_DEVICE_HOST_ID,
   LOCAL_DEVICE_HOST_LABEL,
+  PHONE_DEVICE_HOST_ID,
+  PHONE_DEVICE_HOST_LABEL,
   type ThreadId,
 } from "@t3tools/contracts";
 import { extractPng } from "@t3tools/shared/png";
@@ -79,6 +81,7 @@ import { requireSettingsSecret } from "../secrets/settingsSecretValue.ts";
 import * as DeviceHost from "./DeviceHost.ts";
 import * as SshDeviceHost from "./SshDeviceHost.ts";
 import * as EasDeviceHost from "./EasDeviceHost.ts";
+import * as PhoneDeviceHost from "./PhoneDeviceHost.ts";
 import * as SimlockDeviceHost from "./SimlockDeviceHost.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { makeExpoApi } from "./ExpoApi.ts";
@@ -378,6 +381,7 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       supportsToolInspection: true,
       supportsEasHosts: true,
       supportsSimlockHosts: true,
+      supportsPhoneHosts: true,
       hosts: initialHosts,
       hostStatus: initialSettings.enabled ? "idle" : "disabled",
       hostStatuses: {},
@@ -716,7 +720,11 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
                 (session) =>
                   session.hostId !== ready.hostId ||
                   !before.has(sessionKey(session)) ||
-                  devices.some((device) => device.id === session.deviceId),
+                  devices.some(
+                    (device) =>
+                      device.id === session.deviceId &&
+                      (device.booted || ready.devices.endsDevices !== "stopped"),
+                  ),
               )
             : state.sessions,
           hostStatuses: {
@@ -1746,6 +1754,9 @@ export const make = Effect.gen(function* () {
     yield* Effect.context<Effect.Services<ReturnType<typeof EasDeviceHost.make>>>();
   const simlockContext =
     yield* Effect.context<Effect.Services<ReturnType<typeof SimlockDeviceHost.make>>>();
+  const phoneContext =
+    yield* Effect.context<Effect.Services<ReturnType<typeof PhoneDeviceHost.make>>>();
+  let phoneHost: Effect.Success<ReturnType<typeof PhoneDeviceHost.make>> | null = null;
   const simlockAgentCli = Effect.fn("DeviceService.simlockAgentCli")(
     function* (hostId: string) {
       const nodePath = yield* resolveNodeExecutable("Device automation");
@@ -1805,6 +1816,39 @@ export const make = Effect.gen(function* () {
           if (configured.has(host.id)) continue;
           added = true;
           const hostScope = yield* Scope.fork(scope);
+          if (host.kind === "phone") {
+            // Closing this scope stops every phone's viewer.
+            const instance = yield* PhoneDeviceHost.make(
+              host,
+              settings.getSettings.pipe(
+                Effect.map((current) => current.phoneDevicePolicies),
+                Effect.orElseSucceed(() => []),
+              ),
+              service.retryHost(host.id).pipe(Effect.ignore),
+              simlockAgentCli(host.id),
+              settings.getSettings.pipe(
+                Effect.map((current) => ({
+                  teamId: current.phoneRunnerTeamId.trim(),
+                  bundleId: current.phoneRunnerBundleId.trim(),
+                })),
+                Effect.orElseSucceed(() => ({ teamId: "", bundleId: "" })),
+              ),
+              (udid) =>
+                settings
+                  .updateSettings({ setPhoneDevicePolicy: { udid, agentInput: false } })
+                  .pipe(Effect.ignore),
+            ).pipe(Effect.provideService(Scope.Scope, hostScope), Effect.provide(phoneContext));
+            phoneHost = instance;
+            yield* Scope.addFinalizer(
+              hostScope,
+              Effect.sync(() => {
+                if (phoneHost === instance) phoneHost = null;
+              }),
+            );
+            hosts.set(host.id, instance.host);
+            configured.set(host.id, { config: host, scope: hostScope });
+            continue;
+          }
           if (host.kind === "simlock") {
             // Closing this scope releases the host's leases back to the pool.
             const instance = yield* SimlockDeviceHost.make(
@@ -1876,8 +1920,11 @@ export const make = Effect.gen(function* () {
     readonly easDeviceHosts: ReadonlyArray<EasDeviceHostConfig>;
     readonly simlockDeviceHosts: ReadonlyArray<SimlockDeviceHostConfig>;
     readonly simlockDeviceHostsEnabled: boolean;
+    readonly phoneDeviceHostEnabled: boolean;
   }): ReadonlyArray<DeviceHostConfig> => {
     const hosts: Array<DeviceHostConfig> = [...value.deviceHosts];
+    if (value.phoneDeviceHostEnabled)
+      hosts.push({ kind: "phone", id: PHONE_DEVICE_HOST_ID, label: PHONE_DEVICE_HOST_LABEL });
     for (const host of [
       ...value.easDeviceHosts,
       ...(value.simlockDeviceHostsEnabled ? value.simlockDeviceHosts : []),
@@ -1888,7 +1935,11 @@ export const make = Effect.gen(function* () {
   };
   yield* reconcile(configuredHosts(yield* settings.getSettings));
   yield* changes.pipe(
-    Stream.runForEach((value) => reconcile(configuredHosts(value))),
+    Stream.runForEach((value) =>
+      reconcile(configuredHosts(value)).pipe(
+        Effect.andThen(Effect.suspend(() => phoneHost?.applyPolicies ?? Effect.void)),
+      ),
+    ),
     Effect.forkIn(scope),
   );
   yield* Effect.addFinalizer(() =>

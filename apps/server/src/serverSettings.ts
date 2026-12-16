@@ -31,6 +31,7 @@ import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Equal from "effect/Equal";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Exit from "effect/Exit";
@@ -1747,7 +1748,8 @@ const make = Effect.gen(function* () {
     updateSettings: (patch) =>
       updateAndPersistSettings(patch, (current) =>
         ensureSecretProviderWritesAllowed(patch, settingsPath).pipe(
-          Effect.as(applyServerSettingsPatch(current, patch)),
+          Effect.andThen(Clock.currentTimeMillis),
+          Effect.map((now) => applyServerSettingsPatch(current, patch, now)),
         ),
       ),
     updateProviderInstance: (mutation, patch = {}) =>
@@ -1755,7 +1757,7 @@ const make = Effect.gen(function* () {
         Effect.gen(function* () {
           yield* ensureSecretProviderWritesAllowed(patch, settingsPath);
           yield* ensureProviderInstanceMutationAllowed(current, mutation, settingsPath);
-          const patched = applyServerSettingsPatch(current, patch);
+          const patched = applyServerSettingsPatch(current, patch, yield* Clock.currentTimeMillis);
           return applyProviderInstanceMutation(patched, mutation);
         }),
       ),

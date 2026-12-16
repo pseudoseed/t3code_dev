@@ -392,6 +392,11 @@ const T3_MCP_TOOL_DEFINITIONS = {
     "device",
     "device",
   ),
+  device_steps: tool(
+    ["Run steps on", "Running steps on", "Ran steps on", "the phone"],
+    "device",
+    "device",
+  ),
   device_close: tool(["Close", "Closing", "Closed", "a device"], "device", "device"),
   run_scheduled_task_now: tool(
     ["Run", "Running", "Requested a run of", "a scheduled task"],

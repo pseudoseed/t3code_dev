@@ -40,6 +40,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { DeviceStreamWebView, type DeviceStreamRef } from "./DeviceStreamWebView";
+import { usePhoneAccessMenu } from "./phoneAccessMenu";
 import {
   selectedThreadDevicePreview,
   threadDevicePreviews,
@@ -111,6 +112,7 @@ export function DevicePreviewScreen({
   const state = useEnvironmentQuery(deviceEnvironment.state({ environmentId, input: {} }));
   const previews = threadDevicePreviews(state.data, threadId);
   const preview = selectedThreadDevicePreview(previews, selectedKey);
+  const phoneAccess = usePhoneAccessMenu(environmentId, preview);
   const onInputConnected = async (connected: boolean) => {
     setInputConnected(connected);
     if (!connected) setControlsVisible(true);
@@ -231,7 +233,7 @@ export function DevicePreviewScreen({
       disabled: !inputConnected,
       onPress: () => streamRef.current?.appSwitcher(),
     },
-    ...(preview?.session.platform === "ios"
+    ...(preview?.session.platform === "ios" && !preview.phone
       ? [
           {
             id: "rotate",
@@ -244,7 +246,11 @@ export function DevicePreviewScreen({
       : []),
     {
       id: "shutdown",
-      title: shuttingDown ? gt`Shutting down…` : gt`Shut down device`,
+      title: preview?.phone
+        ? gt`Stop showing this phone`
+        : shuttingDown
+          ? gt`Shutting down…`
+          : gt`Shut down device`,
       icon: "power",
       disabled: !preview || shuttingDown,
       onPress: () => void shutDownDevice(),
@@ -268,6 +274,7 @@ export function DevicePreviewScreen({
           },
         ]
       : []),
+    ...phoneAccess.items,
     ...controls,
   ];
   return (
@@ -294,12 +301,14 @@ export function DevicePreviewScreen({
           <View style={{ height: barOverlap }} />
         </>
       ) : null}
+      {phoneAccess.overlay}
       {preview && focused && foreground ? (
         <OpenDevicePreview
           key={`${preview.key}:${streamAttempt}`}
           environmentId={environmentId}
           preview={preview}
           streamRef={streamRef}
+          tapsOff={phoneAccess.tapsOff}
           onInputConnected={onInputConnected}
         />
       ) : (
@@ -392,11 +401,13 @@ function OpenDevicePreview({
   environmentId,
   preview,
   streamRef,
+  tapsOff,
   onInputConnected,
 }: {
   readonly environmentId: EnvironmentId;
   readonly preview: ThreadDevicePreview;
   readonly streamRef: RefObject<DeviceStreamRef | null>;
+  readonly tapsOff: boolean;
   readonly onInputConnected: (connected: boolean) => Promise<void>;
 }) {
   const { session } = preview;
@@ -412,6 +423,9 @@ function OpenDevicePreview({
       platform={session.platform}
       deviceId={session.deviceId}
       serveSimOnly={preview.serveSimOnly}
+      {...(tapsOff
+        ? { inputOffNotice: gt`Taps are off for this phone. Turn them on in its menu.` }
+        : {})}
       colors={{
         background: themeVariables["--color-sheet-solid"],
         foreground: themeVariables["--color-foreground"],

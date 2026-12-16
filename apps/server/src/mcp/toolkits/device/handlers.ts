@@ -20,6 +20,8 @@ import * as ThreadManagementService from "../../../orchestration-v2/ThreadManage
 import { threadWorkspaceRoot } from "../../../project/threadWorkspaceRoot.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import { phoneQuickStart, phoneScreenshot, phoneSteps } from "./phoneHandlers.ts";
+import { DeviceStepsToolkit } from "./phoneTools.ts";
 import { DeviceScreenshotToolkit, DeviceStandardToolkit, DeviceToolkit } from "./tools.ts";
 
 function agentDeviceTargetArgs(device: DeviceSummary): ReadonlyArray<string> {
@@ -289,6 +291,53 @@ const settleClaims = Effect.fn("handlers.settleClaims")(function* (opened: {
 
 const toolError = (error: DeviceError | DeviceToolUnavailableError) => error;
 
+/** The device a tool call means: the one it names, or the last one this thread opened. */
+const openTarget = Effect.fn("handlers.openTarget")(function* (input: {
+  readonly deviceId?: DeviceId | undefined;
+  readonly hostId?: string | undefined;
+}) {
+  const scope = yield* requireDeviceAccess;
+  const devices = yield* DeviceService.DeviceService;
+  const threadId = scope.thread.threadId;
+  const hostId =
+    input.hostId === undefined
+      ? undefined
+      : yield* resolveHostId((yield* devices.state).hosts, input.hostId);
+  const target =
+    input.deviceId === undefined
+      ? (yield* devices.sessionsForThread(threadId)).findLast(
+          (session) => hostId === undefined || session.hostId === hostId,
+        )
+      : Option.getOrUndefined(
+          yield* devices
+            .locateSession({ threadId, deviceId: input.deviceId, hostId })
+            .pipe(mapLocateErrors),
+        );
+  if (!target) {
+    return yield* new DeviceToolUnavailableError({
+      reason:
+        input.deviceId === undefined
+          ? "No device is open in this thread. Call device_open first."
+          : `Device ${input.deviceId} is not open in this thread. Call device_open first.`,
+    });
+  }
+  const state = yield* devices.state;
+  const onPhoneHost = state.hosts.find((host) => host.id === target.hostId)?.kind === "phone";
+  const phone = onPhoneHost
+    ? state.devices.find(
+        (device) => device.hostId === target.hostId && device.id === target.deviceId,
+      )
+    : undefined;
+  // A phone missing from the list must not fall through to the paths that skip its owner's gates.
+  if (onPhoneHost && !phone)
+    return yield* new DeviceToolUnavailableError({
+      reason:
+        "That phone is not listed right now. Check that it is plugged in and unlocked, then call device_open again.",
+    });
+  /** `phone` is set when the device is a USB phone, which agents reach through the phone bridge. */
+  return { target, phone };
+});
+
 const handlers = {
   device_list: McpToolAccess.readsAsCaller((input) =>
     Effect.gen(function* () {
@@ -372,9 +421,16 @@ const handlers = {
         hostId: session.hostId,
         deviceId: session.deviceId,
       };
+      const hostKind = after.hosts.find((host) => host.id === device.hostId)?.kind;
+      // A USB phone has no agent-device command: agents use device_steps and device_screenshot.
+      if (hostKind === "phone")
+        return {
+          device,
+          agentDevice: { command: "", targetArgs: [], session: "" },
+          quickStart: phoneQuickStart(device),
+        };
       const holders = yield* settleClaims(opened);
       const agent = yield* devices.agentTarget(opened);
-      const hostKind = after.hosts.find((host) => host.id === device.hostId)?.kind;
       const targetArgs = [
         ...(agent.agentDeviceId === null
           ? []
@@ -420,31 +476,9 @@ const handlers = {
   ),
   device_screenshot: McpToolAccess.readsAsCaller((input) =>
     Effect.gen(function* () {
-      const scope = yield* requireDeviceAccess;
       const devices = yield* DeviceService.DeviceService;
-      const threadId = scope.thread.threadId;
-      const hostId =
-        input.hostId === undefined
-          ? undefined
-          : yield* resolveHostId((yield* devices.state).hosts, input.hostId);
-      const target =
-        input.deviceId === undefined
-          ? (yield* devices.sessionsForThread(threadId)).findLast(
-              (session) => hostId === undefined || session.hostId === hostId,
-            )
-          : Option.getOrUndefined(
-              yield* devices
-                .locateSession({ threadId, deviceId: input.deviceId, hostId })
-                .pipe(mapLocateErrors),
-            );
-      if (!target) {
-        return yield* new DeviceToolUnavailableError({
-          reason:
-            input.deviceId === undefined
-              ? "No device is open in this thread. Call device_open first."
-              : `Device ${input.deviceId} is not open in this thread. Call device_open first.`,
-        });
-      }
+      const { target, phone } = yield* openTarget(input);
+      if (phone) return { device: phone, screenshot: yield* phoneScreenshot(phone.id) };
       const shot = yield* devices.screenshot(target);
       return {
         device: shot.device,
@@ -501,4 +535,18 @@ export const layerStandard = McpToolAccess.toLayer(DeviceStandardToolkit, standa
 
 export const layerScreenshot = McpToolAccess.toLayer(DeviceScreenshotToolkit, {
   device_screenshot,
+});
+
+export const layerSteps = McpToolAccess.toLayer(DeviceStepsToolkit, {
+  device_steps: McpToolAccess.actsAsCaller((input) =>
+    Effect.gen(function* () {
+      const { phone } = yield* openTarget(input);
+      if (!phone)
+        return yield* new DeviceToolUnavailableError({
+          reason:
+            "device_steps works on USB phones. Drive this device with the agent-device command from device_open.",
+        });
+      return yield* phoneSteps(phone, input.steps);
+    }).pipe(Effect.mapError(toolError)),
+  ),
 });

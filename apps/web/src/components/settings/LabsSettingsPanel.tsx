@@ -127,6 +127,7 @@ function LabsSettings() {
         <BackgroundCompactionRow />
         <McpGatewayRow />
         <SimlockHostsRow />
+        <UsbPhonesRow />
         <FastWorktreeCheckoutRow />
       </SettingsSection>
     </SettingsPageContainer>
@@ -479,6 +480,36 @@ function SimlockHostsRow() {
             updateSettings({ simlockDeviceHostsEnabled: Boolean(checked) })
           }
           aria-label={gt`Simlock device hosts`}
+        />
+      }
+    />
+  );
+}
+
+function UsbPhonesRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("usb-phones")}
+      settingKeys={["phoneDeviceHostEnabled"]}
+      description={
+        <T>
+          Show iPhones and iPads plugged into this machine over USB in the Device panel. A phone
+          takes no taps until you allow them from its panel menu. An alpha that may change or break.
+        </T>
+      }
+      control={
+        <ScopedSwitch
+          settingKeys={["phoneDeviceHostEnabled"]}
+          checked={settings.phoneDeviceHostEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ phoneDeviceHostEnabled: Boolean(checked) })
+          }
+          aria-label={gt`USB phones`}
         />
       }
     />

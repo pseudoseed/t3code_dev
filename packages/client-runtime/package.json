@@ -691,6 +691,10 @@
       "types": "./src/device/model.ts",
       "default": "./src/device/model.ts"
     },
+    "./device/phone-access": {
+      "types": "./src/device/phoneAccess.ts",
+      "default": "./src/device/phoneAccess.ts"
+    },
     "./device/duo-viewer": {
       "types": "./src/device/duoViewer.ts",
       "default": "./src/device/duoViewer.ts"

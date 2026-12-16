@@ -49,6 +49,8 @@ export function DeviceControlsRail(props: {
   onFloat: () => void;
   onClose: () => void;
   onPowerOff: () => void;
+  /** Menu entries for a USB phone's access switches. */
+  phoneAccess?: ReactNode;
 }) {
   const { view, handle, controls } = props;
   const popupSide = "left";
@@ -122,7 +124,7 @@ export function DeviceControlsRail(props: {
               </Menu>
             ) : null}
           </>
-        ) : props.hostKind === "simlock" ? null : (
+        ) : props.hostKind === "simlock" || props.hostKind === "phone" ? null : (
           <RailButton
             tooltipSide={popupSide}
             label={gt`Rotate device`}
@@ -226,6 +228,7 @@ export function DeviceControlsRail(props: {
             <MoreHorizontal />
           </MenuTrigger>
           <MenuPopup side={popupSide} align="end">
+            {props.phoneAccess}
             <MenuItem
               onPointerEnter={preloadThreadPreviewMiniPlayer}
               onFocus={preloadThreadPreviewMiniPlayer}
@@ -241,7 +244,11 @@ export function DeviceControlsRail(props: {
             <MenuSeparator />
             <MenuItem variant="destructive" onClick={props.onPowerOff}>
               <Power />
-              {props.hostKind === "simlock" ? gt`Return device to the pool` : gt`Power off device`}
+              {props.hostKind === "simlock"
+                ? gt`Return device to the pool`
+                : props.hostKind === "phone"
+                  ? gt`Stop showing this phone`
+                  : gt`Power off device`}
             </MenuItem>
           </MenuPopup>
         </Menu>

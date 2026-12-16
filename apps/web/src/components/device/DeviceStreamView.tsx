@@ -97,6 +97,8 @@ export function DeviceStreamView(props: {
   readonly viewId?: string;
   /** The host serves only serve-sim's stream and input socket (Simlock). */
   readonly serveSimOnly?: boolean;
+  /** Shown in place of the reconnecting notice when input is off on purpose. */
+  readonly inputOffNotice?: string;
 }) {
   const model = deviceModel(props.platform, props.deviceName ?? "");
   const isDuo = model?.id === "iphone-duo";
@@ -471,9 +473,10 @@ export function DeviceStreamView(props: {
         {status === "streaming" && !inputState.connected ? (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-2">
             <span className="rounded-md bg-background/85 px-2 py-1 text-xs text-muted-foreground">
-              {inputState.detail
-                ? gt`Input disconnected (${{ detail: inputState.detail }}), reconnecting…`
-                : gt`Input disconnected, reconnecting…`}
+              {props.inputOffNotice ??
+                (inputState.detail
+                  ? gt`Input disconnected (${{ detail: inputState.detail }}), reconnecting…`
+                  : gt`Input disconnected, reconnecting…`)}
             </span>
           </div>
         ) : null}

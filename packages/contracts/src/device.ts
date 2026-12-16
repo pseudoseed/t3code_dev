@@ -97,7 +97,122 @@ export const SimlockDeviceHostConfig = Schema.Struct({
 });
 export type SimlockDeviceHostConfig = typeof SimlockDeviceHostConfig.Type;
 
-export type DeviceHostConfig = SshDeviceHostConfig | EasDeviceHostConfig | SimlockDeviceHostConfig;
+/**
+ * Alpha, PseudoCode only: iPhones and iPads plugged into the server's machine over USB.
+ * There is one such host and it is switched on in settings, never saved in a host list.
+ */
+export const PHONE_DEVICE_HOST_ID = "usb-phones" as DeviceHostId;
+export const PHONE_DEVICE_HOST_LABEL = "USB phones";
+export interface PhoneDeviceHostConfig {
+  readonly kind: "phone";
+  readonly id: DeviceHostId;
+  readonly label: string;
+}
+
+/** What a phone's owner lets people and agents do with it. A phone without one allows nothing. */
+export const PhoneDevicePolicy = Schema.Struct({
+  udid: TrimmedNonEmptyString.check(Schema.isMaxLength(128)),
+  /** A person may tap and type on the phone from the Device panel. */
+  personInput: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  /** Agents may act on the phone. */
+  agentInput: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  /** Agents lose access this long after the owner turns them on. Zero means no limit. */
+  agentMinutes: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1440 })).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(30)),
+  ),
+  /** Bundle ids of the only apps agents may use. Empty means any app. */
+  agentApps: Schema.Array(TrimmedNonEmptyString.check(Schema.isMaxLength(256)))
+    .check(Schema.isMaxLength(100))
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  /**
+   * When the owner last turned Agents on, in ms since the epoch. The server sets it; the time
+   * limit counts from it, so restarting the server or reopening the phone adds no time.
+   */
+  agentSince: Schema.optionalKey(Schema.Number),
+});
+export type PhoneDevicePolicy = typeof PhoneDevicePolicy.Type;
+
+/**
+ * A change to one phone's policy. Only the named fields change, and the server merges it into
+ * the policy it has now, so two clients changing different things cannot undo each other.
+ */
+export const PhoneDevicePolicyChange = Schema.Struct({
+  udid: PhoneDevicePolicy.fields.udid,
+  personInput: Schema.optionalKey(Schema.Boolean),
+  agentInput: Schema.optionalKey(Schema.Boolean),
+  agentMinutes: Schema.optionalKey(
+    Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1440 })),
+  ),
+  agentApps: Schema.optionalKey(
+    Schema.Array(TrimmedNonEmptyString.check(Schema.isMaxLength(256))).check(
+      Schema.isMaxLength(100),
+    ),
+  ),
+});
+export type PhoneDevicePolicyChange = typeof PhoneDevicePolicyChange.Type;
+
+/** The policy of a phone its owner has not set up: nothing is allowed. */
+export const defaultPhoneDevicePolicy = (udid: string): PhoneDevicePolicy => ({
+  udid,
+  personInput: false,
+  agentInput: false,
+  agentMinutes: 30,
+  agentApps: [],
+});
+
+/** `policies` with one phone's change merged in. `now` is when the change is saved. */
+export const withPhoneDevicePolicyChange = (
+  policies: ReadonlyArray<PhoneDevicePolicy>,
+  change: PhoneDevicePolicyChange,
+  now?: number,
+): ReadonlyArray<PhoneDevicePolicy> => {
+  const before =
+    policies.find((policy) => policy.udid === change.udid) ?? defaultPhoneDevicePolicy(change.udid);
+  const { agentSince, ...merged } = { ...before, ...change };
+  // Agents' time starts when the owner turns them on and is forgotten when they turn them off.
+  const since = !merged.agentInput ? undefined : before.agentInput ? agentSince : now;
+  return [
+    ...policies.filter((policy) => policy.udid !== change.udid),
+    since === undefined ? merged : { ...merged, agentSince: since },
+  ];
+};
+
+/** What a person or an agent did on a USB phone, or was refused. Served by the phone's host. */
+export const PhoneActivity = Schema.Struct({
+  entries: Schema.Array(
+    Schema.Struct({
+      id: Schema.Number,
+      at: Schema.Number,
+      actor: Schema.Literals(["person", "agent"]),
+      action: Schema.String,
+      denied: Schema.optional(
+        Schema.Literals([
+          "phone_closed",
+          "person_input_off",
+          "agent_input_off",
+          "agent_time_ended",
+          "outside_allowed_apps",
+          "person_in_control",
+        ]),
+      ),
+    }),
+  ),
+});
+export type PhoneActivity = typeof PhoneActivity.Type;
+
+export const PhoneDevicePolicies = Schema.Array(PhoneDevicePolicy).check(
+  Schema.makeFilter(
+    (policies: ReadonlyArray<{ readonly udid: string }>) =>
+      new Set(policies.map((policy) => policy.udid)).size === policies.length ||
+      "Each phone can have one policy.",
+  ),
+);
+
+export type DeviceHostConfig =
+  | SshDeviceHostConfig
+  | EasDeviceHostConfig
+  | SimlockDeviceHostConfig
+  | PhoneDeviceHostConfig;
 
 const uniqueHostIds = Schema.makeFilter(
   (hosts: ReadonlyArray<{ readonly id: string }>) =>
@@ -224,10 +339,15 @@ const SimlockDeviceHostSummary = Schema.Struct({
   ...deviceHostSummaryFields,
   kind: Schema.Literal("simlock"),
 });
+const PhoneDeviceHostSummary = Schema.Struct({
+  ...deviceHostSummaryFields,
+  kind: Schema.Literal("phone"),
+});
 export const DeviceHostSummary = Schema.Union([
   MachineDeviceHostSummary,
   EasDeviceHostSummary,
   SimlockDeviceHostSummary,
+  PhoneDeviceHostSummary,
 ]);
 export type DeviceHostSummary = typeof DeviceHostSummary.Type;
 
@@ -270,6 +390,8 @@ const deviceServiceStateFields = {
   supportsEasHosts: Schema.optional(Schema.Boolean),
   /** Servers from before Simlock hosts ignore `simlockDeviceHosts`. */
   supportsSimlockHosts: Schema.optional(Schema.Boolean),
+  /** PseudoCode servers that can show USB phones. */
+  supportsPhoneHosts: Schema.optional(Schema.Boolean),
   hostStatus: DeviceHostStatus,
   hostStatusDetail: Schema.optional(Schema.String),
   hostStatuses: DeviceHostStatuses,
@@ -294,6 +416,7 @@ const DeviceServiceStateWire = Schema.Struct({
   hosts: Schema.Array(MachineDeviceHostSummary),
   easHosts: Schema.optional(Schema.Array(EasDeviceHostSummary)),
   simlockHosts: Schema.optional(Schema.Array(SimlockDeviceHostSummary)),
+  phoneHosts: Schema.optional(Schema.Array(PhoneDeviceHostSummary)),
 });
 const DeviceServiceStateDecoded = Schema.Struct({
   ...deviceServiceStateFields,
@@ -307,9 +430,14 @@ export const DeviceServiceState = DeviceServiceStateWire.pipe(
       typeof DeviceServiceStateDecoded.Type,
       typeof DeviceServiceStateWire.Type
     >({
-      decode: ({ easHosts, simlockHosts, ...state }) => ({
+      decode: ({ easHosts, simlockHosts, phoneHosts, ...state }) => ({
         ...state,
-        hosts: [...state.hosts, ...(easHosts ?? []), ...(simlockHosts ?? [])],
+        hosts: [
+          ...state.hosts,
+          ...(easHosts ?? []),
+          ...(simlockHosts ?? []),
+          ...(phoneHosts ?? []),
+        ],
       }),
       encode: (state) => ({
         ...state,
@@ -322,6 +450,9 @@ export const DeviceServiceState = DeviceServiceStateWire.pipe(
         ),
         simlockHosts: state.hosts.filter(
           (host): host is typeof SimlockDeviceHostSummary.Type => host.kind === "simlock",
+        ),
+        phoneHosts: state.hosts.filter(
+          (host): host is typeof PhoneDeviceHostSummary.Type => host.kind === "phone",
         ),
       }),
     }),
@@ -691,6 +822,67 @@ export const DeviceToolScreenshotResult = Schema.Struct({
   }),
 });
 export type DeviceToolScreenshotResult = typeof DeviceToolScreenshotResult.Type;
+
+/**
+ * One thing to do on a USB phone. Flat, because some providers reject a union of step
+ * shapes, and terse, because every agent session pays for this schema.
+ */
+export const DeviceToolStep = Schema.Struct({
+  do: Schema.Literals(["tap", "swipe", "press", "type", "wait", "open"]),
+  on: Schema.optional(
+    Schema.String.check(Schema.isMaxLength(200)).annotate({
+      description: "For tap: the name of a thing on screen, in place of x and y.",
+    }),
+  ),
+  app: Schema.optional(
+    Schema.String.check(Schema.isMaxLength(256)).annotate({
+      description: "For open: the app's bundle id.",
+    }),
+  ),
+  x: Schema.optional(Schema.Finite),
+  y: Schema.optional(Schema.Finite),
+  toX: Schema.optional(Schema.Finite),
+  toY: Schema.optional(Schema.Finite),
+  ms: Schema.optional(Schema.Int.check(Schema.isBetween({ minimum: 50, maximum: 3000 }))),
+  button: Schema.optional(Schema.Literals(["home", "app_switcher", "volume-up", "volume-down"])),
+  text: Schema.optional(Schema.String.check(Schema.isMaxLength(500))),
+  expect: Schema.optional(
+    Schema.Literals(["change", "none"]).annotate({
+      description: "change (default): stop if the screen does not react. none: it may not.",
+    }),
+  ),
+});
+export type DeviceToolStep = typeof DeviceToolStep.Type;
+
+export const DeviceToolStepsInput = Schema.Struct({
+  deviceId: Schema.optional(DeviceId),
+  hostId: Schema.optional(DeviceHostId),
+  steps: Schema.Array(DeviceToolStep).check(Schema.isMinLength(1), Schema.isMaxLength(20)),
+});
+export type DeviceToolStepsInput = typeof DeviceToolStepsInput.Type;
+
+export const DeviceToolStepsResult = Schema.Struct({
+  device: DeviceSummary,
+  steps: Schema.Array(
+    Schema.Struct({
+      step: Schema.Int,
+      outcome: Schema.Literals(["changed", "unchanged", "sent", "waited"]),
+      ms: Schema.Int,
+      stillMoving: Schema.optional(Schema.Boolean),
+    }),
+  ),
+  /** Set when the run ended before its last step. */
+  stopped: Schema.optional(Schema.Struct({ step: Schema.Int, reason: Schema.String })),
+  /** What is on the final screen, by name, when the helper app could read it. */
+  elements: Schema.optional(Schema.Array(Schema.String)),
+  screenshot: Schema.Struct({
+    mimeType: Schema.Literal("image/png"),
+    data: Schema.String,
+    width: Schema.Int,
+    height: Schema.Int,
+  }),
+});
+export type DeviceToolStepsResult = typeof DeviceToolStepsResult.Type;
 
 export const DeviceToolCloseInput = Schema.Struct({
   deviceId: Schema.optional(
