@@ -45,13 +45,17 @@ vi.mock(import("../../state/entities"), async (original) => ({
       .map((shell) => shell.source)) as never,
   useProjects: (() => state.projects) as never,
 }));
-vi.mock(import("../../state/environments"), async (original) => ({
-  ...(await original()),
-  useEnvironmentProviders: (() =>
+vi.mock(import("../../state/environments"), async (original) => {
+  const environmentProviders = (() =>
     new Map(
       [...state.configs].map(([id, config]) => [id, (config as { providers: unknown }).providers]),
-    )) as never,
-}));
+    )) as never;
+  return {
+    ...(await original()),
+    useEnvironmentProviders: environmentProviders,
+    useEnvironmentProvidersIgnoringCheckedAt: environmentProviders,
+  };
+});
 vi.mock(import("../../lib/archivedThreadsState"), async (original) => ({
   ...(await original()),
   useArchivedThreadSnapshots: (() => ({ snapshots: [] })) as never,
