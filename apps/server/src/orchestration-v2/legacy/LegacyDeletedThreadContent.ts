@@ -9,8 +9,10 @@ export const redactLegacyThreadTitle = Effect.fn("LegacyDeletedThreadContent.red
     sql: SqlClient.SqlClient,
     threadId: string,
     title: string,
-    stillDeleted: Statement.Fragment,
+    stillDeleted?: Statement.Fragment,
   ) {
-    yield* sql`UPDATE projection_threads SET title = ${title} WHERE thread_id = ${threadId} AND ${stillDeleted}`;
+    yield* stillDeleted === undefined
+      ? sql`UPDATE projection_threads SET title = ${title} WHERE thread_id = ${threadId}`
+      : sql`UPDATE projection_threads SET title = ${title} WHERE thread_id = ${threadId} AND ${stillDeleted}`;
   },
 );

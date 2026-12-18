@@ -32,6 +32,26 @@
   "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
   "4f12f349194f1c68": "WSL backend is still unavailable",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
+  "f98038ec064b1f04": [
+    "The PseudoCode background service is using this T3 home (PID ",
+    ["pid"],
+    ", port ",
+    ["port"],
+    ", version ",
+    ["version"],
+    "). Stop it with `",
+    ["command"],
+    "` and reopen PseudoCode. You can also set a separate T3CODE_HOME and pair with the running server."
+  ],
+  "25c2a3d9ff3db184": [
+    "The PseudoCode background service is using this T3 home (PID ",
+    ["pid"],
+    ", port ",
+    ["port"],
+    "). Stop it with `",
+    ["command"],
+    "` and reopen PseudoCode. You can also set a separate T3CODE_HOME and pair with the running server."
+  ],
   "8d0e24a49eef1cd1": "Check the dev server, then try again.",
   "84da4a267b180590": "Build the web app into this folder. The window reloads when index.html appears.",
   "248cca9d2ff58753": "Custom frontend unavailable",
@@ -174,21 +194,10 @@
   "f31b56588df6d9bf": "PseudoCode will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "72aa257dde7ade5e": "Falling back to the Windows backend so PseudoCode can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
   "ee954084a7199243": "Another PseudoCode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen PseudoCode. You can also set a separate T3CODE_HOME and pair with the running server.",
-  "9bee5688bce7f055": [
-    "The PseudoCode background service is using this T3 home (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", version ",
-    ["version"],
-    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen PseudoCode. You can also set a separate T3CODE_HOME and pair with the running server."
-  ],
-  "c0902486efd21f04": [
-    "The PseudoCode background service is using this T3 home (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen PseudoCode. You can also set a separate T3CODE_HOME and pair with the running server."
+  "beb3eff6e56d5a71": [
+    "Another PseudoCode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `",
+    ["flag"],
+    "` to each command. Then reopen PseudoCode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
   "e07e536af821f90c": [
     "Another PseudoCode server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",

@@ -103,6 +103,14 @@ export function SettingsLabsRouteScreen() {
         contentContainerClassName="gap-6 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
+        <SettingsSection title={gt`Sidebar`}>
+          <SettingsSwitchRow
+            icon="paintbrush"
+            label={gt`Group color background`}
+            value={preferences.value.sidebarThreadGroupTint === true}
+            onValueChange={(value) => void savePreferences({ sidebarThreadGroupTint: value })}
+          />
+        </SettingsSection>
         <MachineBetaSection
           title={gt`Thread groups`}
           icon="square.grid.2x2"

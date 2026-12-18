@@ -47,10 +47,10 @@ describe("DesktopEnvironment", () => {
           T3CODE_HOME: "/sandbox/backend",
         },
       );
-      assert.equal(isolated.userDataDirectory, "/sandbox/chromium");
+      assert.equal(isolated.userDataDirectoryOverride, "/sandbox/chromium");
       assert.equal(isolated.stateDir, "/sandbox/backend/userdata");
       const defaults = yield* makeEnvironment();
-      assert.equal(defaults.userDataDirectory, undefined);
+      assert.equal(defaults.userDataDirectoryOverride, undefined);
     }),
   );
 

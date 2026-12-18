@@ -1,4 +1,4 @@
-import type { GhosttyColor } from "../ghostty/core";
+import type { GhosttyColor } from "@t3tools/terminal-ghostty/core";
 
 /** Number of entries libghostty expects for GHOSTTY_TERMINAL_OPT_COLOR_PALETTE. */
 export const GHOSTTY_PALETTE_SIZE = 256;

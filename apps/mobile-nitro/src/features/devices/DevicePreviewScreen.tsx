@@ -227,7 +227,9 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
   const handleMenuSelect = (id: string) => {
     if (phoneAccess.select(id)) return;
     if (id.startsWith("device:")) {
-      setSelectedKey(id.slice("device:".length));
+      const next = id.slice("device:".length);
+      setSelectedKey(next);
+      if (inspector === undefined) navigation.setParams({ deviceKey: next });
       return;
     }
     if (id.startsWith("retry:")) {

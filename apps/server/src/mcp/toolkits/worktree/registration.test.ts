@@ -59,6 +59,8 @@ import * as ThreadViewers from "../../../orchestration-v2/ThreadViewers.ts";
 import * as Workflows from "../../../workflows/Workflows.ts";
 import * as McpSignIn from "../../../mcpApps/McpSignIn.ts";
 import * as WorkspaceFolders from "../../../workspace/WorkspaceFolders.ts";
+import * as HomeWidgets from "../../../homeWidgets.ts";
+import * as PullRequestSyncReactor from "../../../orchestration-v2/PullRequestSyncReactor.ts";
 
 const layerStubServices = Layer.mergeAll(
   SqlitePersistence.layerMemory,
@@ -105,6 +107,8 @@ const layerStubServices = Layer.mergeAll(
   Layer.mock(WorkspaceFolders.WorkspaceFolders)({}),
   ThreadViewers.layer,
   Layer.mock(Workflows.Workflows)({}),
+  Layer.mock(HomeWidgets.HomeWidgetService)({}),
+  Layer.mock(PullRequestSyncReactor.PullRequestSyncReactor)({}),
 );
 
 const ToolsListPayload = Schema.fromJsonString(
