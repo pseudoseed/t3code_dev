@@ -15749,7 +15749,6 @@
   "e2965944edd98775": "Kunde inte installera t3",
   "53d25c6a8148e181": "Kunde inte ta bort t3",
   "c5e4d388ae5d901d": "Kunde inte lägga till t3 i PATH",
-  "fa6555b0b7d0ae5c": ["Kör T3 Codes CLI som `t3` från valfri terminal i WSL (", ["distro"], ")."],
   "985671631c3dd1db": [
     "Installerad i WSL (",
     ["distro"],
@@ -23369,6 +23368,13 @@
     ["product"],
     "'s."
   ],
+  "d1a5537f1133cf65": [
+    "Kör ",
+    ["product"],
+    "s CLI som `t3` från valfri terminal i WSL (",
+    ["distro"],
+    ")."
+  ],
   "958d38b6bab2d615": ["Run ", ["product"], "'s CLI as `t3` from any terminal."],
   "7c364c80e0d32861": ["Managed by ", ["product"], " · v", ["version"], "."],
   "0927211b33472e35": ["Managed by ", ["product"], "."],
@@ -23698,7 +23704,7 @@
     ]
   ],
   "c9dfe145a351c5d0": "Hemskärmswidget",
-  "f50e3d0a2b067ba7": "Hemskärmswidgetar stöds inte på den här plattformen. Nästa version av T3 Code-appen för telefonen kan lägga till den här widgeten.",
+  "590b0a4ec2e2bd2e": "Hemskärmswidgetar stöds inte på den här plattformen. Nästa version av PseudoCode-appen för telefonen kan lägga till den här widgeten.",
   "a0a40e4f3b7652dd": ["Poster i ", ["label"]],
   "6bfbb7478e35f0f6": "ordlistan",
   "08af79b31299d04c": [

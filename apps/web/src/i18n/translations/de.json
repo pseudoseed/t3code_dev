@@ -15884,11 +15884,6 @@
   "e2965944edd98775": "t3 konnte nicht installiert werden",
   "53d25c6a8148e181": "t3 konnte nicht entfernt werden",
   "c5e4d388ae5d901d": "t3 konnte nicht zu PATH hinzugefügt werden",
-  "fa6555b0b7d0ae5c": [
-    "Die CLI von T3 Code als `t3` in jedem Terminal in WSL (",
-    ["distro"],
-    ") ausführen."
-  ],
   "985671631c3dd1db": [
     "In WSL (",
     ["distro"],
@@ -23597,6 +23592,13 @@
     ["product"],
     "'s."
   ],
+  "d1a5537f1133cf65": [
+    "Die CLI von ",
+    ["product"],
+    " als `t3` in jedem Terminal in WSL (",
+    ["distro"],
+    ") ausführen."
+  ],
   "958d38b6bab2d615": ["Run ", ["product"], "'s CLI as `t3` from any terminal."],
   "7c364c80e0d32861": ["Managed by ", ["product"], " · v", ["version"], "."],
   "0927211b33472e35": ["Managed by ", ["product"], "."],
@@ -23930,7 +23932,7 @@
     ]
   ],
   "c9dfe145a351c5d0": "Home-Bildschirm-Widget",
-  "f50e3d0a2b067ba7": "Home-Bildschirm-Widgets werden auf dieser Plattform nicht unterstützt. Die nächste Version der T3 Code-App für Handys kann dieses Widget hinzufügen.",
+  "590b0a4ec2e2bd2e": "Home-Bildschirm-Widgets werden auf dieser Plattform nicht unterstützt. Die nächste Version der PseudoCode-App für Handys kann dieses Widget hinzufügen.",
   "a0a40e4f3b7652dd": [["label"], ": Einträge"],
   "6bfbb7478e35f0f6": "Wörterbuch",
   "08af79b31299d04c": [

@@ -33,13 +33,8 @@
   "4b99117c06a10209": ["版本 ", ["version"], "。日志：", ["logDir"]],
   "4f12f349194f1c68": "WSL 后端仍不可用",
   "1d2cdba7f33a334f": "WSL 后端无法启动",
-  "f0c0472d40ded9c8": [
-    "另一个 T3 Code 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `t3 update`。如果旧版启动器无法更新，请运行 `t3 service uninstall`，并可使用当前 CLI 运行 `t3 service install` 重新安装。如果 `t3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中传入 `",
-    ["flag"],
-    "`。然后重新打开 T3 Code。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。"
-  ],
-  "da633553704329ef": [
-    "T3 Code 后台服务正在使用此 T3 主目录（PID ",
+  "f98038ec064b1f04": [
+    "PseudoCode 后台服务正在使用此 T3 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
@@ -47,16 +42,16 @@
     ["version"],
     "）。请使用 `",
     ["command"],
-    "` 停止它，然后重新打开 T3 Code。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "` 停止它，然后重新打开 PseudoCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
   ],
-  "8d2a42527fff502b": [
-    "T3 Code 后台服务正在使用此 T3 主目录（PID ",
+  "25c2a3d9ff3db184": [
+    "PseudoCode 后台服务正在使用此 T3 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
     "）。请使用 `",
     ["command"],
-    "` 停止它，然后重新打开 T3 Code。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "` 停止它，然后重新打开 PseudoCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
   ],
   "8d0e24a49eef1cd1": "请检查开发服务器，然后重试。",
   "84da4a267b180590": "将 Web 应用构建到此文件夹。出现 index.html 后窗口会重新加载。",
@@ -195,21 +190,10 @@
   "f31b56588df6d9bf": "本次启动 PseudoCode 将使用 Windows 后端，并在下次启动应用时重试 WSL。",
   "72aa257dde7ade5e": "正在回退到 Windows 后端，以便打开 PseudoCode。修复 WSL 发行版后，请在“设置 > 共享与访问”中重新启用 WSL 后端。",
   "ee954084a7199243": "另一个 PseudoCode 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `t3 update`。如果旧版启动器无法更新，请运行 `t3 service uninstall`，并可使用当前 CLI 运行 `t3 service install` 重新安装。如果 `t3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中通过 `--base-dir` 指定该服务的 T3 主目录。然后重新打开 PseudoCode。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。",
-  "9bee5688bce7f055": [
-    "PseudoCode 后台服务正在使用此 T3 主目录（PID ",
-    ["pid"],
-    "，端口 ",
-    ["port"],
-    "，版本 ",
-    ["version"],
-    "）。请使用 `t3 service uninstall` 停止它，并通过 `--base-dir` 传入此 T3 主目录，然后重新打开 PseudoCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
-  ],
-  "c0902486efd21f04": [
-    "PseudoCode 后台服务正在使用此 T3 主目录（PID ",
-    ["pid"],
-    "，端口 ",
-    ["port"],
-    "）。请使用 `t3 service uninstall` 停止它，并通过 `--base-dir` 传入此 T3 主目录，然后重新打开 PseudoCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+  "beb3eff6e56d5a71": [
+    "另一个 PseudoCode 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `t3 update`。如果旧版启动器无法更新，请运行 `t3 service uninstall`，并可使用当前 CLI 运行 `t3 service install` 重新安装。如果 `t3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中传入 `",
+    ["flag"],
+    "`。然后重新打开 PseudoCode。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。"
   ],
   "e07e536af821f90c": [
     "另一个 PseudoCode 服务器（例如 `t3 serve`，或通过 SSH 启动的服务器）正在使用此 T3 主目录（PID ",

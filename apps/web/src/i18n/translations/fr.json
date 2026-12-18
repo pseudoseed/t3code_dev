@@ -15905,11 +15905,6 @@
   "e2965944edd98775": "Impossible d’installer t3",
   "53d25c6a8148e181": "Impossible de supprimer t3",
   "c5e4d388ae5d901d": "Impossible d’ajouter t3 au PATH",
-  "fa6555b0b7d0ae5c": [
-    "Exécutez la CLI de T3 Code sous le nom `t3` depuis n’importe quel terminal dans WSL (",
-    ["distro"],
-    ")."
-  ],
   "985671631c3dd1db": [
     "Installé dans WSL (",
     ["distro"],
@@ -23634,6 +23629,13 @@
     ["product"],
     "'s."
   ],
+  "d1a5537f1133cf65": [
+    "Exécutez la CLI de ",
+    ["product"],
+    " sous le nom `t3` depuis n’importe quel terminal dans WSL (",
+    ["distro"],
+    ")."
+  ],
   "958d38b6bab2d615": ["Run ", ["product"], "'s CLI as `t3` from any terminal."],
   "7c364c80e0d32861": ["Managed by ", ["product"], " · v", ["version"], "."],
   "0927211b33472e35": ["Managed by ", ["product"], "."],
@@ -23969,7 +23971,7 @@
     ]
   ],
   "c9dfe145a351c5d0": "Widget de l’écran d’accueil",
-  "f50e3d0a2b067ba7": "Les widgets de l’écran d’accueil ne sont pas pris en charge sur cette plateforme. La prochaine version de l’app T3 Code pour téléphone pourra ajouter ce widget.",
+  "590b0a4ec2e2bd2e": "Les widgets de l’écran d’accueil ne sont pas pris en charge sur cette plateforme. La prochaine version de l’app PseudoCode pour téléphone pourra ajouter ce widget.",
   "a0a40e4f3b7652dd": ["Entrées du ", ["label"]],
   "6bfbb7478e35f0f6": "dictionnaire",
   "08af79b31299d04c": [

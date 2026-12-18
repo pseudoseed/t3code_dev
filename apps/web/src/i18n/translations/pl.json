@@ -17217,11 +17217,6 @@
   "e2965944edd98775": "Nie udało się zainstalować t3",
   "53d25c6a8148e181": "Nie udało się usunąć t3",
   "c5e4d388ae5d901d": "Nie udało się dodać t3 do PATH",
-  "fa6555b0b7d0ae5c": [
-    "Uruchamiaj CLI T3 Code jako `t3` z dowolnego terminala w WSL (",
-    ["distro"],
-    ")."
-  ],
   "985671631c3dd1db": [
     "Zainstalowano w WSL (",
     ["distro"],
@@ -25190,6 +25185,13 @@
     ["product"],
     "'s."
   ],
+  "d1a5537f1133cf65": [
+    "Uruchamiaj CLI ",
+    ["product"],
+    " jako `t3` z dowolnego terminala w WSL (",
+    ["distro"],
+    ")."
+  ],
   "958d38b6bab2d615": ["Run ", ["product"], "'s CLI as `t3` from any terminal."],
   "7c364c80e0d32861": ["Managed by ", ["product"], " · v", ["version"], "."],
   "0927211b33472e35": ["Managed by ", ["product"], "."],
@@ -25535,7 +25537,7 @@
     ]
   ],
   "c9dfe145a351c5d0": "Widżet ekranu głównego",
-  "f50e3d0a2b067ba7": "Widżety ekranu głównego nie są obsługiwane na tej platformie. Następna wersja aplikacji T3 Code na telefon pozwoli dodać ten widżet.",
+  "590b0a4ec2e2bd2e": "Widżety ekranu głównego nie są obsługiwane na tej platformie. Następna wersja aplikacji PseudoCode na telefon pozwoli dodać ten widżet.",
   "a0a40e4f3b7652dd": [["label"], ": wpisy"],
   "6bfbb7478e35f0f6": "słownik",
   "08af79b31299d04c": [
