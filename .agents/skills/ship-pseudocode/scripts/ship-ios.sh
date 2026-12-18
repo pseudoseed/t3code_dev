@@ -3,8 +3,8 @@
 #
 #   ship-ios.sh
 #
-# Bumps T3CODE_IOS_BUILD_NUMBER in .env.local first, because App Store Connect rejects a build
-# number it has already seen. Needs the App Store Connect .p8 at ~/.appstoreconnect/private_keys/
+# Builds the number after App Store Connect's newest upload, because Apple rejects a build number
+# it has already seen. Needs the App Store Connect .p8 at ~/.appstoreconnect/private_keys/
 # and an Admin-role key; see ../ROTATION.md.
 set -euo pipefail
 # CocoaPods crashes without a UTF-8 locale, and expo prebuild still exits 0 when it does.
@@ -27,12 +27,8 @@ if [ ! -f "$KEY_PATH" ]; then
   exit 1
 fi
 
-NEXT=$(( ${T3CODE_IOS_BUILD_NUMBER:-0} + 1 ))
-if grep -q '^T3CODE_IOS_BUILD_NUMBER=' .env.local; then
-  sed -i '' -E "s/^T3CODE_IOS_BUILD_NUMBER=.*/T3CODE_IOS_BUILD_NUMBER=$NEXT/" .env.local
-else
-  printf '\nT3CODE_IOS_BUILD_NUMBER=%s\n' "$NEXT" >> .env.local
-fi
+LATEST=$(node "$SCRIPT_DIR/testflight.mjs" latest)
+NEXT=$(( LATEST + 1 ))
 export T3CODE_IOS_BUILD_NUMBER="$NEXT"
 
 APP="$T3CODE_APP_NAME"
@@ -87,3 +83,4 @@ xcrun altool --upload-app -f "build/export/$APP.ipa" -t ios \
 
 echo
 echo "Uploaded build $NEXT. Apple processes it for 5 to 15 minutes before it appears in TestFlight."
+echo "Check it with: node $SCRIPT_DIR/testflight.mjs status $NEXT"

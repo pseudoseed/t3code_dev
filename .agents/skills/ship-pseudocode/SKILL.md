@@ -57,8 +57,12 @@ filename disagreeing.
 before appearing in TestFlight, so an empty build list right after upload is normal. Report the
 upload as done and processing rather than waiting on it.
 
-`ship-ios.sh` bumps only the `.env.local` it runs in, so copy in the one with the highest
-`T3CODE_IOS_BUILD_NUMBER` first.
+`ship-ios.sh` builds the number after the newest upload App Store Connect lists, so any checkout
+with `.env.local` picks the right one. To check a build later, `scripts/testflight.mjs status <build>`
+prints its processing state (`PROCESSING`, then `VALID`, or `INVALID` or `FAILED`), and
+`scripts/testflight.mjs latest` prints the newest upload's number. Four October 2026 builds carry
+date-style numbers (2026102701 to 2026102704), so the newest upload, not the highest number, is the
+one to count from.
 
 ## Linux
 
@@ -146,7 +150,6 @@ worktree needs it copied in.
 | `T3CODE_DESKTOP_UPDATE_REPOSITORY` | `pseudoseed/t3code_dev`               | the repo the shipped desktop app checks for updates                              |
 | `T3CODE_IOS_BUNDLE_ID`             | `com.pseudoseed.pseudocode`           | iOS bundle identifier                                                            |
 | `T3CODE_IOS_TEAM_ID`               | `PTQN7W6777`                          | iOS signing team                                                                 |
-| `T3CODE_IOS_BUILD_NUMBER`          | an integer                            | `ios.buildNumber`; `ship-ios.sh` raises it every run                             |
 | `T3CODE_ASC_KEY_ID`                | App Store Connect key id              | iOS archive, export, and upload                                                  |
 | `T3CODE_ASC_ISSUER_ID`             | App Store Connect issuer id           | same                                                                             |
 
@@ -198,7 +201,7 @@ only when started by hand.
 | `codesign ... errSecInternalComponent`          | The keychain holding the signing key is locked, so `codesign` sees the identity but cannot use the key.                                                            |
 | `Cloud signing permission error`                | The App Store Connect API key lacks the Admin role.                                                                                                                |
 | rsync failure during iOS export                 | Homebrew's rsync ahead of `/usr/bin` on PATH.                                                                                                                      |
-| App Store Connect rejects the upload            | Build number already used. `ship-ios.sh` raises it; a hand-run archive does not.                                                                                   |
+| App Store Connect rejects the upload            | Build number already used. `ship-ios.sh` sets `T3CODE_IOS_BUILD_NUMBER` from App Store Connect; a hand-run archive does not.                                       |
 | `requires a development team` on an extension   | Expo writes `appleTeamId` onto the app target only. `ship-ios.sh` passes `DEVELOPMENT_TEAM` to every target; a hand-run archive must too.                          |
 | duplicate `.xcframework-ios.signature`          | A binary target inside a pod's SwiftPM dependency. Its signature is collected twice and both copy into one Signatures folder. Pin below the release that added it. |
 | macOS refuses to open the DMG elsewhere         | Signed but not notarized.                                                                                                                                          |
