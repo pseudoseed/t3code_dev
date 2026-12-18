@@ -8,6 +8,7 @@ import * as Hex from "effect/encoding/Hex";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
@@ -271,7 +272,11 @@ it.effect("verifies a file an earlier catalog shipped against that file's own di
     };
     expect(yield* h.store.installedPath(updated)).toBeUndefined();
 
-    yield* h.fs.writeFile(h.stale, bytes);
+    // Installs replace a file by rename. Keep its mtime: a coarse Linux clock often repeats it.
+    const mtime = Option.getOrThrow((yield* h.fs.stat(h.stale)).mtime);
+    yield* h.fs.writeFile(`${h.stale}.next`, bytes);
+    yield* h.fs.rename(`${h.stale}.next`, h.stale);
+    yield* h.fs.utimes(h.stale, mtime, mtime);
     expect(yield* h.store.installedPath(updated)).toBe(h.stale);
     expect(yield* h.store.download(updated)).toBe(h.stale);
     expect(h.requests).toEqual([]);
