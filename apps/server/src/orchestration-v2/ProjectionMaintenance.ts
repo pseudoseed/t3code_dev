@@ -794,10 +794,7 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
               SET transcript_imported_at = ${now}
               WHERE thread_id = ${threadId} AND transcript_imported_at IS NULL
             `;
-            yield* sql`
-              UPDATE projection_threads SET title = ${DELETED_THREAD_TITLE}
-              WHERE thread_id = ${threadId}
-            `;
+            yield* redactLegacyThreadTitle(sql, threadId, DELETED_THREAD_TITLE);
             yield* sql`
               UPDATE orchestration_v2_projection_threads
               SET title = ${DELETED_THREAD_TITLE}, payload_json = ${tombstone}
