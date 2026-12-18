@@ -16,32 +16,34 @@ import {
   runMigrations,
 } from "./Migrations.ts";
 
-const earlyForkEntries = migrationEntries.map(([id, name, migration]) =>
+const upstreamEntries = migrationEntries.map(
+  ([id, name, load]) => [id, name, Effect.promise(load)] as const,
+);
+
+const earlyForkEntries = upstreamEntries.map(([id, name, migration]) =>
   id === 44
-    ? ([id, "ProjectionThreadSubagentModelSelection", SubagentModelSelection] as const)
+    ? ([
+        id,
+        "ProjectionThreadSubagentModelSelection",
+        Effect.succeed(SubagentModelSelection),
+      ] as const)
     : ([id, name, migration] as const),
 );
 
 const legacyForkEntries = [
   ...earlyForkEntries.filter(([id]) => id <= 47),
-  [48, "ProjectionThreadSubagentModelSelection", SubagentModelSelection],
-  [49, "ProjectionThreadsLastViewedAt", ThreadViewed],
-  [50, "AgentMailbox", AgentMailbox],
-  [51, "MailboxWake", MailboxWake],
-  ...migrationEntries
+  [48, "ProjectionThreadSubagentModelSelection", Effect.succeed(SubagentModelSelection)] as const,
+  [49, "ProjectionThreadsLastViewedAt", Effect.succeed(ThreadViewed)] as const,
+  [50, "AgentMailbox", Effect.succeed(AgentMailbox)] as const,
+  [51, "MailboxWake", Effect.succeed(MailboxWake)] as const,
+  ...upstreamEntries
     .filter(([id]) => id >= 48 && id <= 54)
     .map(([id, name, migration]) => [id + 4, name, migration] as const),
-] as const;
+];
 
 const prepareLegacyFork = (through: number) =>
   Migrator.make({})({
-    loader: Migrator.fromRecord(
-      Object.fromEntries(
-        legacyForkEntries
-          .filter(([id]) => id <= through)
-          .map(([id, name, migration]) => [`${id}_${name}`, migration]),
-      ),
-    ),
+    loader: Effect.succeed(legacyForkEntries.filter(([id]) => id <= through)),
   });
 
 it.effect.each([44, 47, 48, 49, 50, 51, 53, 56, 58])(
@@ -102,13 +104,7 @@ it.effect.each(["early", "legacy", "separate"] as const)(
       const sql = yield* SqlClient.SqlClient;
       if (ledger === "separate") {
         yield* Migrator.make({})({
-          loader: Migrator.fromRecord(
-            Object.fromEntries(
-              earlyForkEntries
-                .filter(([id]) => id <= 54)
-                .map(([id, name, migration]) => [`${id}_${name}`, migration]),
-            ),
-          ),
+          loader: Effect.succeed(earlyForkEntries.filter(([id]) => id <= 54)),
         });
         yield* runForkMigrations();
       } else {
@@ -130,13 +126,7 @@ it.effect.each(["early", "legacy", "separate"] as const)(
           ${`{"defaultModelSelection":${selection}}`}, '{}')`;
       if (ledger === "separate") {
         // Simulate a V2 database imported before the missing repair was discovered.
-        yield* Migrator.make({})({
-          loader: Migrator.fromRecord(
-            Object.fromEntries(
-              earlyForkEntries.map(([id, name, migration]) => [`${id}_${name}`, migration]),
-            ),
-          ),
-        });
+        yield* Migrator.make({})({ loader: Effect.succeed(earlyForkEntries) });
       }
       const createdAt = yield* sql`
         SELECT created_at FROM effect_sql_migrations WHERE migration_id = 44
@@ -187,13 +177,7 @@ it.effect.each(["early", "legacy", "separate"] as const)(
 it.effect("adds fork schema to an upstream database without changing its migration history", () =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
-    yield* Migrator.make({})({
-      loader: Migrator.fromRecord(
-        Object.fromEntries(
-          migrationEntries.map(([id, name, migration]) => [`${id}_${name}`, migration]),
-        ),
-      ),
-    });
+    yield* Migrator.make({})({ loader: Effect.succeed(upstreamEntries) });
     const upstreamHistory = yield* sql`SELECT * FROM effect_sql_migrations ORDER BY migration_id`;
     yield* runMigrations();
     assert.deepStrictEqual(

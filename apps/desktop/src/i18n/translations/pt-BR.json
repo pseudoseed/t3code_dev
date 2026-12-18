@@ -33,6 +33,31 @@
   "4b99117c06a10209": ["Versão ", ["version"], ". Logs: ", ["logDir"]],
   "4f12f349194f1c68": "O backend do WSL continua indisponível",
   "1d2cdba7f33a334f": "O backend do WSL não pôde iniciar",
+  "f0c0472d40ded9c8": [
+    "Outro servidor do T3 Code, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `t3 update`. Se o inicializador mais antigo não conseguir atualizar, execute `t3 service uninstall` e, se quiser, reinstale com `t3 service install` a partir de uma CLI atual. Use `npx t3@latest` se o `t3` estiver ausente ou desatualizado e passe `",
+    ["flag"],
+    "` em cada comando. Depois, reabra o T3 Code. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."
+  ],
+  "da633553704329ef": [
+    "O serviço em segundo plano do T3 Code está usando este T3 home (PID ",
+    ["pid"],
+    ", porta ",
+    ["port"],
+    ", versão ",
+    ["version"],
+    "). Pare-o com `",
+    ["command"],
+    "` e reabra o T3 Code. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."
+  ],
+  "8d2a42527fff502b": [
+    "O serviço em segundo plano do T3 Code está usando este T3 home (PID ",
+    ["pid"],
+    ", porta ",
+    ["port"],
+    "). Pare-o com `",
+    ["command"],
+    "` e reabra o T3 Code. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."
+  ],
   "8d0e24a49eef1cd1": "Verifique o servidor de desenvolvimento e tente novamente.",
   "84da4a267b180590": "Compile o app web nesta pasta. A janela recarrega quando o index.html aparecer.",
   "248cca9d2ff58753": "Frontend personalizado indisponível",

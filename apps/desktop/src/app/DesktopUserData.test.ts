@@ -20,7 +20,7 @@ it.effect.each(["darwin", "win32", "linux"] as const)(
       assert.equal(
         yield* resolveUserDataPath({
           appDataDirectory: directory,
-          userDataDirectory: isolated,
+          userDataDirectoryOverride: isolated,
           isDevelopment: false,
           platform,
         }),

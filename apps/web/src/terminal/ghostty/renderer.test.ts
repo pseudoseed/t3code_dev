@@ -5,13 +5,13 @@ import {
   GHOSTTY_ROW_SEMANTIC,
   type GhosttyCell,
   type GhosttySnapshot,
-} from "./core";
+} from "@t3tools/terminal-ghostty/core";
 import {
   ghosttyTextRunEnd,
   measureGhosttyCell,
   renderGhosttySnapshot,
   terminalGridSize,
-} from "./renderer";
+} from "@t3tools/terminal-ghostty/renderer";
 
 const cell = (text: string, wide = 0): GhosttyCell => ({
   text,
