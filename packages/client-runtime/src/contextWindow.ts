@@ -252,13 +252,13 @@ export function formatContextWindowPercentage(value: number | null): string | nu
 }
 
 /**
- * Formats a running thread cost for a space-constrained control.
- *
- * Sub-cent totals round up to `<$0.01` rather than to `$0.00`, which would
- * read as "this turn was free". Past a dollar the cents stop mattering next to
- * the number itself, so four figures drop them entirely.
+ * Sub-cent totals print `<$0.01`, since `$0.00` reads as free. Four figures drop
+ * the cents; `compact` shortens them to `$10.7K` for a phone-width row.
  */
-export function formatThreadCostUsd(value: number | null): string | null {
+export function formatThreadCostUsd(
+  value: number | null,
+  options?: { readonly compact?: boolean },
+): string | null {
   if (value === null || !Number.isFinite(value) || value <= 0) {
     return null;
   }
@@ -267,6 +267,12 @@ export function formatThreadCostUsd(value: number | null): string | null {
   }
   if (value < 1000) {
     return `$${value.toFixed(2)}`;
+  }
+  if (options?.compact) {
+    const [scaled, unit] = value >= 999_500 ? [value / 1_000_000, "M"] : [value / 1000, "K"];
+    const digits =
+      scaled < 100 ? scaled.toFixed(1).replace(/\.0$/, "") : String(Math.round(scaled));
+    return `$${digits}${unit}`;
   }
   return `$${Math.round(value).toLocaleString("en-US")}`;
 }

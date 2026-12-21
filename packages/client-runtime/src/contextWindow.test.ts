@@ -74,6 +74,13 @@ describe("formatThreadCostUsd", () => {
     expect(formatThreadCostUsd(1234.56)).toBe("$1,235");
   });
 
+  it("abbreviates four figures and up when compact", () => {
+    expect(formatThreadCostUsd(12.5, { compact: true })).toBe("$12.50");
+    expect(formatThreadCostUsd(10_704, { compact: true })).toBe("$10.7K");
+    expect(formatThreadCostUsd(250_400, { compact: true })).toBe("$250K");
+    expect(formatThreadCostUsd(999_600, { compact: true })).toBe("$1M");
+  });
+
   it("has nothing to print when no cost is known", () => {
     expect(formatThreadCostUsd(null)).toBeNull();
     expect(formatThreadCostUsd(0)).toBeNull();
