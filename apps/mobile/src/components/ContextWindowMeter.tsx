@@ -29,6 +29,7 @@ export function ContextWindowMeter(props: {
   const theme = useUniwindTheme();
   const percentageLabel = formatContextWindowPercentage(usage.usedPercentage);
   const costLabel = formatThreadCostUsd(usage.costUsd ?? null);
+  const shortCostLabel = formatThreadCostUsd(usage.costUsd ?? null, { compact: true });
   const usedLabel = percentageLabel ?? formatContextWindowTokens(usage.usedTokens);
   const costNoun = usage.costSource === "modelPriced" ? "estimated cost" : "cost";
   const normalizedPercentage = Math.max(0, Math.min(100, usage.usedPercentage ?? 0));
@@ -97,7 +98,7 @@ export function ContextWindowMeter(props: {
           numberOfLines={1}
           style={isOverloaded ? { color: fillColor } : undefined}
         >
-          {costLabel ? `${usedLabel} · ${costLabel}` : usedLabel}
+          {shortCostLabel ? `${usedLabel} · ${shortCostLabel}` : usedLabel}
         </Text>
       )}
     </Pressable>
