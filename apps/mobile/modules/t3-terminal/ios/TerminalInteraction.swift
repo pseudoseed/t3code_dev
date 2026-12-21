@@ -30,9 +30,12 @@ final class TerminalInteraction: NSObject {
 
   /// Handles belong to touch; a pointer selection is adjusted by dragging again.
   private var selectedByTouch = false
+  private var pressedText: String?
   private var dragPoint: CGPoint?
   private var extendDrag: ((CGPoint) -> Void)?
   private var autoscrollTimer: Timer?
+  // The pan's own translation leaves out the distance it took to recognize.
+  private var handleTouchDown = CGPoint.zero
   private var handleOffset = CGSize.zero
   private var loupe: NSObject?
 
@@ -52,10 +55,13 @@ final class TerminalInteraction: NSObject {
     scrollView.panGestureRecognizer.allowedTouchTypes = Self.directTouches
     viewport.addSubview(scrollView)
 
+    startHandle.sibling = endHandle
+    endHandle.sibling = startHandle
     for handle in [startHandle, endHandle] {
       handle.isHidden = true
       let pan = UIPanGestureRecognizer(target: self, action: #selector(handleSelectionHandlePan(_:)))
       pan.maximumNumberOfTouches = 1
+      pan.delegate = self
       handle.addGestureRecognizer(pan)
       viewport.addSubview(handle)
     }
@@ -77,10 +83,22 @@ final class TerminalInteraction: NSObject {
     viewport.addInteraction(editMenu)
     viewport.addInteraction(UIPointerInteraction(delegate: self))
     viewport.onLayout = { [weak self] in self?.sync() }
+    viewport.onReset = { [weak self] in self?.cancel() }
   }
 
   deinit {
     autoscrollTimer?.invalidate()
+  }
+
+  /// A drag must not carry over to the terminal that replaces this one.
+  private func cancel() {
+    endDrag()
+    editMenu.dismissMenu()
+    let handlePans = [startHandle, endHandle].flatMap { $0.gestureRecognizers ?? [] }
+    for gesture in [touchSelectGesture, pointerSelectGesture] + handlePans {
+      gesture.isEnabled = false
+      gesture.isEnabled = true
+    }
   }
 
   // MARK: - Commands
@@ -192,6 +210,8 @@ final class TerminalInteraction: NSObject {
     case .began:
       editMenu.dismissMenu()
       selectedByTouch = true
+      // Freeze the text the user pressed on; output keeps streaming until the menu opens.
+      pressedText = viewport.viewportText(unwrap: true)
       viewport.beginSelection(at: point, time: nil)
       beginDrag(at: point, showsLoupe: true) { [viewport] in viewport.extendSelection(to: $0) }
     case .changed:
@@ -199,7 +219,7 @@ final class TerminalInteraction: NSObject {
     case .ended, .cancelled, .failed:
       viewport.endSelection(at: point)
       endDrag()
-      if gesture.state == .ended { presentMenu(at: point) }
+      if gesture.state == .ended { presentMenu(at: point) } else { pressedText = nil }
     default:
       break
     }
@@ -232,10 +252,8 @@ final class TerminalInteraction: NSObject {
     switch gesture.state {
     case .began:
       // The finger rests beside the text it moves, so keep its distance from the end cell.
-      let translation = gesture.translation(in: viewport)
       guard let cell = handle.cell else { return }
-      handleOffset = CGSize(
-        width: cell.midX - (touch.x - translation.x), height: cell.midY - (touch.y - translation.y))
+      handleOffset = CGSize(width: cell.midX - handleTouchDown.x, height: cell.midY - handleTouchDown.y)
       editMenu.dismissMenu()
       viewport.grabSelectionEnd(handle.end)
       let point = handlePoint(touch)
@@ -306,6 +324,7 @@ final class TerminalInteraction: NSObject {
   }
 
   private func syncHandles() {
+    guard !viewport.isHoldingFrame else { return }
     let cells = selectedByTouch ? viewport.selectionEndCells() : (nil, nil)
     let menuMoved = startHandle.cell != cells.0 || endHandle.cell != cells.1
     startHandle.place(at: cells.0)
@@ -343,6 +362,10 @@ final class TerminalInteraction: NSObject {
 extension TerminalInteraction: UIScrollViewDelegate {
   func scrollViewDidScroll(_ scrollView: UIScrollView) {
     guard !isSyncingScroll, viewport.hasTerminal else { return }
+    guard programScroll == viewport.programTakesScroll else {
+      syncScroll()
+      return
+    }
     if programScroll {
       scrollProgram()
     } else {
@@ -374,7 +397,10 @@ extension TerminalInteraction: UIScrollViewDelegate {
 
 extension TerminalInteraction: UIGestureRecognizerDelegate {
   func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-    !(touch.view is TerminalSelectionHandle)
+    guard let handle = touch.view as? TerminalSelectionHandle else { return true }
+    guard gesture.view === handle else { return false }
+    handleTouchDown = touch.location(in: viewport)
+    return true
   }
 
   // Right-click and Control-click belong to the edit menu.
@@ -396,8 +422,8 @@ extension TerminalInteraction: UIEditMenuInteractionDelegate {
       #selector(UIResponderStandardEditActions.paste(_:)),
       #selector(UIResponderStandardEditActions.selectAll(_:)),
     ].compactMap { Self.command($0, in: suggestedActions) }
-    // Freeze the text the user pressed on; output keeps streaming while the menu is open.
-    if let text = viewport.viewportText(unwrap: true),
+    defer { pressedText = nil }
+    if let text = pressedText ?? viewport.viewportText(unwrap: true),
       !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
       children.append(
         UIAction(title: "View as Text", image: UIImage(systemName: "doc.plaintext")) { [weak self] _ in
@@ -425,6 +451,7 @@ extension TerminalInteraction: UIPointerInteractionDelegate {
 private final class TerminalSelectionHandle: UIView {
   let end: VTTerminalViewport.SelectionEnd
   private(set) var cell: CGRect?
+  weak var sibling: TerminalSelectionHandle?
   private let bar = UIView()
   private let knob = UIView()
 
@@ -441,6 +468,17 @@ private final class TerminalSelectionHandle: UIView {
 
   required init?(coder: NSCoder) {
     return nil
+  }
+
+  // Around a short word both touch areas cover both knobs, so the nearer knob takes the touch.
+  override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+    guard super.point(inside: point, with: event) else { return false }
+    guard let sibling, !sibling.isHidden else { return true }
+    return knobDistance(from: point) <= sibling.knobDistance(from: convert(point, to: sibling))
+  }
+
+  private func knobDistance(from point: CGPoint) -> CGFloat {
+    hypot(point.x - knob.center.x, point.y - knob.center.y)
   }
 
   func place(at cell: CGRect?) {

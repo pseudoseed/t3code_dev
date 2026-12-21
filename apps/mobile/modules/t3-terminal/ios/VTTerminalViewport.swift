@@ -41,8 +41,11 @@ final class VTTerminalViewport: UIView {
   var onReply: ((String) -> Void)?
   /// Runs at most once per frame after the terminal's content, size or scroll position changes.
   var onLayout: (() -> Void)?
+  var onReset: (() -> Void)?
 
   var hasTerminal: Bool { terminal != nil }
+  /// Synchronized output is keeping the last complete frame on screen.
+  var isHoldingFrame: Bool { syncTimeout != nil }
 
   deinit {
     reset()
@@ -99,6 +102,7 @@ final class VTTerminalViewport: UIView {
   }
 
   func reset() {
+    onReset?()
     syncTimeout?.cancel()
     syncTimeout = nil
     if let selectionGesture { ghostty_selection_gesture_free(selectionGesture, terminal) }
