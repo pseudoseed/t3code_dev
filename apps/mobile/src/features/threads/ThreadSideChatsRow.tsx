@@ -71,13 +71,7 @@ export function ThreadSideChatsRow(props: {
               >
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    needs === null
-                      ? gt`Open side chat ${{ title: sideChat.title }}`
-                      : needs === "approval"
-                        ? gt`Open side chat ${{ title: sideChat.title }}, needs approval`
-                        : gt`Open side chat ${{ title: sideChat.title }}, needs input`
-                  }
+                  accessibilityLabel={sideChatOpenLabel(gt, sideChat.title, needs)}
                   className="max-w-48 flex-row items-center gap-1.5 rounded-full bg-subtle px-2.5 py-1"
                   accessibilityActions={[{ name: "delete", label: gt`Delete side chat` }]}
                   onAccessibilityAction={(event) => {
@@ -91,16 +85,7 @@ export function ThreadSideChatsRow(props: {
                     });
                   }}
                 >
-                  {needs === null ? null : (
-                    <View
-                      className={cn(
-                        "h-1.5 w-1.5 shrink-0 rounded-full",
-                        needs === "approval"
-                          ? "bg-warning-foreground"
-                          : "bg-adaptive-indigo-600-300",
-                      )}
-                    />
-                  )}
+                  <SideChatNeedsDot needs={needs} />
                   <Text className="shrink text-xs text-foreground" numberOfLines={1}>
                     {sideChat.title}
                   </Text>
@@ -111,5 +96,31 @@ export function ThreadSideChatsRow(props: {
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+type SideChatNeeds = ReturnType<typeof resolveThreadRequest>;
+
+export function sideChatOpenLabel(
+  gt: ReturnType<typeof useGT>,
+  title: string,
+  needs: SideChatNeeds,
+) {
+  return needs === null
+    ? gt`Open side chat ${{ title }}`
+    : needs === "approval"
+      ? gt`Open side chat ${{ title }}, needs approval`
+      : gt`Open side chat ${{ title }}, needs input`;
+}
+
+export function SideChatNeedsDot(props: { readonly needs: SideChatNeeds }) {
+  if (props.needs === null) return null;
+  return (
+    <View
+      className={cn(
+        "h-1.5 w-1.5 shrink-0 rounded-full",
+        props.needs === "approval" ? "bg-warning-foreground" : "bg-adaptive-indigo-600-300",
+      )}
+    />
   );
 }
