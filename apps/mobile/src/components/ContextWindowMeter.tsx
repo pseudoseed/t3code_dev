@@ -17,10 +17,13 @@ const RING_STROKE = 2.5;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 /**
- * Composer readout of context window fill and thread cost. Two short values fit beside the model
- * pill and send button; tapping opens the full breakdown, mobile's stand-in for web's popover.
+ * Composer readout of context window fill and thread cost; tapping opens the full breakdown.
+ * `ringOnly` drops the text so the one-line composer keeps room for the draft.
  */
-export function ContextWindowMeter(props: { readonly usage: ContextWindowSnapshot }) {
+export function ContextWindowMeter(props: {
+  readonly usage: ContextWindowSnapshot;
+  readonly ringOnly?: boolean;
+}) {
   const gt = useGT();
   const { usage } = props;
   const theme = useUniwindTheme();
@@ -56,7 +59,11 @@ export function ContextWindowMeter(props: { readonly usage: ContextWindowSnapsho
           : gt`Context window ${{ usedLabel }} used`
       }
       accessibilityRole="button"
-      className="h-11 flex-row items-center gap-1.5 rounded-xl px-1.5 active:bg-subtle"
+      className={
+        props.ringOnly
+          ? "h-11 w-9 shrink-0 items-center justify-center rounded-xl active:bg-subtle"
+          : "h-11 shrink-0 flex-row items-center gap-1.5 rounded-xl px-1.5 active:bg-subtle"
+      }
       onPress={showDetails}
     >
       <View style={{ height: RING_SIZE, width: RING_SIZE }}>
@@ -84,13 +91,15 @@ export function ContextWindowMeter(props: { readonly usage: ContextWindowSnapsho
           />
         </Svg>
       </View>
-      <Text
-        className="text-xs font-t3-medium text-foreground-muted"
-        numberOfLines={1}
-        style={isOverloaded ? { color: fillColor } : undefined}
-      >
-        {costLabel ? `${usedLabel} · ${costLabel}` : usedLabel}
-      </Text>
+      {props.ringOnly ? null : (
+        <Text
+          className="text-xs font-t3-medium text-foreground-muted"
+          numberOfLines={1}
+          style={isOverloaded ? { color: fillColor } : undefined}
+        >
+          {costLabel ? `${usedLabel} · ${costLabel}` : usedLabel}
+        </Text>
+      )}
     </Pressable>
   );
 }

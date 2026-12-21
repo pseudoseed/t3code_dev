@@ -51,6 +51,9 @@ export function SettingsFollowUpRouteScreen() {
   const openThreadsAtLastUserMessage = AsyncResult.isSuccess(preferencesResult)
     ? preferencesResult.value.openThreadsAtLastUserMessage === true
     : false;
+  const composerContextMeterEnabled = AsyncResult.isSuccess(preferencesResult)
+    ? preferencesResult.value.composerContextMeterEnabled !== false
+    : true;
   const resizeImageAttachments = AsyncResult.isSuccess(preferencesResult)
     ? resizeImageAttachmentsFromPreferences(preferencesResult.value)
     : true;
@@ -95,6 +98,17 @@ export function SettingsFollowUpRouteScreen() {
           disabled={!preferencesReady}
           onValueChange={(value) => {
             void savePreferences({ openThreadsAtLastUserMessage: value });
+          }}
+        />
+      </SettingsSection>
+      <SettingsSection title={gt`Composer`}>
+        <SettingsSwitchRow
+          label={gt`Context and cost`}
+          subtitle={gt`Show how full the context window is and what the thread has cost. Tap the ring for details.`}
+          value={composerContextMeterEnabled}
+          disabled={!preferencesReady}
+          onValueChange={(value) => {
+            void savePreferences({ composerContextMeterEnabled: value });
           }}
         />
       </SettingsSection>

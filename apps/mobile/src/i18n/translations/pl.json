@@ -12970,6 +12970,9 @@
     }
   ],
   "d3284a7eb4a66f1b": "Zaktualizuj tego dostawcę na maszynie środowiska.",
+  "f5293dc1049d47c1": "Pole wiadomości",
+  "d0bf59276fa04a7c": "Kontekst i koszt",
+  "13cac7769fb4db69": "Pokazuje zapełnienie okna kontekstu i koszt wątku. Stuknij pierścień, aby zobaczyć szczegóły.",
   "c44d11fba59128ae": [
     "Przytrzymaj długo przycisk wysyłania, aby użyć drugiej opcji dla pojedynczej wiadomości. Na klawiaturze sprzętowej przytrzymaj ",
     {
@@ -13231,6 +13234,9 @@
   "c574c9ec59fa6145": "limity użycia",
   "0fd8b9a4441ca901": "automatyczne wznawianie",
   "4fa5f8de74277060": "zachowanie wątków",
+  "4ba59d313d036d4a": "okno kontekstu",
+  "aa35ff9796d0a78c": "koszt wątku",
+  "11300f53bb800e26": "pole wiadomości",
   "71f9ecae9e2b676f": "współautorzy",
   "b97458947ebf9019": "klonuj do folderów hosta",
   "a9030c9eba6d00fd": "połącz maszynę",

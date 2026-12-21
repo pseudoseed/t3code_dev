@@ -12015,6 +12015,9 @@
     }
   ],
   "d3284a7eb4a66f1b": "Mettez à jour ce fournisseur sur la machine de l’environnement.",
+  "f5293dc1049d47c1": "Zone de saisie",
+  "d0bf59276fa04a7c": "Contexte et coût",
+  "13cac7769fb4db69": "Affiche le remplissage de la fenêtre de contexte et le coût du fil. Touchez l’anneau pour les détails.",
   "c44d11fba59128ae": [
     "Appuyez longuement sur le bouton d’envoi pour utiliser l’autre option pour un seul message. Avec un clavier physique, maintenez ",
     {
@@ -12271,6 +12274,9 @@
   "c574c9ec59fa6145": "limites d’utilisation",
   "0fd8b9a4441ca901": "reprise automatique",
   "4fa5f8de74277060": "comportement des fils",
+  "4ba59d313d036d4a": "fenêtre de contexte",
+  "aa35ff9796d0a78c": "coût du fil",
+  "11300f53bb800e26": "zone de saisie",
   "71f9ecae9e2b676f": "co-auteurs",
   "b97458947ebf9019": "cloner dans des dossiers par hôte",
   "a9030c9eba6d00fd": "associer une machine",

@@ -1293,7 +1293,12 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                   {compactControl}
                   {modelControl}
                 </Animated.View>
-                {props.contextWindow ? <ContextWindowMeter usage={props.contextWindow} /> : null}
+                {props.contextWindow ? (
+                  <ContextWindowMeter
+                    usage={props.contextWindow}
+                    ringOnly={!compactEditor.isExpanded}
+                  />
+                ) : null}
                 <ComposerDictationButton
                   size={usesLargeControls ? "large" : "regular"}
                   state={voiceInput.state}

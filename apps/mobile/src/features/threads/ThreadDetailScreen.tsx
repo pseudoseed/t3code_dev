@@ -656,6 +656,8 @@ function ThreadDetailBody(
   const openAtLastUserMessage = AsyncResult.isSuccess(preferences)
     ? preferences.value.openThreadsAtLastUserMessage === true
     : false;
+  const showsContextMeter =
+    !AsyncResult.isSuccess(preferences) || preferences.value.composerContextMeterEnabled !== false;
   const queuedCount = useThreadQueuedCount(props.selectedThreadDetailRef);
   const hasSubagents = useThreadHasSubagents(props.selectedThreadDetailRef);
   const turnSubagents = useThreadTurnSubagents(props.selectedThreadDetailRef);
@@ -2266,7 +2268,7 @@ function ThreadDetailBody(
                   ) : (
                     <>
                       <ThreadComposer
-                        contextWindow={props.selectedThreadContextWindow}
+                        contextWindow={showsContextMeter ? props.selectedThreadContextWindow : null}
                         isDraft={Boolean(props.draftMode)}
                         canOperateThread={props.canOperateThread}
                         reportedModelSelection={reportedModelSelection}

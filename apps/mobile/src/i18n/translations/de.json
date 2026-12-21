@@ -11981,6 +11981,9 @@
     }
   ],
   "d3284a7eb4a66f1b": "Aktualisiere diesen Anbieter auf dem Rechner der Umgebung.",
+  "f5293dc1049d47c1": "Eingabefeld",
+  "d0bf59276fa04a7c": "Kontext und Kosten",
+  "13cac7769fb4db69": "Zeigt, wie voll das Kontextfenster ist und was der Thread gekostet hat. Tippe auf den Ring für Details.",
   "c44d11fba59128ae": [
     "Drücke lange auf die Senden-Schaltfläche, um für eine einzelne Nachricht die andere Option zu verwenden. Mit einer Hardware-Tastatur halte beim Senden ",
     {
@@ -12241,6 +12244,9 @@
   "c574c9ec59fa6145": "nutzungslimits",
   "0fd8b9a4441ca901": "automatisch fortsetzen",
   "4fa5f8de74277060": "thread-verhalten",
+  "4ba59d313d036d4a": "Kontextfenster",
+  "aa35ff9796d0a78c": "Thread-Kosten",
+  "11300f53bb800e26": "Eingabefeld",
   "71f9ecae9e2b676f": "co-autoren",
   "b97458947ebf9019": "in host-ordner klonen",
   "a9030c9eba6d00fd": "rechner verknüpfen",
