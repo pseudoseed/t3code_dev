@@ -11970,6 +11970,9 @@
     }
   ],
   "d3284a7eb4a66f1b": "Actualiza este proveedor en la máquina del entorno.",
+  "f5293dc1049d47c1": "Redactor",
+  "d0bf59276fa04a7c": "Contexto y coste",
+  "13cac7769fb4db69": "Muestra cuánto está lleno el contexto y cuánto ha costado el hilo. Toca el anillo para ver los detalles.",
   "c44d11fba59128ae": [
     "Mantén pulsado el botón de enviar para usar la otra opción con un solo mensaje. Con un teclado físico, mantén ",
     {
@@ -12226,6 +12229,9 @@
   "c574c9ec59fa6145": "límites de uso",
   "0fd8b9a4441ca901": "reanudación automática",
   "4fa5f8de74277060": "comportamiento de los hilos",
+  "4ba59d313d036d4a": "ventana de contexto",
+  "aa35ff9796d0a78c": "coste del hilo",
+  "11300f53bb800e26": "redactor",
   "71f9ecae9e2b676f": "coautores",
   "b97458947ebf9019": "clonar en carpetas por host",
   "a9030c9eba6d00fd": "vincular máquina",

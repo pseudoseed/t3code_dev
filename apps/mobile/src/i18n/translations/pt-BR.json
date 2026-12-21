@@ -11957,6 +11957,9 @@
     }
   ],
   "d3284a7eb4a66f1b": "Atualize este provedor na máquina do ambiente.",
+  "f5293dc1049d47c1": "Campo de mensagem",
+  "d0bf59276fa04a7c": "Contexto e custo",
+  "13cac7769fb4db69": "Mostra o quanto a janela de contexto está cheia e quanto o thread custou. Toque no anel para ver detalhes.",
   "c44d11fba59128ae": [
     "Mantenha pressionado o botão de enviar para usar a outra opção em uma única mensagem. Com um teclado físico, segure ",
     {
@@ -12213,6 +12216,9 @@
   "c574c9ec59fa6145": "limites de uso",
   "0fd8b9a4441ca901": "retomada automática",
   "4fa5f8de74277060": "comportamento das threads",
+  "4ba59d313d036d4a": "janela de contexto",
+  "aa35ff9796d0a78c": "custo do thread",
+  "11300f53bb800e26": "campo de mensagem",
   "71f9ecae9e2b676f": "coautores",
   "b97458947ebf9019": "clonar em pastas por host",
   "a9030c9eba6d00fd": "vincular máquina",
