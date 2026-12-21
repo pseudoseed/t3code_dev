@@ -28,12 +28,12 @@ const noDevicePreviewsAtom = Atom.make(0);
 
 /** How many device previews belong to the thread. */
 export function useThreadDevicePreviewCount(input: {
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
+  readonly environmentId: EnvironmentId | null;
+  readonly threadId: ThreadId | null;
   readonly enabled: boolean;
 }) {
   return useAtomValue(
-    input.enabled
+    input.enabled && input.environmentId !== null && input.threadId !== null
       ? threadDevicePreviewCountAtom(JSON.stringify([input.environmentId, input.threadId]))
       : noDevicePreviewsAtom,
   );
