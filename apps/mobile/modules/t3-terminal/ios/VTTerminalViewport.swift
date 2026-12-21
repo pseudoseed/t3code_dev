@@ -15,16 +15,17 @@ final class VTTerminalViewport: UIView {
     static let underline = Self(rawValue: 7 << 8)
   }
 
-  private var terminal: GhosttyTerminal?
+  private(set) var terminal: GhosttyTerminal?
+  private(set) var selectionGesture: GhosttySelectionGesture?
   private var state: GhosttyRenderState?
   private var iterator: GhosttyRenderStateRowIterator?
   private var cells: GhosttyRenderStateRowCells?
   private var mouseEncoder: GhosttyMouseEncoder?
   private var mouseEvent: GhosttyMouseEvent?
   private var syncTimeout: DispatchWorkItem?
-  private var grid = CGSize.zero
-  private var gridScale: CGFloat = 0
-  private var cellSize = CGSize(width: 1, height: 1)
+  private(set) var grid = CGSize.zero
+  private(set) var gridScale: CGFloat = 0
+  private(set) var cellSize = CGSize(width: 1, height: 1)
   private var font = UIFont.monospacedSystemFont(ofSize: 10, weight: .regular)
   // Indexed by bold | italic << 1. Glyph and color caches keep CoreText layout out of the
   // per-cell path; only cells the primary font cannot draw go through NSString.
@@ -38,6 +39,8 @@ final class VTTerminalViewport: UIView {
   private var defaultPalette = [GhosttyColorRgb](repeating: GhosttyColorRgb(), count: 256)
   private var graphemeBuffer = [UInt8](repeating: 0, count: 32)
   var onReply: ((String) -> Void)?
+  /// Runs at most once per frame after the terminal's content, size or scroll position changes.
+  var onLayout: (() -> Void)?
 
   var hasTerminal: Bool { terminal != nil }
 
@@ -52,7 +55,8 @@ final class VTTerminalViewport: UIView {
       ghostty_render_state_row_iterator_new(nil, &iterator) == GHOSTTY_SUCCESS,
       ghostty_render_state_row_cells_new(nil, &cells) == GHOSTTY_SUCCESS,
       ghostty_mouse_encoder_new(nil, &mouseEncoder) == GHOSTTY_SUCCESS,
-      ghostty_mouse_event_new(nil, &mouseEvent) == GHOSTTY_SUCCESS
+      ghostty_mouse_event_new(nil, &mouseEvent) == GHOSTTY_SUCCESS,
+      ghostty_selection_gesture_new(nil, &selectionGesture) == GHOSTTY_SUCCESS
     else {
       reset()
       return false
@@ -97,12 +101,14 @@ final class VTTerminalViewport: UIView {
   func reset() {
     syncTimeout?.cancel()
     syncTimeout = nil
+    if let selectionGesture { ghostty_selection_gesture_free(selectionGesture, terminal) }
     if let mouseEvent { ghostty_mouse_event_free(mouseEvent) }
     if let mouseEncoder { ghostty_mouse_encoder_free(mouseEncoder) }
     if let cells { ghostty_render_state_row_cells_free(cells) }
     if let iterator { ghostty_render_state_row_iterator_free(iterator) }
     if let state { ghostty_render_state_free(state) }
     if let terminal { ghostty_terminal_free(terminal) }
+    selectionGesture = nil
     mouseEvent = nil
     mouseEncoder = nil
     cells = nil
@@ -110,7 +116,17 @@ final class VTTerminalViewport: UIView {
     state = nil
     terminal = nil
     grid = .zero
+    contentDidChange()
+  }
+
+  func contentDidChange() {
     setNeedsDisplay()
+    setNeedsLayout()
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    onLayout?()
   }
 
   func feed(_ data: Data) {
@@ -124,7 +140,7 @@ final class VTTerminalViewport: UIView {
       guard syncTimeout == nil else { return }
       let timeout = DispatchWorkItem { [weak self] in
         self?.syncTimeout = nil
-        self?.setNeedsDisplay()
+        self?.contentDidChange()
       }
       syncTimeout = timeout
       DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: timeout)
@@ -132,7 +148,7 @@ final class VTTerminalViewport: UIView {
     }
     syncTimeout?.cancel()
     syncTimeout = nil
-    setNeedsDisplay()
+    contentDidChange()
   }
 
   func scroll(rows: Int) {
@@ -141,7 +157,31 @@ final class VTTerminalViewport: UIView {
     scroll.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_DELTA
     scroll.value.delta = rows
     ghostty_terminal_scroll_viewport(terminal, scroll)
-    setNeedsDisplay()
+    contentDidChange()
+  }
+
+  func scroll(toRow row: Int) {
+    guard let terminal else { return }
+    var scroll = GhosttyTerminalScrollViewport()
+    scroll.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_ROW
+    scroll.value.row = max(row, 0)
+    ghostty_terminal_scroll_viewport(terminal, scroll)
+    contentDidChange()
+  }
+
+  /// The first visible row and the last row it can reach, counted from the top of the scrollback.
+  var scrollPosition: (row: Int, lastRow: Int) {
+    var scrollbar = GhosttyTerminalScrollbar()
+    guard let terminal,
+      ghostty_terminal_get(terminal, GHOSTTY_TERMINAL_DATA_SCROLLBAR, &scrollbar) == GHOSTTY_SUCCESS
+    else { return (0, 0) }
+    return (Int(scrollbar.offset), max(Int(scrollbar.total) - Int(scrollbar.len), 0))
+  }
+
+  /// Whether `scrollInput` sends scrolling to the running program instead of moving the history.
+  var programTakesScroll: Bool {
+    terminal != nil
+      && (terminalFlag(GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING) || (isAlternateScreen && modeEnabled(1007)))
   }
 
   /// Routes a swipe like a wheel: wheel reports when the app tracks the mouse, cursor keys on
@@ -210,7 +250,7 @@ final class VTTerminalViewport: UIView {
     var scroll = GhosttyTerminalScrollViewport()
     scroll.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM
     ghostty_terminal_scroll_viewport(terminal, scroll)
-    setNeedsDisplay()
+    contentDidChange()
   }
 
   func resize(font: UIFont, scale: CGFloat, sharedGrid: [Int]) -> (cols: Int, rows: Int) {
@@ -245,7 +285,7 @@ final class VTTerminalViewport: UIView {
         terminal, UInt16(grid.width), UInt16(grid.height),
         UInt32((cellSize.width * scale).rounded()), UInt32((cellSize.height * scale).rounded()))
     }
-    setNeedsDisplay()
+    contentDidChange()
     return (cols, rows)
   }
 
@@ -314,6 +354,16 @@ final class VTTerminalViewport: UIView {
       }
     }) else { return nil }
     return text
+  }
+
+  private func currentRowSelection() -> ClosedRange<Int>? {
+    var range = GhosttyRenderStateRowSelection()
+    range.size = MemoryLayout<GhosttyRenderStateRowSelection>.size
+    guard let iterator,
+      ghostty_render_state_row_get(iterator, GHOSTTY_RENDER_STATE_ROW_DATA_SELECTION, &range) == GHOSTTY_SUCCESS,
+      range.start_x <= range.end_x
+    else { return nil }
+    return Int(range.start_x)...Int(range.end_x)
   }
 
   private func currentRowWraps() -> Bool {
@@ -409,6 +459,12 @@ final class VTTerminalViewport: UIView {
     }
     // Every background lands before any text, so a fill never covers a glyph drawn earlier in the row.
     flushFill(to: column)
+    if let selected = currentRowSelection() {
+      context.setFillColor(cgColor(cursorColor).copy(alpha: 0.32) ?? cgColor(cursorColor))
+      context.fill(CGRect(
+        x: CGFloat(selected.lowerBound) * cellSize.width, y: top,
+        width: CGFloat(selected.count) * cellSize.width, height: cellSize.height))
+    }
     drawGlyphRuns(in: context)
     for glyph in fallbackGlyphs where !glyph.text.isEmpty {
       context.saveGState()
