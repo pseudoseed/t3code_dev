@@ -75,6 +75,7 @@ import {
   codexContinuationIdentity,
   codexHomeLaunchArgs,
   resolveCodexInstanceHomeLayout,
+  withCodexSqliteHome,
 } from "./CodexHomeLayout.ts";
 import { makeManagedCodexProvider } from "./CodexManagedProvider.ts";
 import { makeCodexCliAuth } from "../CodexCliAuth.ts";
@@ -229,13 +230,12 @@ export const CodexDriver: ProviderDriver<
     const installation = yield* CodexInstallation.CodexInstallation;
     const modelCatalog = yield* ModelCatalog.ModelCatalog;
     const currentCatalog = modelCatalog.current(DRIVER_KIND);
-    const processEnv = yield* withVendorCliInstallPath(
+    const instanceEnv = yield* withVendorCliInstallPath(
       yield* mergeProviderInstanceEnvironment(environment, yield* HostProcess.Environment),
     );
-    // Extra accounts keep their own home unless their own environment names one.
     const environmentHome =
       instanceId === defaultInstanceIdForDriver(DRIVER_KIND)
-        ? processEnv.CODEX_HOME
+        ? instanceEnv.CODEX_HOME
         : (yield* mergeProviderInstanceEnvironment(environment, {})).CODEX_HOME;
     const { providerHomesDir } = yield* ServerConfig.ServerConfig;
     const homeLayout = yield* resolveCodexInstanceHomeLayout(
@@ -255,6 +255,7 @@ export const CodexDriver: ProviderDriver<
           }),
       ),
     );
+    const processEnv = withCodexSqliteHome(homeLayout, instanceEnv);
     let login = { changed: Deferred.makeUnsafe<void>(), account: "" };
     const continuationIdentity = codexContinuationIdentity(homeLayout);
     const stampInstance = withInstanceIdentity({

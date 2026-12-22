@@ -62,8 +62,8 @@ import {
   createOverrideRateTable,
   isUnlistedModel,
   parseRateTable,
-  priceUsage,
-  type PricedUsage,
+  priceUsageWithCacheSavings,
+  type PricedUsageWithSavings,
   type RateTable,
   sameRateTable,
 } from "./usagePricing.ts";
@@ -348,7 +348,9 @@ export class UsageService extends Context.Service<
     readonly priceTokens: (input: {
       readonly model: string;
       readonly totals: UsageTokenTotals;
-    }) => Effect.Effect<PricedUsage & { readonly ratesLoaded: boolean }>;
+    }) => Effect.Effect<
+      Omit<PricedUsageWithSavings, "cacheSavingsUsd"> & { readonly ratesLoaded: boolean }
+    >;
   }
 >()("t3/usage/UsageService") {}
 
@@ -2714,15 +2716,13 @@ export const make = Effect.gen(function* () {
     // Price against the table in hand. `ratesLoaded` tells the caller whether
     // an `unpriced` answer means "this model has no published rate" or merely
     // "no table yet", which are not the same answer at all.
-    return {
-      ...priceUsage(rates, {
-        model: input.model,
-        totals: input.totals,
-        speed: "standard",
-        reportedCostUsd: null,
-      }),
-      ratesLoaded: rates.size > 0,
-    };
+    const { cacheSavingsUsd: _savings, ...priced } = priceUsageWithCacheSavings(rates, {
+      model: input.model,
+      totals: input.totals,
+      speed: "standard",
+      reportedCostUsd: null,
+    });
+    return { ...priced, ratesLoaded: rates.size > 0 };
   });
 
   return { readSummary, refreshRates, priceTokens, awaitPersisted } as const;

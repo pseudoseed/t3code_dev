@@ -52,6 +52,9 @@ vi.mock("../layout/workspace/WorkspaceTabsContext", () => ({
   useWorkspaceTabsSelector: () => undefined,
 }));
 vi.mock("../../native/native-layout-metrics", () => ({ useNativeColumnLayoutMetrics: () => null }));
+vi.mock("../../state/presentation", async () => ({
+  mcpFailuresByEnvironmentAtom: (await import("effect/reactivity")).Atom.make([]),
+}));
 vi.mock("../../state/use-remote-environment-registry", () => ({
   useSavedRemoteConnections: () => ({ savedConnectionsById: {} }),
 }));

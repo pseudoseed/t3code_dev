@@ -302,7 +302,10 @@ const config: ExpoConfig = {
         ? {}
         : { appleTeamId: "ARK85ZXQ4Z" }),
     entitlements: {
-      "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
+      // Team builds keep the group existing installs wrote their keychain items to.
+      "keychain-access-groups": [
+        `$(AppIdentifierPrefix)${isIosPersonalTeamBuild ? iosBundleIdentifier : variant.iosBundleIdentifier}`,
+      ],
       ...(isIosPersonalTeamBuild
         ? {}
         : { "aps-environment": APP_VARIANT === "development" ? "development" : "production" }),
@@ -515,6 +518,7 @@ const config: ExpoConfig = {
     // Mods run in reverse order; expo-widgets must create and wipe the target before assets are added.
     ...(!isIosPersonalTeamBuild ? ["./plugins/withWidgetLogoAsset.cjs", widgetsPlugin] : []),
     "./plugins/withAndroidNetworkSecurityConfig.cjs",
+    "./plugins/withAndroidOptionalHardwareFeatures.cjs",
     "./plugins/withAndroidGradleHeap.cjs",
     "./plugins/withAndroidInputBackground.cjs",
     "./plugins/withAndroidModernPopupMenu.cjs",

@@ -135,6 +135,12 @@ export function SettingsLabsRouteScreen() {
           setting="backgroundCompactionEnabled"
           description={m(backgroundCompactionDescription)}
         />
+        <MachineBetaSection
+          title={gt`MCP gateway`}
+          icon="server.rack"
+          setting="mcpGatewayEnabled"
+          description={gt`PseudoCode handles HTTP MCP sign-in. Sign in again here if you signed in elsewhere. Once PseudoCode knows the tools, Claude starts command servers on first use. To start a server every session, use Settings → Tools. Changes apply when the agent restarts.`}
+        />
       </ScrollView>
     </SettingsScreen>
   );
@@ -378,7 +384,8 @@ export function NewThreadSettingsSection() {
 type MachineBetaSetting =
   | "fastWorktreeCheckout"
   | "threadGroupsEnabled"
-  | "backgroundCompactionEnabled";
+  | "backgroundCompactionEnabled"
+  | "mcpGatewayEnabled";
 
 /** One switch per connected machine that offers the beta, since each machine's own setting decides. */
 function MachineBetaSection({

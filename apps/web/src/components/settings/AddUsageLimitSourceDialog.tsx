@@ -215,7 +215,6 @@ export function AddUsageLimitSourceDialog({
               </Label>
               <Input
                 id="usage-source-label"
-                dir="auto"
                 placeholder={gt`Defaults to the host name`}
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
