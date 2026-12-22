@@ -1,6 +1,7 @@
 import { createListedThreadGroupsCache } from "@t3tools/client-runtime/state/thread-groups";
 import { useGT, useMessages } from "gt-react-native";
 
+import { useSidebarSurfaceClassName } from "../../components/ThemeBackdrop";
 import { useContentTopInset } from "../../components/ui/useBarInset";
 import { usePaneRole } from "../../components/ui/Pane";
 import { ScreenContent } from "../../components/ui/ScreenContent";
@@ -237,6 +238,7 @@ function HomeTopContentSpacer() {
 function HomeScrollView(props: ComponentProps<typeof ScrollView>) {
   const primaryColumn = use(NativePrimaryColumnContext);
   const sidebarSurface = usePaneRole() === "sidebar" && primaryColumn !== null;
+  const sidebarClassName = useSidebarSurfaceClassName();
   if (Platform.OS !== "ios") return <ScrollView {...props} />;
 
   // Register the scroll view explicitly; layout and header siblings hide it from UIKit.
@@ -245,7 +247,7 @@ function HomeScrollView(props: ComponentProps<typeof ScrollView>) {
       <ScrollView
         {...props}
         // UIKit's scroll-edge material needs the scroll view's own surface color.
-        className={cn(props.className, sidebarSurface ? "bg-drawer" : "bg-screen")}
+        className={cn(props.className, sidebarSurface ? sidebarClassName : "bg-screen")}
       />
     </ScrollViewMarker>
   );
@@ -268,7 +270,8 @@ export function HomeScreen(props: HomeScreenProps) {
   const [scrollAnchor] = useState(createListScrollAnchor);
   const primaryColumn = use(NativePrimaryColumnContext);
   const sidebarSurface = usePaneRole() === "sidebar" && primaryColumn !== null;
-  const contentBackground = sidebarSurface ? "bg-drawer" : "bg-screen";
+  const sidebarClassName = useSidebarSurfaceClassName();
+  const contentBackground = sidebarSurface ? sidebarClassName : "bg-screen";
   const containerClassName = cn(
     "flex-1",
     Platform.OS === "android" ? "bg-header" : contentBackground,

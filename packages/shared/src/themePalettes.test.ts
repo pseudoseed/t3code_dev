@@ -27,6 +27,10 @@ describe("built-in themes", () => {
     for (const background of theme.backgrounds) {
       expect(contrast(theme.colors.text, background)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(theme.colors.textMuted, background)).toBeGreaterThanOrEqual(3);
+      if (background === theme.colors.canvas) continue;
+      expect(contrast(theme.colors.mutedForeground, background)).toBeGreaterThanOrEqual(3);
+      expect(contrast(theme.colors.sidebarForeground, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.colors.sidebarMutedForeground, background)).toBeGreaterThanOrEqual(3);
     }
   });
 

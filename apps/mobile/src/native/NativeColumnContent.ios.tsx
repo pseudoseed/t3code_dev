@@ -2,6 +2,7 @@ import { HeaderHeightContext } from "@react-navigation/elements";
 import { use, useState, type ReactNode } from "react";
 import { View, type ColorValue } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { useThemeBackdropStyle } from "../components/ThemeBackdrop";
 import { NativeColumnLayoutMetricsContext } from "./native-layout-metrics";
 import type { NativeLayoutMetrics } from "../lib/reserved-regions";
 import { NativeLayoutObserver } from "./NativeLayoutObserver";
@@ -27,13 +28,14 @@ export function NativeColumnContent(props: {
     setMeasured(next);
     if (props.column !== undefined) shared?.publish(props.column, next);
   };
+  const backdrop = useThemeBackdropStyle();
   const metrics =
     measured ?? (props.column === undefined ? null : (shared?.byColumn.get(props.column) ?? null));
   return (
     <View
       className={props.primary ? "flex-1 bg-drawer" : "flex-1 bg-screen"}
       style={
-        props.backgroundColor === undefined ? undefined : { backgroundColor: props.backgroundColor }
+        props.backgroundColor === undefined ? backdrop : { backgroundColor: props.backgroundColor }
       }
     >
       <SafeAreaProvider style={{ flex: 1 }}>
