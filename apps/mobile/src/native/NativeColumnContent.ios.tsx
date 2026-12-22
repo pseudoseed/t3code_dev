@@ -2,6 +2,7 @@ import { HeaderHeightContext } from "@react-navigation/elements";
 import { use, useState, type ReactNode } from "react";
 import { View, type ColorValue } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { usePaneRole } from "../components/ui/Pane";
 import { ThemeBackdrop } from "../components/ThemeBackdrop";
 import { NativeColumnLayoutMetricsContext } from "./native-layout-metrics";
 import type { NativeLayoutMetrics } from "../lib/reserved-regions";
@@ -19,6 +20,7 @@ export function NativeColumnContent(props: {
   /** Shares this column's metrics across workspace tabs; see `WorkspaceColumnMetricsContext`. */
   readonly column?: string;
 }) {
+  const inspector = usePaneRole() === "inspector";
   const tabActivity = use(NativeWorkspaceTabActivityContext);
   const shared = use(WorkspaceColumnMetricsContext);
   const [measured, setMeasured] = useState<NativeLayoutMetrics | null>(null);
@@ -32,7 +34,7 @@ export function NativeColumnContent(props: {
     measured ?? (props.column === undefined ? null : (shared?.byColumn.get(props.column) ?? null));
   return (
     <View
-      className={props.primary ? "flex-1 bg-drawer" : "flex-1 bg-screen"}
+      className={props.primary || inspector ? "flex-1 bg-drawer" : "flex-1 bg-screen"}
       style={
         props.backgroundColor === undefined ? undefined : { backgroundColor: props.backgroundColor }
       }

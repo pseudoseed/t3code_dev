@@ -2908,6 +2908,13 @@ code {
   background-size: cover;
 }
 
+/* A flat sidebar matches some height of the gradient beside it; a tinted copy never does. */
+html[data-theme-gradient] .surface-grain.bg-sidebar {
+  background-image: var(--theme-panel-backdrop);
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
 /* A workspace area with no control of its own takes F6 focus itself; keep that visible.
    workspaceFocus.ts marks those, since :focus-visible also matches a clicked area after a key press.
    The conversation's timeline takes it instead, and its top fade mask would hide its own ring. */

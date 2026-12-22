@@ -261,7 +261,7 @@ import {
   useReviewCommentColors,
   type ReviewCommentColors,
 } from "../review/ReviewCommentCard";
-import { useHasThemeBackdrop } from "../../components/ThemeBackdrop";
+import { useColumnSurfaceClassName } from "../../components/ThemeBackdrop";
 import { cn } from "../../lib/cn";
 import {
   deriveCenteredContentHorizontalPadding,
@@ -1301,13 +1301,10 @@ const THREAD_MEDIA_VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 0 };
 // register it with the screen controller. Header minimization observes this scroll view.
 function ThreadFeedScrollView(props: ComponentPropsWithRef<typeof Animated.ScrollView>) {
   // The theme's backdrop is drawn behind the feed, so the feed stays clear to show it.
-  const backdrop = useHasThemeBackdrop();
+  const surface = useColumnSurfaceClassName();
   return (
     <NativeScrollViewMarker style={{ flex: 1 }}>
-      <Animated.ScrollView
-        {...props}
-        className={cn(props.className, backdrop ? "bg-transparent" : "bg-screen")}
-      />
+      <Animated.ScrollView {...props} className={cn(props.className, surface)} />
     </NativeScrollViewMarker>
   );
 }

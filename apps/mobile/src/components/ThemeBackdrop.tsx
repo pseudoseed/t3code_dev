@@ -13,9 +13,12 @@ const SCENE_ASPECT = 3 / 2;
 function useThemeBackdrop(): {
   readonly gradient: ViewStyle | undefined;
   readonly scene: number | undefined;
+  /** Over the backdrop in the columns beside the chat, so they stand apart from it. */
+  readonly panelTint: string | undefined;
 } {
   const { themeId, themeAppearance } = useAppearancePreferences();
-  const stops = BUILT_IN_THEMES.find((theme) => theme.id === themeId)?.backdrop?.[themeAppearance];
+  const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === themeId);
+  const stops = theme?.backdrop?.[themeAppearance];
   return {
     // Straight down, so equally tall columns side by side read as one gradient.
     gradient:
@@ -23,6 +26,7 @@ function useThemeBackdrop(): {
         ? undefined
         : { experimental_backgroundImage: `linear-gradient(180deg, ${stops.join(", ")})` },
     scene: themeScene(themeId, themeAppearance),
+    panelTint: theme?.panelTint?.[themeAppearance],
   };
 }
 
@@ -37,12 +41,24 @@ export function useSidebarSurfaceClassName(): "bg-drawer" | "bg-transparent" {
   return useHasThemeBackdrop() ? "bg-transparent" : "bg-drawer";
 }
 
+/** A column's surface: clear over a backdrop, else the chat's color or, beside it, the sidebar's. */
+export function useColumnSurfaceClassName(): "bg-drawer" | "bg-screen" | "bg-transparent" {
+  const role = usePaneRole();
+  if (useHasThemeBackdrop()) return "bg-transparent";
+  return role === "sidebar" || role === "inspector" ? "bg-drawer" : "bg-screen";
+}
+
 /** The canvas behind the app's columns and conversation, with the active theme's backdrop. */
 export function ThemeBackdrop(props: { readonly className: string }) {
-  const { gradient, scene } = useThemeBackdrop();
+  const { gradient, scene, panelTint } = useThemeBackdrop();
+  const role = usePaneRole();
+  const panel = role === "sidebar" || role === "inspector";
   return (
     <View pointerEvents="none" className={props.className} style={gradient}>
       {scene === undefined ? null : <ThemeScene source={scene} />}
+      {panel && panelTint !== undefined ? (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: panelTint }]} />
+      ) : null}
     </View>
   );
 }

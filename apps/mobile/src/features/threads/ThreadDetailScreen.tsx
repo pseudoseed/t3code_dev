@@ -148,7 +148,9 @@ import {
 import { useNativeWorkspaceColumnsSupported } from "../../native/NativeWorkspaceColumns";
 import { useDeviceType, useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+import { cn } from "../../lib/cn";
 import { ThemeBackdrop } from "../../components/ThemeBackdrop";
+import { usePaneRole } from "../../components/ui/Pane";
 import { collectProviderUsageLimits } from "@t3tools/shared/usageLimits";
 import type { ComposerEditorHandle } from "../../components/ComposerEditor";
 import type { StatusTone } from "../../components/StatusPill";
@@ -550,6 +552,7 @@ function ThreadDetailBody(
     >;
   },
 ) {
+  const inspectorPane = usePaneRole() === "inspector";
   const gt = useGT();
   const messages = useMessages();
   const usesNativeWorkspaceColumns = useNativeWorkspaceColumnsSupported();
@@ -1882,7 +1885,7 @@ function ThreadDetailBody(
             className={
               Platform.OS === "android"
                 ? "absolute inset-0 bg-thread-canvas"
-                : "absolute inset-0 bg-screen"
+                : cn("absolute inset-0", inspectorPane ? "bg-drawer" : "bg-screen")
             }
           />
           <RenderErrorBoundary

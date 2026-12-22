@@ -840,6 +840,7 @@ export function applyThemeColorPreview(
 }
 
 const THEME_BACKDROP_VARIABLE = "--theme-backdrop";
+const THEME_PANEL_BACKDROP_VARIABLE = "--theme-panel-backdrop";
 
 function applyThemeBackdrop(
   root: HTMLElement,
@@ -848,10 +849,21 @@ function applyThemeBackdrop(
 ): void {
   const stops = palette?.backdrop?.[appearance];
   const scene = palette?.scene && themeSceneUrl(palette.id, appearance);
-  if (scene) root.style.setProperty(THEME_BACKDROP_VARIABLE, `url("${scene}")`);
-  else if (stops !== undefined && stops.length > 1)
-    root.style.setProperty(THEME_BACKDROP_VARIABLE, `linear-gradient(180deg, ${stops.join(", ")})`);
-  else root.style.removeProperty(THEME_BACKDROP_VARIABLE);
+  root.style.removeProperty(THEME_BACKDROP_VARIABLE);
+  root.style.removeProperty(THEME_PANEL_BACKDROP_VARIABLE);
+  delete root.dataset.themeGradient;
+  if (scene) {
+    root.style.setProperty(THEME_BACKDROP_VARIABLE, `url("${scene}")`);
+  } else if (stops !== undefined && stops.length > 1) {
+    const gradient = `linear-gradient(180deg, ${stops.join(", ")})`;
+    const tint = palette?.panelTint?.[appearance] ?? "transparent";
+    root.style.setProperty(THEME_BACKDROP_VARIABLE, gradient);
+    root.style.setProperty(
+      THEME_PANEL_BACKDROP_VARIABLE,
+      `linear-gradient(${tint}, ${tint}), ${gradient}`,
+    );
+    root.dataset.themeGradient = "";
+  }
 }
 
 export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppearance): void {
