@@ -83,6 +83,7 @@ export function ThreadInspectorPreview(props: {
             threadId={ThreadId.make(target.threadId)}
             initialDeviceKey={target.deviceKey}
             onClose={props.onClose}
+            onBack={props.onBack}
             onMaximize={maximizeDevice}
           />
         ) : (

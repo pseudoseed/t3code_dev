@@ -13688,6 +13688,22 @@
   "3dc87739c7bec663": "Nie udało się edytować wiadomości",
   "2d70e3b344c65591": "Nie udało się wyświetlić rozmowy",
   "3931dd33281646aa": "Uruchamianie zadania…",
+  "3ed9c97f8d57c3ee": "Szczegóły wątku",
+  "c5a7399f04534e19": [
+    "Agenci · ",
+    [
+      "liveCount",
+      "plural",
+      {
+        "few": [["liveCount"], " działają"],
+        "many": [["liveCount"], " działa"],
+        "one": [["liveCount"], " działa"],
+        "other": [["liveCount"], " działa"]
+      }
+    ]
+  ],
+  "39d91c8e1554ca25": ["Pokaż wszystkich agentów (", ["count"], ")"],
+  "0475363ab0dea4b0": "Nowy",
   "1e4799a24780496c": "Kopiuj link do promptu",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokenów"],
   "a2195e7a986c1341": "Oczekujące",
@@ -13737,10 +13753,9 @@
   "f174b5d3c91658f9": "Wątek przenosi się z rozmową i kodem, łącznie z niewypchniętymi commitami i niezatwierdzonymi zmianami. Ta kopia staje się tylko do odczytu.",
   "a87c05459518cd4a": "Wiadomość z tego urządzenia nadal czeka na wysłanie. Najpierw ją wyślij lub odrzuć.",
   "7fa8a4d836b4d075": "Ten komputer nie ma powiązanych komputerów. Powiąż jeden w Ustawieniach w aplikacji na komputer lub w przeglądarce.",
-  "214ba1d02d31c64e": "Zamknij urządzenia",
-  "4954bdbab3ec8dd9": "Otwórz urządzenia",
-  "20f4e1b004c072f2": "Zamknij czaty boczne",
-  "0bb4b548724209a7": "Otwórz czaty boczne",
+  "113f94797ab87dd9": "Zamknij szczegóły wątku",
+  "93e5dd26c663065f": "Otwórz szczegóły wątku, czeka na Ciebie",
+  "c8d9aa66b3c604cb": "Otwórz szczegóły wątku",
   "195408eb265c7db4": "Zamknij pliki",
   "895fa5806e9d7771": ["Audio · ", ["size"]],
   "b25c8e5689b78802": "Audio",
@@ -13813,10 +13828,38 @@
   "cd31d4062208981f": "Wszyscy dostawcy",
   "7e1628e78b2e4870": "Opcje",
   "9f2a43af80632028": "Nowy czat boczny",
+  "841c1401f26224b3": "Brak czatów bocznych",
+  "77c0f975e83753fb": "Zgłoszenia",
+  "5e953499f2b18f7e": "Brak powiązanych zgłoszeń",
+  "daf10573c4fce155": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Zgłoszenia zmian",
+        "mr": "Merge requesty",
+        "other": "Pull requesty"
+      }
+    ]
+  ],
+  "8c894e7104c16d9b": "Połącz",
+  "e7f20ac81d4d0b5c": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Brak powiązanych zgłoszeń zmian",
+        "mr": "Brak powiązanych merge requestów",
+        "other": "Brak powiązanych pull requestów"
+      }
+    ]
+  ],
+  "255ab092f4de2464": "Otwórz",
+  "07fc1f248643b953": "Otwórz urządzenie",
+  "6fef785f4c58e34e": "Brak otwartych urządzeń",
   "33b3a991b631fde5": ["Otwórz czat boczny ", ["title"]],
   "fb66d39aaa1fec32": ["Otwórz czat boczny ", ["title"], ", wymaga zatwierdzenia"],
   "3ed6c4abd72e6b31": ["Otwórz czat boczny ", ["title"], ", wymaga danych"],
-  "ff1b894426bec808": "Brak czatów bocznych",
   "0393de22f4c75ab3": "Czaty boczne",
   "7f2677966de2725a": ["Workflow ", ["label"], ", ", ["status"]],
   "f59949f88261d67a": "Zwija workflow",

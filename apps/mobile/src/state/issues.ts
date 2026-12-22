@@ -2,18 +2,30 @@ import {
   createIssueEnvironmentAtoms,
   createMergedIssueCandidatesAtoms,
   createMergedIssueListAtoms,
+  linkedIssueAtom,
+  linkedIssueReadMode,
   type IssueCandidatesTarget,
   type IssueListTarget,
 } from "@t3tools/client-runtime/state/issues";
 import { useAtomValue } from "@effect/atom-react";
 import { useMessages } from "gt-react-native";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadIssueLink } from "@t3tools/contracts";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "./atom-registry";
-import { formatEnvironmentQueryError } from "./query";
+import { formatEnvironmentQueryError, useEnvironmentQuery } from "./query";
+import { environmentServerConfigsAtom } from "./server";
 
 export const issueEnvironment = createIssueEnvironmentAtoms(connectionAtomRuntime);
+
+/** The live issue behind a thread's link; null until it loads or where issues aren't offered. */
+export function useLinkedIssueDetail(environmentId: EnvironmentId, link: ThreadIssueLink) {
+  const mode = useAtomValue(environmentServerConfigsAtom, (configs) =>
+    linkedIssueReadMode(configs.get(environmentId)?.environment.capabilities),
+  );
+  return useEnvironmentQuery(mode && linkedIssueAtom(issueEnvironment, environmentId, link, mode))
+    .data;
+}
 
 const mergedIssueLists = createMergedIssueListAtoms(issueEnvironment);
 

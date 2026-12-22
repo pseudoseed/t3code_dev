@@ -19,12 +19,13 @@ import { threadDevicePreviews } from "./threadDevicePreviews";
 const devicePreviewKey = (device: { readonly hostId: string; readonly deviceId: string }) =>
   JSON.stringify([device.hostId, device.deviceId]);
 
-/** The thread's devices as an inspector tab: its running previews, and the host's devices to boot. */
+/** The thread's devices beside the chat: its running previews, and the host's devices to boot. */
 export function ThreadDevicesPane(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly supportEnabled: boolean;
   readonly onOpenPreview: (deviceKey: string) => void;
+  readonly onBack: () => void;
 }) {
   const gt = useGT();
   const state = useEnvironmentQuery(
@@ -83,6 +84,7 @@ export function ThreadDevicesPane(props: {
     <SheetPane surface="screen">
       <AppBar
         title={gt`Devices`}
+        onBack={props.onBack}
         actions={
           ready
             ? [

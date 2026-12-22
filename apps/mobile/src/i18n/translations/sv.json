@@ -12545,6 +12545,20 @@
   "3dc87739c7bec663": "Kunde inte redigera meddelandet",
   "2d70e3b344c65591": "Konversationen kunde inte visas",
   "3931dd33281646aa": "Startar uppgiften…",
+  "3ed9c97f8d57c3ee": "Tråddetaljer",
+  "c5a7399f04534e19": [
+    "Agenter · ",
+    [
+      "liveCount",
+      "plural",
+      {
+        "one": [["liveCount"], " körs"],
+        "other": [["liveCount"], " körs"]
+      }
+    ]
+  ],
+  "39d91c8e1554ca25": ["Visa alla ", ["count"], " agenter"],
+  "0475363ab0dea4b0": "Ny",
   "1e4799a24780496c": "Kopiera promptlänk",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " token"],
   "a2195e7a986c1341": "Väntar",
@@ -12594,10 +12608,9 @@
   "f174b5d3c91658f9": "Tråden flyttas med sin konversation och sin kod, inklusive commits som du inte har pushat och ändringar som inte är committade. Den här kopian blir skrivskyddad.",
   "a87c05459518cd4a": "Ett meddelande väntar fortfarande på att skickas från den här enheten. Skicka eller ta bort det först.",
   "7fa8a4d836b4d075": "Den här datorn har inga länkade datorer. Länka en i Inställningar på datorn eller webben.",
-  "214ba1d02d31c64e": "Stäng enheter",
-  "4954bdbab3ec8dd9": "Öppna enheter",
-  "20f4e1b004c072f2": "Stäng sidochattar",
-  "0bb4b548724209a7": "Öppna sidochattar",
+  "113f94797ab87dd9": "Stäng tråddetaljer",
+  "93e5dd26c663065f": "Öppna tråddetaljer, väntar på dig",
+  "c8d9aa66b3c604cb": "Öppna tråddetaljer",
   "195408eb265c7db4": "Stäng filer",
   "895fa5806e9d7771": ["Ljud · ", ["size"]],
   "b25c8e5689b78802": "Ljud",
@@ -12668,10 +12681,38 @@
   "cd31d4062208981f": "Alla leverantörer",
   "7e1628e78b2e4870": "Alternativ",
   "9f2a43af80632028": "Ny sidochatt",
+  "841c1401f26224b3": "Inga sidochattar",
+  "77c0f975e83753fb": "Ärenden",
+  "5e953499f2b18f7e": "Inga länkade ärenden",
+  "daf10573c4fce155": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Ändringsbegäranden",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ]
+  ],
+  "8c894e7104c16d9b": "Länka",
+  "e7f20ac81d4d0b5c": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Inga länkade ändringsbegäranden",
+        "mr": "Inga länkade merge requests",
+        "other": "Inga länkade pull requests"
+      }
+    ]
+  ],
+  "255ab092f4de2464": "Öppna",
+  "07fc1f248643b953": "Öppna enhet",
+  "6fef785f4c58e34e": "Ingen enhet öppen",
   "33b3a991b631fde5": ["Öppna sidochatten ", ["title"]],
   "fb66d39aaa1fec32": ["Öppna sidochatten ", ["title"], ", behöver godkännande"],
   "3ed6c4abd72e6b31": ["Öppna sidochatten ", ["title"], ", behöver indata"],
-  "ff1b894426bec808": "Inga sidochattar",
   "0393de22f4c75ab3": "Sidochattar",
   "7f2677966de2725a": ["Arbetsflödet ", ["label"], ", ", ["status"]],
   "f59949f88261d67a": "Fäller ihop arbetsflödet",

@@ -140,6 +140,7 @@ On web and desktop, subagents, side chats, and [threads on linked machines](./re
 - Change the default in **Settings → Chat → Open subagents and side chats in**.
 - From a right-panel tab, choose **Open in main view** to promote it.
 - On mobile, they open in the inspector where available, or full screen otherwise.
+- On mobile, **Thread details** lists the thread's agents, side chats, issues, pull requests, background work, and devices. On iPad, open it from the last button in the top bar, which turns yellow when a side chat or background task needs you. On a phone, tap the thread title.
 
 ## Pop a thread out into its own window (beta)
 

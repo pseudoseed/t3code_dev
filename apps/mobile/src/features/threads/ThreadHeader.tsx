@@ -33,6 +33,7 @@ import {
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
 import type { ThreadInspectorMode } from "./thread-inspector-navigation";
+import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { useWorkspaceBackNavigation } from "../layout/workspace/useAndroidWorkspaceNavigation";
 import {
   threadTerminalMenu,
@@ -53,15 +54,18 @@ export function ThreadHeader(props: {
   readonly cwd: string | null;
   readonly inspectorMode: ThreadInspectorMode | null;
   readonly onOpenFilesInspector: () => void;
-  /** iPad: panes the top bar opens beside the chat, each from its own button. */
-  readonly onOpenSideChats?: (() => void) | undefined;
-  readonly onOpenDevices?: (() => void) | undefined;
+  /** iPad: one button for everything attached to the thread. Absent for a draft. */
+  readonly onOpenDetails?: () => void;
+  readonly detailsOpen?: boolean;
+  /** Something in the details waits on the user, so its button stands out. */
+  readonly detailsNeedUser?: boolean;
 }) {
   const gt = useGT();
   const m = useMessages();
   const goBack = useWorkspaceBackNavigation();
   const { layout, toggleAuxiliaryPane } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
+  const { themeVariables } = useAppearancePreferences();
   const gitMenu = useThreadGitMenuDefinition(props.gitControls);
   const terminalMenu = threadTerminalMenu(props.gitControls, m);
   const environmentId = EnvironmentId.make(String(props.gitControls.environmentId));
@@ -77,6 +81,15 @@ export function ThreadHeader(props: {
   const snoozeKey = thread && menu?.snooze ? `${environmentId}:${thread.id}` : null;
   if (customFor !== null && customFor !== snoozeKey) setCustomFor(null);
   const titleMenu: AppBarMenuItem[] = [];
+  // The phone's bar has no room for the button, so details open from the title.
+  if (!layout.usesSplitView && props.onOpenDetails) {
+    titleMenu.push({
+      id: "thread-details",
+      title: gt`Thread details`,
+      icon: "sidebar.right",
+      onPress: props.onOpenDetails,
+    });
+  }
   if (thread && menu && serverConfig) {
     const pin = menu.pin;
     titleMenu.push({
@@ -130,26 +143,19 @@ export function ThreadHeader(props: {
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const filesVisible = props.inspectorMode === "files" && panes.auxiliaryPaneVisible;
   const actions: AppBarAction[] = [];
-  // The bar lays these out right to left: files, side chats, devices. A bar too narrow for all
-  // of them folds the last one, so devices goes first.
-  if (layout.usesSplitView && props.onOpenDevices) {
-    const open = props.inspectorMode === "devices" && panes.auxiliaryPaneVisible;
+  if (layout.usesSplitView && props.onOpenDetails) {
+    const open = props.detailsOpen === true && panes.auxiliaryPaneVisible;
     actions.push({
-      accessibilityLabel: open ? gt`Close devices` : gt`Open devices`,
-      icon: "iphone",
+      accessibilityLabel: open
+        ? gt`Close thread details`
+        : props.detailsNeedUser
+          ? gt`Open thread details, needs you`
+          : gt`Open thread details`,
+      icon: "sidebar.right",
       selected: open,
+      ...(props.detailsNeedUser ? { tintColor: themeVariables["--color-warning-foreground"] } : {}),
       separateBackground: false,
-      onPress: open ? toggleAuxiliaryPane : props.onOpenDevices,
-    });
-  }
-  if (layout.usesSplitView && props.onOpenSideChats) {
-    const open = props.inspectorMode === "side-chats" && panes.auxiliaryPaneVisible;
-    actions.push({
-      accessibilityLabel: open ? gt`Close side chats` : gt`Open side chats`,
-      icon: "bubble.left",
-      selected: open,
-      separateBackground: false,
-      onPress: open ? toggleAuxiliaryPane : props.onOpenSideChats,
+      onPress: open ? toggleAuxiliaryPane : props.onOpenDetails,
     });
   }
   if (props.hasThreadCwd) {

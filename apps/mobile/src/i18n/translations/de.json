@@ -12693,6 +12693,20 @@
   "3dc87739c7bec663": "Nachricht konnte nicht bearbeitet werden",
   "2d70e3b344c65591": "Die Unterhaltung konnte nicht angezeigt werden",
   "3931dd33281646aa": "Aufgabe wird gestartet…",
+  "3ed9c97f8d57c3ee": "Thread-Details",
+  "c5a7399f04534e19": [
+    "Agenten · ",
+    [
+      "liveCount",
+      "plural",
+      {
+        "one": [["liveCount"], " läuft"],
+        "other": [["liveCount"], " laufen"]
+      }
+    ]
+  ],
+  "39d91c8e1554ca25": ["Alle ", ["count"], " Agenten anzeigen"],
+  "0475363ab0dea4b0": "Neu",
   "1e4799a24780496c": "Prompt-Link kopieren",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " Tokens"],
   "a2195e7a986c1341": "Ausstehend",
@@ -12742,10 +12756,9 @@
   "f174b5d3c91658f9": "Der Thread zieht mit seiner Unterhaltung und seinem Code um, einschließlich nicht gepushter Commits und nicht committeter Änderungen. Diese Kopie wird schreibgeschützt.",
   "a87c05459518cd4a": "Auf diesem Gerät wartet noch eine Nachricht auf den Versand. Sende oder verwirf sie zuerst.",
   "7fa8a4d836b4d075": "Dieser Rechner hat keine verknüpften Rechner. Verknüpfe einen in den Einstellungen der Desktop- oder Web-App.",
-  "214ba1d02d31c64e": "Geräte schließen",
-  "4954bdbab3ec8dd9": "Geräte öffnen",
-  "20f4e1b004c072f2": "Nebenchats schließen",
-  "0bb4b548724209a7": "Nebenchats öffnen",
+  "113f94797ab87dd9": "Thread-Details schließen",
+  "93e5dd26c663065f": "Thread-Details öffnen, wartet auf dich",
+  "c8d9aa66b3c604cb": "Thread-Details öffnen",
   "195408eb265c7db4": "Dateien schließen",
   "895fa5806e9d7771": ["Audio · ", ["size"]],
   "b25c8e5689b78802": "Audio",
@@ -12816,10 +12829,38 @@
   "cd31d4062208981f": "Alle Anbieter",
   "7e1628e78b2e4870": "Optionen",
   "9f2a43af80632028": "Neuer Nebenchat",
+  "841c1401f26224b3": "Keine Nebenchats",
+  "77c0f975e83753fb": "Issues",
+  "5e953499f2b18f7e": "Keine verknüpften Issues",
+  "daf10573c4fce155": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Änderungsanfragen",
+        "mr": "Merge Requests",
+        "other": "Pull Requests"
+      }
+    ]
+  ],
+  "8c894e7104c16d9b": "Verknüpfen",
+  "e7f20ac81d4d0b5c": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Keine verknüpften Änderungsanfragen",
+        "mr": "Keine verknüpften Merge Requests",
+        "other": "Keine verknüpften Pull Requests"
+      }
+    ]
+  ],
+  "255ab092f4de2464": "Öffnen",
+  "07fc1f248643b953": "Gerät öffnen",
+  "6fef785f4c58e34e": "Kein Gerät geöffnet",
   "33b3a991b631fde5": ["Nebenchat ", ["title"], " öffnen"],
   "fb66d39aaa1fec32": ["Nebenchat ", ["title"], " öffnen, Genehmigung erforderlich"],
   "3ed6c4abd72e6b31": ["Nebenchat ", ["title"], " öffnen, Eingabe erforderlich"],
-  "ff1b894426bec808": "Keine Nebenchats",
   "0393de22f4c75ab3": "Nebenchats",
   "7f2677966de2725a": ["Workflow ", ["label"], ", ", ["status"]],
   "f59949f88261d67a": "Klappt den Workflow ein",
