@@ -498,38 +498,18 @@ export const DesktopShellEnvironmentSnapshot = Schema.Struct({
   type: Schema.Literal("shellEnvironment"),
   /** A login shell answered with a PATH. It can be a fallback shell, not the user's own. */
   discovered: Schema.Boolean,
-  /** The user's own login shell answered, so this environment holds its telemetry opt-outs. */
+  /** The user's own login shell answered, not a fallback shell. */
   profileKnown: Schema.optionalKey(Schema.Boolean),
   platform: Schema.String,
   environment: ShellEnvironmentPatch,
 });
 export type DesktopShellEnvironmentSnapshot = typeof DesktopShellEnvironmentSnapshot.Type;
 
-/** Why Electron reports that the main window's renderer process is gone. */
-export const DESKTOP_RENDERER_GONE_REASONS = [
-  "abnormal-exit",
-  "killed",
-  "crashed",
-  "oom",
-  "launch-failed",
-  "integrity-failure",
-  "memory-eviction",
-] as const;
-
-/** The main window's renderer process died. It carries the reason only. */
-export const DesktopRendererGoneReport = Schema.Struct({
-  version: Schema.Literal(1),
-  type: Schema.Literal("desktopRendererGone"),
-  reason: Schema.Literals(DESKTOP_RENDERER_GONE_REASONS),
-});
-export type DesktopRendererGoneReport = typeof DesktopRendererGoneReport.Type;
-
 export const DesktopHostTelemetryMessage = Schema.Union([
   DesktopHostTelemetryHello,
   DesktopShellEnvironmentSnapshot,
   DesktopHostTelemetrySnapshot,
   DesktopUpdateStatusReport,
-  DesktopRendererGoneReport,
 ]);
 export type DesktopHostTelemetryMessage = typeof DesktopHostTelemetryMessage.Type;
 
