@@ -8,5 +8,21 @@
   "ember-light",
   "ember-dark",
   "iris-light",
-  "iris-dark"
+  "iris-dark",
+  "midnight-light",
+  "midnight-dark",
+  "mocha-light",
+  "mocha-dark",
+  "rose-light",
+  "rose-dark",
+  "fjord-light",
+  "fjord-dark",
+  "campfire-light",
+  "campfire-dark",
+  "aurora-light",
+  "aurora-dark",
+  "lagoon-light",
+  "lagoon-dark",
+  "voltage-light",
+  "voltage-dark"
 ]

@@ -261,6 +261,7 @@ import {
   useReviewCommentColors,
   type ReviewCommentColors,
 } from "../review/ReviewCommentCard";
+import { useThemeBackdropStops } from "../../components/ThemeBackdrop";
 import { cn } from "../../lib/cn";
 import {
   deriveCenteredContentHorizontalPadding,
@@ -1299,9 +1300,14 @@ const THREAD_MEDIA_VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 0 };
 // The composer and overlays beside the feed keep UIKit from finding it on its own, so
 // register it with the screen controller. Header minimization observes this scroll view.
 function ThreadFeedScrollView(props: ComponentPropsWithRef<typeof Animated.ScrollView>) {
+  // A theme gradient is drawn behind the feed, so the feed stays clear to show it.
+  const backdrop = useThemeBackdropStops() !== null;
   return (
     <NativeScrollViewMarker style={{ flex: 1 }}>
-      <Animated.ScrollView {...props} className={cn(props.className, "bg-screen")} />
+      <Animated.ScrollView
+        {...props}
+        className={cn(props.className, backdrop ? "bg-transparent" : "bg-screen")}
+      />
     </NativeScrollViewMarker>
   );
 }
