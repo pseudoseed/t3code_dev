@@ -53,11 +53,13 @@ export function ThreadHeader(props: {
   readonly cwd: string | null;
   readonly inspectorMode: ThreadInspectorMode | null;
   readonly onOpenFilesInspector: () => void;
+  /** Opens the right column on its last tab. Absent where the thread has no column. */
+  readonly onOpenSidebar?: () => void;
 }) {
   const gt = useGT();
   const m = useMessages();
   const goBack = useWorkspaceBackNavigation();
-  const { toggleAuxiliaryPane } = useAdaptiveWorkspaceLayout();
+  const { layout, toggleAuxiliaryPane } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
   const gitMenu = useThreadGitMenuDefinition(props.gitControls);
   const terminalMenu = threadTerminalMenu(props.gitControls, m);
@@ -127,7 +129,17 @@ export function ThreadHeader(props: {
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const filesVisible = props.inspectorMode === "files" && panes.auxiliaryPaneVisible;
   const actions: AppBarAction[] = [];
-  if (props.hasThreadCwd) {
+  // Beside the chat, the column's own button stands in for Files: files are its first tab.
+  if (layout.usesSplitView && props.onOpenSidebar) {
+    const open = panes.auxiliaryPaneVisible;
+    actions.push({
+      accessibilityLabel: open ? gt`Close right sidebar` : gt`Open right sidebar`,
+      icon: "sidebar.right",
+      selected: open,
+      separateBackground: false,
+      onPress: open ? toggleAuxiliaryPane : props.onOpenSidebar,
+    });
+  } else if (props.hasThreadCwd) {
     actions.push({
       accessibilityLabel: filesVisible ? gt`Close files` : gt`Open files`,
       icon: "folder",

@@ -24,7 +24,6 @@ import {
   useMountedInspectorPanes,
   type InspectorContent,
   type InspectorPane,
-  type InspectorTab,
 } from "./inspector-panes";
 import { InspectorTabStrip } from "./InspectorTabStrip";
 
@@ -48,16 +47,17 @@ function PaneHeader(props: { readonly store: InspectorBarStore }) {
  * insets drop to zero instead of sliding its content under the tabs.
  */
 function PaneTabs(props: {
-  readonly tabs: ReadonlyArray<InspectorTab> | undefined;
+  readonly content: InspectorContent | undefined;
   readonly children: ReactNode;
 }) {
   const barInset = useBarInset();
   const metrics = useNativeColumnLayoutMetrics();
-  if (props.tabs === undefined || props.tabs.length === 0) return props.children;
+  const tabs = props.content?.tabs;
+  if (tabs === undefined || tabs.length === 0) return props.children;
   return (
     <View className="flex-1">
       <View style={{ paddingTop: barInset }}>
-        <InspectorTabStrip tabs={props.tabs} />
+        <InspectorTabStrip tabs={tabs} addItems={props.content?.addItems} />
       </View>
       <View className="flex-1">
         <HeaderHeightContext value={0}>
@@ -74,8 +74,7 @@ function PaneTabs(props: {
 
 function PaneScreenContent(props: {
   readonly pane: InspectorPane;
-  readonly resetKeys: ReadonlyArray<unknown> | undefined;
-  readonly tabs: ReadonlyArray<InspectorTab> | undefined;
+  readonly content: InspectorContent | undefined;
   readonly onClose: () => void;
 }) {
   const gt = useGT();
@@ -83,7 +82,7 @@ function PaneScreenContent(props: {
   const content = (
     <WorkspaceSlotOptionsContext value={slot}>
       <RenderErrorBoundary
-        resetKeys={props.resetKeys}
+        resetKeys={props.content?.resetKeys}
         renderFallback={(fallback) => (
           <RenderFailureView {...fallback} title={gt`The inspector couldn't be displayed`} />
         )}
@@ -97,7 +96,7 @@ function PaneScreenContent(props: {
       <PaneContext value="inspector">
         <PaneHeader store={store} />
         <NativeColumnContent>
-          <PaneTabs tabs={props.tabs}>{content}</PaneTabs>
+          <PaneTabs content={props.content}>{content}</PaneTabs>
         </NativeColumnContent>
       </PaneContext>
     </InspectorCloseContext>
@@ -127,12 +126,7 @@ export function InspectorColumnScreens(props: {
               screenKey={`inspector:${pane.key}`}
               activityMode={active ? "attached" : "detached"}
             >
-              <PaneScreenContent
-                pane={pane}
-                resetKeys={props.content?.resetKeys}
-                tabs={props.content?.tabs}
-                onClose={props.onClose}
-              />
+              <PaneScreenContent pane={pane} content={props.content} onClose={props.onClose} />
               {active ? props.overlay : null}
             </Stack.Screen>
           );
@@ -157,12 +151,7 @@ export function InspectorPanes(props: {
           screenKey={`inspector:${pane.key}`}
           activityMode={pane.key === props.content?.active ? "attached" : "detached"}
         >
-          <PaneScreenContent
-            pane={pane}
-            resetKeys={props.content?.resetKeys}
-            tabs={props.content?.tabs}
-            onClose={props.onClose}
-          />
+          <PaneScreenContent pane={pane} content={props.content} onClose={props.onClose} />
         </Stack.Screen>
       ))}
     </Stack.Host>

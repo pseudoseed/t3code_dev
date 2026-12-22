@@ -19,6 +19,16 @@ export interface InspectorTab {
   readonly onPress: () => void;
 }
 
+/** Something the tab strip's + starts, like desktop's right panel menu. */
+export interface InspectorAddItem {
+  readonly key: string;
+  readonly title: string;
+  readonly icon: string;
+  /** Why it can't start yet; the item stays listed but disabled. */
+  readonly disabledReason?: string | null;
+  readonly onPress: () => void;
+}
+
 /** What a route shows in the workspace's inspector: its panes and the one on screen. */
 export interface InspectorContent {
   readonly panes: ReadonlyArray<InspectorPane>;
@@ -27,6 +37,7 @@ export interface InspectorContent {
   readonly resetKeys?: ReadonlyArray<unknown>;
   /** Drawn above every pane, like desktop's right panel tabs. */
   readonly tabs?: ReadonlyArray<InspectorTab>;
+  readonly addItems?: ReadonlyArray<InspectorAddItem>;
 }
 
 const PREWARM_DELAY_MS = 350;

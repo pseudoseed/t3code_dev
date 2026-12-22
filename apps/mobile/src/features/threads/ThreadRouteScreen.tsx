@@ -141,7 +141,7 @@ import {
 } from "../layout/AdaptiveWorkspaceLayout";
 import { ThreadFileNavigatorPane } from "../files/thread-file-navigator-pane";
 import { InspectorSheetContext } from "../layout/workspace-inspector-sheet";
-import type { InspectorContent, InspectorTab } from "../layout/inspector-panes";
+import type { InspectorAddItem, InspectorContent, InspectorTab } from "../layout/inspector-panes";
 import type { AppSymbolName } from "../../components/ui/AppSymbol";
 import { useThreadDevicePreviewCount } from "../../state/device";
 import {
@@ -1039,6 +1039,11 @@ function ThreadRouteContent(
     setChosenInspectorMode("side-chats");
     showInspector();
   };
+  const handleOpenSidebar = () => {
+    if (inspectorMode !== null) showInspector();
+    else if (selectedThreadCwd !== null) handleOpenFilesInspector();
+    else handleOpenAgentsInspector();
+  };
   const openDevicePreview = (deviceKey?: string) => {
     if (environmentIdRaw === null || threadId === null) return;
     navigation.setParams({
@@ -1052,14 +1057,14 @@ function ThreadRouteContent(
     showInspector();
   };
   // With nothing running the tab lists the host's devices to boot, like desktop's device picker.
-  const handleOpenDevicesInspector = () => {
-    if (devicePreviewCount > 0) {
-      openDevicePreview();
-      return;
-    }
+  const openDeviceList = () => {
     navigation.setParams({ inspector: undefined });
     setChosenInspectorMode("devices");
     showInspector();
+  };
+  const handleOpenDevicesInspector = () => {
+    if (devicePreviewCount > 0) openDevicePreview();
+    else openDeviceList();
   };
   const [startingSideChat, setStartingSideChat] = useState(false);
   const handleNewSideChat = async () => {
@@ -1252,6 +1257,39 @@ function ThreadRouteContent(
     attention: key === "side-chats" && sideChats.some(resolveThreadRequest),
     onPress: tabActions[key],
   }));
+  const inspectorAddItems: InspectorAddItem[] = [
+    ...(sideChatsOffered
+      ? [
+          {
+            key: "side-chat",
+            title: gt`New side chat`,
+            icon: "bubble.left.and.bubble.right",
+            disabledReason: composer.sideChatUnavailableReason,
+            onPress: () => void handleNewSideChat(),
+          },
+        ]
+      : []),
+    ...(!props.inspectorPresentation && selectedThreadProject?.workspaceRoot && canOperateTerminal
+      ? [
+          {
+            key: "terminal",
+            title: gt`New terminal`,
+            icon: "terminal",
+            onPress: () => handleOpenNewTerminal(),
+          },
+        ]
+      : []),
+    ...(tabState.keys.includes("devices")
+      ? [
+          {
+            key: "device",
+            title: gt`Open device`,
+            icon: "iphone",
+            onPress: openDeviceList,
+          },
+        ]
+      : []),
+  ];
   const inspectorContent: InspectorContent | null =
     inspectorMode === null
       ? null
@@ -1278,6 +1316,7 @@ function ThreadRouteContent(
             ...(props.renderInspector ? [{ key: "route", render: props.renderInspector }] : []),
           ],
           tabs: inspectorTabs,
+          addItems: inspectorAddItems,
         };
 
   const handleOpenConnectionEditor = () => {
@@ -1852,6 +1891,7 @@ function ThreadRouteContent(
               cwd={requiresWorktreePath ? selectedThreadWorktreePath : selectedThreadCwd}
               inspectorMode={inspectorMode}
               onOpenFilesInspector={handleOpenFilesInspector}
+              onOpenSidebar={handleOpenSidebar}
               onReturnToThread={props.onReturnToThread}
             />
           )

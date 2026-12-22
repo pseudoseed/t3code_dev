@@ -42,7 +42,9 @@ export function InspectorPanes(props: {
   return (
     <InspectorCloseContext value={props.onClose}>
       <PaneContext value="inspector">
-        {props.content?.tabs?.length ? <InspectorTabStrip tabs={props.content.tabs} /> : null}
+        {props.content?.tabs?.length ? (
+          <InspectorTabStrip tabs={props.content.tabs} addItems={props.content.addItems} />
+        ) : null}
         <View className="flex-1">
           {panes.map((pane) => {
             const visible = pane.key === props.content?.active;
