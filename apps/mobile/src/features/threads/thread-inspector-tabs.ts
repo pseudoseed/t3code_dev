@@ -8,25 +8,29 @@ export type ThreadInspectorTabKey =
   | "devices"
   | "terminal";
 
-/** The column's tabs a thread has content for, like desktop's right panel, and the one on screen. */
+/**
+ * The column's tabs, like desktop's right panel: each one the thread can use shows even while
+ * empty, so it can be started from there. Also returns the one on screen.
+ */
 export function threadInspectorTabs(input: {
   readonly mode: ThreadInspectorMode | null;
   readonly previewTarget: ThreadInspectorTarget | undefined;
   readonly hasCwd: boolean;
-  readonly hasSubagents: boolean;
+  readonly agentsOffered: boolean;
+  readonly sideChatsOffered: boolean;
   readonly sideChatIds: ReadonlyArray<string>;
-  readonly hasDevices: boolean;
-  readonly hasTerminal: boolean;
+  readonly devicesOffered: boolean;
+  readonly terminalOffered: boolean;
 }): {
   readonly keys: ReadonlyArray<ThreadInspectorTabKey>;
   readonly active: ThreadInspectorTabKey | null;
 } {
   const keys: ThreadInspectorTabKey[] = [];
   if (input.hasCwd) keys.push("files", "git");
-  if (input.hasSubagents) keys.push("agents");
-  if (input.sideChatIds.length > 0) keys.push("side-chats");
-  if (input.hasDevices) keys.push("devices");
-  if (input.hasTerminal) keys.push("terminal");
+  if (input.agentsOffered) keys.push("agents");
+  if (input.sideChatsOffered || input.sideChatIds.length > 0) keys.push("side-chats");
+  if (input.devicesOffered) keys.push("devices");
+  if (input.terminalOffered) keys.push("terminal");
   const active = activeTab(input);
   return { keys, active: active !== null && keys.includes(active) ? active : null };
 }
@@ -48,6 +52,7 @@ function activeTab(input: Parameters<typeof threadInspectorTabs>[0]): ThreadInsp
     case "git":
     case "agents":
     case "side-chats":
+    case "devices":
     case "terminal":
       return input.mode;
     default:
