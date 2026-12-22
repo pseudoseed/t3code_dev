@@ -10,7 +10,6 @@ import {
   type InspectorContent,
   type InspectorPane,
 } from "./inspector-panes";
-import { InspectorTabStrip } from "./InspectorTabStrip";
 
 // AppBar draws the bar inline on Android; the slot keeps a pane's options off the thread's route.
 function PaneContent(props: {
@@ -42,9 +41,6 @@ export function InspectorPanes(props: {
   return (
     <InspectorCloseContext value={props.onClose}>
       <PaneContext value="inspector">
-        {props.content?.tabs?.length ? (
-          <InspectorTabStrip tabs={props.content.tabs} addItems={props.content.addItems} />
-        ) : null}
         <View className="flex-1">
           {panes.map((pane) => {
             const visible = pane.key === props.content?.active;

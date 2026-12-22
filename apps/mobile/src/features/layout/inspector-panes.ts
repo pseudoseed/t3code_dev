@@ -1,32 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 
-import type { AppSymbolName } from "../../components/ui/AppSymbol";
-
 export interface InspectorPane {
   readonly key: string;
   readonly render: () => ReactNode;
   /** Opening one of these panes soon mounts the others too, so switching between them is instant. */
   readonly prewarm?: boolean;
-}
-
-export interface InspectorTab {
-  readonly key: string;
-  readonly title: string;
-  readonly icon: AppSymbolName;
-  readonly selected: boolean;
-  /** Something in the tab waits on the user. */
-  readonly attention?: boolean;
-  readonly onPress: () => void;
-}
-
-/** Something the tab strip's + starts, like desktop's right panel menu. */
-export interface InspectorAddItem {
-  readonly key: string;
-  readonly title: string;
-  readonly icon: string;
-  /** Why it can't start yet; the item stays listed but disabled. */
-  readonly disabledReason?: string | null;
-  readonly onPress: () => void;
 }
 
 /** What a route shows in the workspace's inspector: its panes and the one on screen. */
@@ -35,9 +13,6 @@ export interface InspectorContent {
   readonly active: string;
   /** A failed pane renders again when one of these changes. */
   readonly resetKeys?: ReadonlyArray<unknown>;
-  /** Drawn above every pane, like desktop's right panel tabs. */
-  readonly tabs?: ReadonlyArray<InspectorTab>;
-  readonly addItems?: ReadonlyArray<InspectorAddItem>;
 }
 
 const PREWARM_DELAY_MS = 350;

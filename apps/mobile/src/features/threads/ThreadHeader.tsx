@@ -53,8 +53,9 @@ export function ThreadHeader(props: {
   readonly cwd: string | null;
   readonly inspectorMode: ThreadInspectorMode | null;
   readonly onOpenFilesInspector: () => void;
-  /** Opens the right column on its last tab. Absent where the thread has no column. */
-  readonly onOpenSidebar?: () => void;
+  /** iPad: panes the top bar opens beside the chat, each from its own button. */
+  readonly onOpenSideChats?: (() => void) | undefined;
+  readonly onOpenDevices?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -129,17 +130,29 @@ export function ThreadHeader(props: {
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const filesVisible = props.inspectorMode === "files" && panes.auxiliaryPaneVisible;
   const actions: AppBarAction[] = [];
-  // Beside the chat, the column's own button stands in for Files: files are its first tab.
-  if (layout.usesSplitView && props.onOpenSidebar) {
-    const open = panes.auxiliaryPaneVisible;
+  // The bar lays these out right to left: files, side chats, devices. A bar too narrow for all
+  // of them folds the last one, so devices goes first.
+  if (layout.usesSplitView && props.onOpenDevices) {
+    const open = props.inspectorMode === "devices" && panes.auxiliaryPaneVisible;
     actions.push({
-      accessibilityLabel: open ? gt`Close right sidebar` : gt`Open right sidebar`,
-      icon: "sidebar.right",
+      accessibilityLabel: open ? gt`Close devices` : gt`Open devices`,
+      icon: "iphone",
       selected: open,
       separateBackground: false,
-      onPress: open ? toggleAuxiliaryPane : props.onOpenSidebar,
+      onPress: open ? toggleAuxiliaryPane : props.onOpenDevices,
     });
-  } else if (props.hasThreadCwd) {
+  }
+  if (layout.usesSplitView && props.onOpenSideChats) {
+    const open = props.inspectorMode === "side-chats" && panes.auxiliaryPaneVisible;
+    actions.push({
+      accessibilityLabel: open ? gt`Close side chats` : gt`Open side chats`,
+      icon: "bubble.left",
+      selected: open,
+      separateBackground: false,
+      onPress: open ? toggleAuxiliaryPane : props.onOpenSideChats,
+    });
+  }
+  if (props.hasThreadCwd) {
     actions.push({
       accessibilityLabel: filesVisible ? gt`Close files` : gt`Open files`,
       icon: "folder",

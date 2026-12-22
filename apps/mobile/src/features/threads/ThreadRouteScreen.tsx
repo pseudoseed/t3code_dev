@@ -141,8 +141,7 @@ import {
 } from "../layout/AdaptiveWorkspaceLayout";
 import { ThreadFileNavigatorPane } from "../files/thread-file-navigator-pane";
 import { InspectorSheetContext } from "../layout/workspace-inspector-sheet";
-import type { InspectorAddItem, InspectorContent, InspectorTab } from "../layout/inspector-panes";
-import type { AppSymbolName } from "../../components/ui/AppSymbol";
+import type { InspectorContent } from "../layout/inspector-panes";
 import { useThreadDevicePreviewCount } from "../../state/device";
 import {
   reopenedThreadOutcome,
@@ -165,7 +164,6 @@ import { useStartSideChat } from "./useStartSideChat";
 import { ThreadDevicesPane } from "../devices/ThreadDevicesPane";
 import { useThreadStatusAnnouncements } from "./useThreadStatusAnnouncements";
 import type { ThreadInspectorMode, ThreadInspectorTarget } from "./thread-inspector-navigation";
-import { threadInspectorTabs, type ThreadInspectorTabKey } from "./thread-inspector-tabs";
 import { ThreadSideChatsPane } from "./ThreadSideChatsPane";
 import { useOpenLinkedThread } from "./useOpenLinkedThread";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
@@ -902,7 +900,7 @@ function ThreadRouteContent(
     canOperateThread &&
     selectedThread.lineage.sideChat !== true &&
     selectedThread.lineage.relationshipToParent !== "subagent";
-  const sideChatsTabShown = sideChatsOffered || sideChats.length > 0;
+  const sideChatsShown = sideChatsOffered || sideChats.length > 0;
   // The chosen mode survives thread switches; "route" only applies while the route
   // supplies an inspector, which is also the default whenever it does.
   const [chosenInspectorMode, setChosenInspectorMode] = useState<ThreadInspectorMode | null>(null);
@@ -926,7 +924,7 @@ function ThreadRouteContent(
           : chosenInspectorMode;
     if (
       (mode === "terminal" && threadTerminalPane === null) ||
-      (mode === "side-chats" && !sideChatsTabShown)
+      (mode === "side-chats" && !sideChatsShown)
     ) {
       return props.renderInspector === undefined ? null : "route";
     }
@@ -1039,11 +1037,6 @@ function ThreadRouteContent(
     setChosenInspectorMode("side-chats");
     showInspector();
   };
-  const handleOpenSidebar = () => {
-    if (inspectorMode !== null) showInspector();
-    else if (selectedThreadCwd !== null) handleOpenFilesInspector();
-    else handleOpenAgentsInspector();
-  };
   const openDevicePreview = (deviceKey?: string) => {
     if (environmentIdRaw === null || threadId === null) return;
     navigation.setParams({
@@ -1056,15 +1049,15 @@ function ThreadRouteContent(
     });
     showInspector();
   };
-  // With nothing running the tab lists the host's devices to boot, like desktop's device picker.
-  const openDeviceList = () => {
+  // With nothing running the pane lists the host's devices to boot, like desktop's device picker.
+  const handleOpenDevicesInspector = () => {
+    if (devicePreviewCount > 0) {
+      openDevicePreview();
+      return;
+    }
     navigation.setParams({ inspector: undefined });
     setChosenInspectorMode("devices");
     showInspector();
-  };
-  const handleOpenDevicesInspector = () => {
-    if (devicePreviewCount > 0) openDevicePreview();
-    else openDeviceList();
   };
   const [startingSideChat, setStartingSideChat] = useState(false);
   const handleNewSideChat = async () => {
@@ -1212,84 +1205,12 @@ function ThreadRouteContent(
         onClosed={() => setTerminalPane(null)}
       />
     ) : null;
-  const tabState = threadInspectorTabs({
-    mode: inspectorMode,
-    previewTarget,
-    hasCwd: selectedThreadCwd !== null,
-    agentsOffered: !props.inspectorPresentation && selectedThread !== null,
-    sideChatsOffered,
-    sideChatIds,
-    devicesOffered: !props.inspectorPresentation && threadId !== null,
-    terminalOffered:
-      threadTerminalPane !== null ||
-      (!props.inspectorPresentation &&
-        Boolean(selectedThreadProject?.workspaceRoot) &&
-        (canReadTerminal || canOperateTerminal)),
-  });
-  const tabActions: Record<ThreadInspectorTabKey, () => void> = {
-    files: handleOpenFilesInspector,
-    git: handleOpenGitInspector,
-    agents: handleOpenAgentsInspector,
-    "side-chats": handleOpenSideChatsInspector,
-    devices: handleOpenDevicesInspector,
-    terminal: () => {
-      if (threadTerminalPane === null) {
-        handleOpenTerminal();
-        return;
-      }
-      navigation.setParams({ inspector: undefined });
-      setChosenInspectorMode("terminal");
-      showInspector();
-    },
-  };
-  const tabLabels: Record<ThreadInspectorTabKey, { title: string; icon: AppSymbolName }> = {
-    files: { title: gt`Files`, icon: "folder" },
-    git: { title: gt`Git`, icon: "point.topleft.down.curvedto.point.bottomright.up" },
-    agents: { title: gt`Agents`, icon: "person.2" },
-    "side-chats": { title: m(msg("Side chats")), icon: "bubble.left.and.bubble.right" },
-    devices: { title: gt`Devices`, icon: "iphone" },
-    terminal: { title: gt`Terminal`, icon: "terminal" },
-  };
-  const inspectorTabs: InspectorTab[] = tabState.keys.map((key) => ({
-    key,
-    ...tabLabels[key],
-    selected: key === tabState.active,
-    attention: key === "side-chats" && sideChats.some(resolveThreadRequest),
-    onPress: tabActions[key],
-  }));
-  const inspectorAddItems: InspectorAddItem[] = [
-    ...(sideChatsOffered
-      ? [
-          {
-            key: "side-chat",
-            title: gt`New side chat`,
-            icon: "bubble.left.and.bubble.right",
-            disabledReason: composer.sideChatUnavailableReason,
-            onPress: () => void handleNewSideChat(),
-          },
-        ]
-      : []),
-    ...(!props.inspectorPresentation && selectedThreadProject?.workspaceRoot && canOperateTerminal
-      ? [
-          {
-            key: "terminal",
-            title: gt`New terminal`,
-            icon: "terminal",
-            onPress: () => handleOpenNewTerminal(),
-          },
-        ]
-      : []),
-    ...(tabState.keys.includes("devices")
-      ? [
-          {
-            key: "device",
-            title: gt`Open device`,
-            icon: "iphone",
-            onPress: openDeviceList,
-          },
-        ]
-      : []),
-  ];
+  const openPane =
+    previewTarget?.type === "device"
+      ? "devices"
+      : previewTarget?.type === "thread" && sideChatIds.includes(previewTarget.threadId)
+        ? "side-chats"
+        : inspectorMode;
   const inspectorContent: InspectorContent | null =
     inspectorMode === null
       ? null
@@ -1311,12 +1232,10 @@ function ThreadRouteContent(
             { key: "files", render: renderFilesInspector, prewarm: true },
             { key: "git", render: renderGitInspector, prewarm: true },
             { key: "agents", render: renderAgentsInspector },
-            ...(sideChatsTabShown ? [{ key: "side-chats", render: renderSideChatsInspector }] : []),
+            ...(sideChatsShown ? [{ key: "side-chats", render: renderSideChatsInspector }] : []),
             { key: "devices", render: renderDevicesInspector },
             ...(props.renderInspector ? [{ key: "route", render: props.renderInspector }] : []),
           ],
-          tabs: inspectorTabs,
-          addItems: inspectorAddItems,
         };
 
   const handleOpenConnectionEditor = () => {
@@ -1889,9 +1808,10 @@ function ThreadRouteContent(
               activityMenu={activityMenu}
               hasThreadCwd={selectedThreadCwd !== null}
               cwd={requiresWorktreePath ? selectedThreadWorktreePath : selectedThreadCwd}
-              inspectorMode={inspectorMode}
+              inspectorMode={openPane}
               onOpenFilesInspector={handleOpenFilesInspector}
-              onOpenSidebar={handleOpenSidebar}
+              onOpenSideChats={sideChatsShown ? handleOpenSideChatsInspector : undefined}
+              onOpenDevices={handleOpenDevicesInspector}
               onReturnToThread={props.onReturnToThread}
             />
           )
