@@ -831,10 +831,19 @@ export function applyThemeColorPreview(
   }
   applyContextChipVariables(root, colors);
   applyThemeCss(css);
-  // A draft has no published wallpaper, so the stored theme's must not show under it.
+  // A draft has no published wallpaper or gradient, so the stored theme's must not show under it.
   applyThemeBackground(undefined);
+  applyThemeBackdrop(root, undefined);
   setAppliedThemeSyntax(syntax);
   setThemePreviewAppearance(appearance);
+}
+
+const THEME_BACKDROP_VARIABLE = "--theme-backdrop";
+
+function applyThemeBackdrop(root: HTMLElement, stops: ReadonlyArray<string> | undefined): void {
+  if (stops === undefined || stops.length < 2) root.style.removeProperty(THEME_BACKDROP_VARIABLE);
+  else
+    root.style.setProperty(THEME_BACKDROP_VARIABLE, `linear-gradient(135deg, ${stops.join(", ")})`);
 }
 
 export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppearance): void {
@@ -852,14 +861,17 @@ export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppe
   if (palette) {
     root.dataset.themeId = palette.id;
     const mode = appearance ?? legacyThemeMode(theme) ?? palette.appearance;
-    const colors = getThemeColorsForMode(palette, mode) ?? palette.colors;
+    const modeColors = getThemeColorsForMode(palette, mode);
+    const colors = modeColors ?? palette.colors;
     for (const [role, value] of Object.entries(colors) as Array<[ThemeColorRole, string]>) {
       root.style.setProperty(APP_THEME_VARIABLES[role], value);
     }
     applyContextChipVariables(root, colors);
+    applyThemeBackdrop(root, palette.backdrop?.[modeColors === null ? palette.appearance : mode]);
     return;
   }
 
+  applyThemeBackdrop(root, undefined);
   delete root.dataset.themeId;
   for (const variable of Object.values(APP_THEME_VARIABLES)) {
     root.style.removeProperty(variable);
