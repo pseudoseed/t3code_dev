@@ -1,3 +1,5 @@
+import { useSidebarSurfaceClassName } from "../../../components/ThemeBackdrop";
+import { cn } from "../../../lib/cn";
 import { WorkspaceNoTabs } from "./WorkspaceNoTabs";
 import { isSharedSlotTab } from "./navigation-tab-order";
 import { SharedSlotTitle } from "./SharedSlotTitle";
@@ -142,6 +144,7 @@ function WorkspaceRootContent() {
                 : 16
               : WORKSPACE_DOCK.height + WORKSPACE_DOCK.bottomGap + 16);
   const sectionCompose = useSectionHeaderCompose();
+  const sidebarClassName = useSidebarSurfaceClassName();
   const usageComposeButton =
     sectionCompose !== null ? (
       <Toolbar.Button
@@ -157,7 +160,7 @@ function WorkspaceRootContent() {
   return (
     <WorkspaceTabsContext value={context}>
       <View
-        className={sidebarPicker ? "flex-1 bg-drawer" : "flex-1 bg-screen"}
+        className={cn("flex-1", sidebarPicker ? sidebarClassName : "bg-screen")}
         onLayout={releaseLaunchSplash}
       >
         <NativeStackScreenOptions

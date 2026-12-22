@@ -843,7 +843,7 @@ const THEME_BACKDROP_VARIABLE = "--theme-backdrop";
 function applyThemeBackdrop(root: HTMLElement, stops: ReadonlyArray<string> | undefined): void {
   if (stops === undefined || stops.length < 2) root.style.removeProperty(THEME_BACKDROP_VARIABLE);
   else
-    root.style.setProperty(THEME_BACKDROP_VARIABLE, `linear-gradient(135deg, ${stops.join(", ")})`);
+    root.style.setProperty(THEME_BACKDROP_VARIABLE, `linear-gradient(180deg, ${stops.join(", ")})`);
 }
 
 export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppearance): void {

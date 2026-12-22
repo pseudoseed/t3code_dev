@@ -45,11 +45,14 @@ export function getThreadListRowAppearance(
   theme: MobileThemeVariables,
   sidebarPane: boolean,
   selected: boolean,
+  /** The sidebar column draws a theme gradient, so unselected rows leave it visible. */
+  clear = false,
 ) {
+  const drawerColor = clear ? "transparent" : theme["--color-drawer"];
   const selectedBackgroundColor = theme["--color-thread-selected"];
   const style: ViewStyle | undefined = sidebarPane
     ? {
-        backgroundColor: selected ? selectedBackgroundColor : theme["--color-drawer"],
+        backgroundColor: selected ? selectedBackgroundColor : drawerColor,
         borderRadius: THREAD_LIST_SIDEBAR_ROW_STYLE.borderRadius,
       }
     : undefined;
@@ -77,11 +80,11 @@ export function getThreadListRowAppearance(
     style,
     cardStyle: sidebarPane ? { ...style, ...THREAD_LIST_SIDEBAR_ROW_STYLE } : undefined,
     swipeContainerStyle,
-    swipeBackgroundColor: theme[sidebarPane ? "--color-drawer" : "--color-screen"],
+    swipeBackgroundColor: sidebarPane ? drawerColor : theme["--color-screen"],
     providerIconSurfaceColor: sidebarPane
       ? selected
         ? selectedBackgroundColor
-        : theme["--color-drawer"]
+        : drawerColor
       : theme["--color-screen"],
   };
 }
