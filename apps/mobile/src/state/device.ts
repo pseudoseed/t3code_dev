@@ -26,6 +26,17 @@ const threadDevicePreviewCountAtom = Atom.family((key: string) => {
 
 const noDevicePreviewsAtom = Atom.make(0);
 
+/** Mounted while a device picker shows, so the host lists its simulators and emulators again. */
+export const deviceListProbeAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get) =>
+    deviceEnvironment.list.run(get.registry, { environmentId, input: {} }).pipe(Effect.ignore),
+  ).pipe(Atom.withLabel(`mobile-device-list-probe:${environmentId}`)),
+);
+
+export const noDeviceListProbeAtom = Atom.make(AsyncResult.initial<void, never>()).pipe(
+  Atom.withLabel("mobile-device-list-probe:none"),
+);
+
 /** How many device previews belong to the thread. */
 export function useThreadDevicePreviewCount(input: {
   readonly environmentId: EnvironmentId | null;

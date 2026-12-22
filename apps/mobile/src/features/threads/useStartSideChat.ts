@@ -47,8 +47,8 @@ export type SideChatMessage = Pick<
 > & { readonly titleSeed: string };
 
 /**
- * Forks `source` at its latest stable point into a side chat, sends `message` there, and opens
- * it like any linked thread. Resolves false when the side chat did not start. `settings` are
+ * Forks `source` at its latest stable point into a side chat, sends `message` there (none
+ * leaves it empty to type in, like desktop's new side chat), and opens it like any linked thread. Resolves false when the side chat did not start. `settings` are
  * what the parent's composer would send, which its thread gets only on its next send.
  */
 export function useStartSideChat() {
@@ -71,7 +71,7 @@ export function useStartSideChat() {
 
   const start = async (
     source: ScopedThreadRef,
-    message: SideChatMessage,
+    message: SideChatMessage | null,
     settings: { readonly runtimeMode: RuntimeMode; readonly modelSelection: ModelSelection },
     reuseUnconfirmed = true,
   ): Promise<boolean> => {
@@ -146,6 +146,10 @@ export function useStartSideChat() {
         return false;
       }
     }
+    if (message === null) {
+      openLinkedThread({ environmentId: source.environmentId, threadId: targetThreadId });
+      return true;
+    }
     const { titleSeed, ...content } = message;
     const turn = await startTurn({
       environmentId: source.environmentId,
@@ -179,7 +183,7 @@ export function useStartSideChat() {
   };
   return (
     source: ScopedThreadRef,
-    message: SideChatMessage,
+    message: SideChatMessage | null,
     settings: { readonly runtimeMode: RuntimeMode; readonly modelSelection: ModelSelection },
   ) => start(source, message, settings);
 }

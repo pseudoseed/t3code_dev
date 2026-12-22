@@ -11,6 +11,7 @@ export type ThreadInspectorMode =
   | "files"
   | "agents"
   | "side-chats"
+  | "devices"
   | "preview"
   | "terminal";
 

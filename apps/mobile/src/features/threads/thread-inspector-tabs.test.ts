@@ -6,36 +6,52 @@ const base = {
   mode: null,
   previewTarget: undefined,
   hasCwd: true,
-  hasSubagents: false,
+  agentsOffered: true,
+  sideChatsOffered: true,
   sideChatIds: [],
-  hasDevices: false,
-  hasTerminal: false,
+  devicesOffered: true,
+  terminalOffered: true,
 } as const;
 const thread = (threadId: string) => ({ type: "thread", environmentId: "env", threadId }) as const;
 
 describe("threadInspectorTabs", () => {
-  it("shows only the tabs the thread has content for", () => {
-    expect(threadInspectorTabs(base).keys).toEqual(["files", "git"]);
+  it("shows every tab the thread can use while it is still empty", () => {
+    expect(threadInspectorTabs(base).keys).toEqual([
+      "files",
+      "git",
+      "agents",
+      "side-chats",
+      "devices",
+      "terminal",
+    ]);
     expect(
       threadInspectorTabs({
         ...base,
-        hasSubagents: true,
-        sideChatIds: ["side"],
-        hasDevices: true,
-        hasTerminal: true,
+        hasCwd: false,
+        sideChatsOffered: false,
+        devicesOffered: false,
+        terminalOffered: false,
       }).keys,
-    ).toEqual(["files", "git", "agents", "side-chats", "devices", "terminal"]);
-    expect(threadInspectorTabs({ ...base, hasCwd: false }).keys).toEqual([]);
+    ).toEqual(["agents"]);
+  });
+
+  it("keeps side chats a thread already has when it can't start more", () => {
+    expect(
+      threadInspectorTabs({ ...base, sideChatsOffered: false, sideChatIds: ["side"] }).keys,
+    ).toContain("side-chats");
   });
 
   it("selects the tab of the pane on screen", () => {
     expect(threadInspectorTabs({ ...base, mode: "route" }).active).toBe("files");
-    expect(threadInspectorTabs({ ...base, mode: "git" }).active).toBe("git");
-    expect(threadInspectorTabs({ ...base, mode: "agents" }).active).toBeNull();
+    expect(threadInspectorTabs({ ...base, mode: "devices" }).active).toBe("devices");
+    expect(threadInspectorTabs({ ...base, mode: "side-chats" }).active).toBe("side-chats");
+    expect(
+      threadInspectorTabs({ ...base, mode: "agents", agentsOffered: false }).active,
+    ).toBeNull();
   });
 
   it("maps a preview back to the tab it was opened from", () => {
-    const tabs = { ...base, hasSubagents: true, sideChatIds: ["side"], hasDevices: true };
+    const tabs = { ...base, sideChatIds: ["side"] };
     const device = { type: "device", environmentId: "env", threadId: "parent" } as const;
     expect(threadInspectorTabs({ ...tabs, previewTarget: device }).active).toBe("devices");
     expect(threadInspectorTabs({ ...tabs, previewTarget: thread("side") }).active).toBe(

@@ -1,20 +1,27 @@
 import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { T, useGT } from "gt-react-native";
-import { Pressable, ScrollView } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { AppBar } from "../../components/ui/AppBar";
 import { AppText as Text } from "../../components/ui/AppText";
+import { Button } from "../../components/ui/Button";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { Menu } from "../../components/ui/Menu";
 import { SheetPane } from "../../components/ui/SheetPane";
 import { useThreadListActions } from "../home/useThreadListActions";
 import { SideChatNeedsDot, sideChatOpenLabel } from "./ThreadSideChatsRow";
 
-/** The thread's side chats as an inspector tab; one opens in the same column. */
+/**
+ * The thread's side chats as an inspector tab; one opens in the same column. `unavailableReason`
+ * says why a new one can't start yet.
+ */
 export function ThreadSideChatsPane(props: {
   readonly sideChats: ReadonlyArray<EnvironmentThreadShell>;
   readonly onOpen: (sideChat: EnvironmentThreadShell) => void;
+  readonly onNew: () => void;
+  readonly starting: boolean;
+  readonly unavailableReason: string | null;
 }) {
   const gt = useGT();
   const { confirmDeleteThread } = useThreadListActions();
@@ -25,8 +32,22 @@ export function ThreadSideChatsPane(props: {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-1 px-3 py-2"
       >
+        <View className="items-start gap-2 px-1 pb-2">
+          <Button
+            label={gt`New side chat`}
+            icon="plus"
+            tone="secondary"
+            size="compact"
+            loading={props.starting}
+            disabled={props.starting || props.unavailableReason !== null}
+            onPress={props.onNew}
+          />
+          {props.unavailableReason !== null ? (
+            <Text className="text-sm text-foreground-muted">{props.unavailableReason}</Text>
+          ) : null}
+        </View>
         {props.sideChats.length === 0 ? (
-          <Text className="pt-6 text-center text-sm text-foreground-muted">
+          <Text className="pt-4 text-center text-sm text-foreground-muted">
             <T>No side chats</T>
           </Text>
         ) : null}
