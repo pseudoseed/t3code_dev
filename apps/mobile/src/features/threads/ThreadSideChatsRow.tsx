@@ -4,6 +4,7 @@ import { T, useGT } from "gt-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
+import { useHasThemeBackdrop } from "../../components/ThemeBackdrop";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { Menu } from "../../components/ui/Menu";
 import { cn } from "../../lib/cn";
@@ -22,12 +23,15 @@ export function ThreadSideChatsRow(props: {
   const openLinkedThread = useOpenLinkedThread();
   const { confirmDeleteThread } = useThreadListActions();
   const gt = useGT();
+  const overBackdrop = useHasThemeBackdrop();
   if (sideChats.length === 0) return null;
   return (
     <View
       className={cn(
         "flex-row items-center gap-2 bg-thread-canvas",
         props.onClose ? "pl-1" : "py-2 pl-4",
+        // Over a backdrop this bar would read as a flat strip cut out of the picture.
+        overBackdrop && "rounded-2xl",
       )}
     >
       {props.onClose ? (

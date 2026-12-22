@@ -1,6 +1,6 @@
 import type { ThreadGroupRow } from "@t3tools/client-runtime/state/thread-groups";
 import { useAtomValue } from "@effect/atom-react";
-import { useThemeBackdropStyle } from "../../components/ThemeBackdrop";
+import { useHasThemeBackdrop } from "../../components/ThemeBackdrop";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ThreadRowProviderInstance } from "./thread-provider-instance";
 import {
@@ -1093,7 +1093,7 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
   const theme = useUniwindTheme();
   const sidebarPane = props.pane === "sidebar";
   const selected = props.selected ?? false;
-  const clear = useThemeBackdropStyle() !== undefined;
+  const clear = useHasThemeBackdrop();
   const rowAppearance = getThreadListRowAppearance(theme, sidebarPane, selected, clear);
   const gt = useGT();
   const m = useMessages();
@@ -1444,7 +1444,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const sidebarPane = props.pane === "sidebar";
   const selected = props.selected === true;
   const grouped = props.outline !== undefined;
-  const clear = useThemeBackdropStyle() !== undefined;
+  const clear = useHasThemeBackdrop();
   const rowAppearance = getThreadListRowAppearance(theme, sidebarPane, selected, clear);
 
   const swipeContainerStyle =

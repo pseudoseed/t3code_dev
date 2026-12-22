@@ -1,11 +1,13 @@
 import { msg, useGT, useMessages, type Msg } from "gt-react-native";
+import { Image } from "expo-image";
 import { memo, useId } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { ScopedTheme, ScopedVariables } from "uniwind";
 
 import { mixThemePreviewBase, THEME_PREVIEW_RENDER_SPECS } from "@t3tools/shared/themePreview";
 
+import { themeScene } from "../../../../components/themeScenes";
 import { SymbolView } from "../../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../../components/ui/AppText";
 import {
@@ -140,6 +142,8 @@ function ThemeCard(props: {
   readonly themeId: MobileThemeId;
 }) {
   const gt = useGT();
+  const { themeAppearance } = useAppearancePreferences();
+  const scene = themeScene(props.themeId, themeAppearance);
   const choice = (appearance: MobileThemeAppearance, selected: boolean) => (
     <Pressable
       accessibilityHint={
@@ -177,7 +181,7 @@ function ThemeCard(props: {
   );
 
   return (
-    <View className="min-w-36 flex-1 basis-[47%] gap-3 rounded-[24px] border border-border bg-grouped-card px-2 py-4">
+    <View className="min-w-36 flex-1 basis-[47%] gap-3 overflow-hidden rounded-[24px] border border-border bg-grouped-card px-2 py-4">
       <Pressable
         accessibilityHint={gt`Sets both light and dark appearances`}
         accessibilityLabel={gt`${{ theme: props.label }} theme`}
@@ -190,6 +194,15 @@ function ThemeCard(props: {
         disabled={props.disabled}
         onPress={props.onSelectBoth}
       />
+      {scene === undefined ? null : (
+        <Image
+          source={scene}
+          contentFit="cover"
+          contentPosition="bottom right"
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+        />
+      )}
       <View className="flex-row items-center justify-center gap-2 py-1" pointerEvents="box-none">
         {choice("light", props.lightSelected)}
         {choice("dark", props.darkSelected)}

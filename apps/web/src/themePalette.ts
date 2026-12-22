@@ -71,6 +71,7 @@ import {
 } from "@t3tools/client-runtime/errors";
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { applyThemeBackground } from "./themeBackground";
+import { themeSceneUrl } from "./themeScenes";
 import { applyThemeCss } from "./themeCss";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
 
@@ -833,17 +834,36 @@ export function applyThemeColorPreview(
   applyThemeCss(css);
   // A draft has no published wallpaper or gradient, so the stored theme's must not show under it.
   applyThemeBackground(undefined);
-  applyThemeBackdrop(root, undefined);
+  applyThemeBackdrop(root, undefined, appearance);
   setAppliedThemeSyntax(syntax);
   setThemePreviewAppearance(appearance);
 }
 
 const THEME_BACKDROP_VARIABLE = "--theme-backdrop";
+const THEME_PANEL_BACKDROP_VARIABLE = "--theme-panel-backdrop";
 
-function applyThemeBackdrop(root: HTMLElement, stops: ReadonlyArray<string> | undefined): void {
-  if (stops === undefined || stops.length < 2) root.style.removeProperty(THEME_BACKDROP_VARIABLE);
-  else
-    root.style.setProperty(THEME_BACKDROP_VARIABLE, `linear-gradient(180deg, ${stops.join(", ")})`);
+function applyThemeBackdrop(
+  root: HTMLElement,
+  palette: ThemeDefinition | undefined,
+  appearance: ThemeAppearance,
+): void {
+  const stops = palette?.backdrop?.[appearance];
+  const scene = palette?.scene && themeSceneUrl(palette.id, appearance);
+  root.style.removeProperty(THEME_BACKDROP_VARIABLE);
+  root.style.removeProperty(THEME_PANEL_BACKDROP_VARIABLE);
+  delete root.dataset.themeGradient;
+  if (scene) {
+    root.style.setProperty(THEME_BACKDROP_VARIABLE, `url("${scene}")`);
+  } else if (stops !== undefined && stops.length > 1) {
+    const gradient = `linear-gradient(180deg, ${stops.join(", ")})`;
+    const tint = palette?.panelTint?.[appearance] ?? "transparent";
+    root.style.setProperty(THEME_BACKDROP_VARIABLE, gradient);
+    root.style.setProperty(
+      THEME_PANEL_BACKDROP_VARIABLE,
+      `linear-gradient(${tint}, ${tint}), ${gradient}`,
+    );
+    root.dataset.themeGradient = "";
+  }
 }
 
 export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppearance): void {
@@ -867,11 +887,11 @@ export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppe
       root.style.setProperty(APP_THEME_VARIABLES[role], value);
     }
     applyContextChipVariables(root, colors);
-    applyThemeBackdrop(root, palette.backdrop?.[modeColors === null ? palette.appearance : mode]);
+    applyThemeBackdrop(root, palette, modeColors === null ? palette.appearance : mode);
     return;
   }
 
-  applyThemeBackdrop(root, undefined);
+  applyThemeBackdrop(root, undefined, "light");
   delete root.dataset.themeId;
   for (const variable of Object.values(APP_THEME_VARIABLES)) {
     root.style.removeProperty(variable);
