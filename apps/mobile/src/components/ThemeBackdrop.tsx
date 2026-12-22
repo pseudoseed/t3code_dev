@@ -4,6 +4,7 @@ import { useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 
 import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
+import { useNativeLayoutMetrics } from "../native/native-layout-metrics";
 import { themeScene } from "./themeScenes";
 import { usePaneRole } from "./ui/Pane";
 
@@ -68,7 +69,9 @@ export function ThemeBackdrop(props: { readonly className: string }) {
  * sits on the window's bottom right, where the drawing is; its top fades into the canvas color.
  */
 function ThemeScene(props: { readonly source: number }) {
-  const window = useWindowDimensions();
+  // After an iPad rotation, React Native's dimensions still hold the previous orientation's.
+  const dimensions = useWindowDimensions();
+  const window = useNativeLayoutMetrics() ?? dimensions;
   const frame = useRef<ComponentRef<typeof View>>(null);
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
   // The inspector is laid out off screen and slides in unmeasured, but always ends at the corner.
@@ -78,7 +81,8 @@ function ThemeScene(props: { readonly source: number }) {
   return (
     <View
       ref={frame}
-      style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}
+      // The picture's top fades into the canvas color, so a tall window continues in it.
+      className="absolute inset-0 overflow-hidden bg-screen"
       onLayout={() => frame.current?.measureInWindow((x, y) => setOrigin({ x, y }))}
     >
       <Image
