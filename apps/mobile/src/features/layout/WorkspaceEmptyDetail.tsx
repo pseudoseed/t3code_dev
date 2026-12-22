@@ -1,4 +1,5 @@
 import { T, useGT } from "gt-react-native";
+import { useHasThemeBackdrop } from "../../components/ThemeBackdrop";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { Platform, Pressable, View } from "react-native";
 
@@ -15,6 +16,7 @@ export function WorkspaceEmptyDetail(props: {
   readonly onAddConnection?: () => void;
 }) {
   const gt = useGT();
+  const clear = useHasThemeBackdrop();
   const pullRequests = props.tab === "pullRequests";
   const issues = props.tab === "issues";
   const settings = props.tab === "settings";
@@ -24,7 +26,7 @@ export function WorkspaceEmptyDetail(props: {
     <ScreenContent surface="screen">
       <View
         className={
-          Platform.OS === "android"
+          Platform.OS === "android" || clear
             ? "flex-1 items-center justify-center px-10"
             : "flex-1 items-center justify-center bg-screen px-10"
         }

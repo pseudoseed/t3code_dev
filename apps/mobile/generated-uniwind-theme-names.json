@@ -24,5 +24,17 @@
   "lagoon-light",
   "lagoon-dark",
   "voltage-light",
-  "voltage-dark"
+  "voltage-dark",
+  "group-b-light",
+  "group-b-dark",
+  "snow-stage-light",
+  "snow-stage-dark",
+  "avant-light",
+  "avant-dark",
+  "hot-hatch-light",
+  "hot-hatch-dark",
+  "forecourt-light",
+  "forecourt-dark",
+  "cutaway-light",
+  "cutaway-dark"
 ]

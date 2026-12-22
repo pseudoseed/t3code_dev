@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 
-import { useThemeBackdropStyle } from "../../components/ThemeBackdrop";
+import { ThemeBackdrop } from "../../components/ThemeBackdrop";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText } from "../../components/ui/AppText";
 import { cn } from "../../lib/cn";
@@ -26,7 +26,6 @@ export function RecentSearchList(props: {
 }) {
   const gt = useGT();
   const { queries, clear } = useThreadSearchHistory();
-  const backdrop = useThemeBackdropStyle();
   if (!props.active || queries.length === 0) return null;
 
   const horizontalPadding = Platform.OS === "ios" && props.surface !== "drawer" ? 30 : 20;
@@ -38,8 +37,8 @@ export function RecentSearchList(props: {
         "absolute inset-0 z-10",
         props.surface === "drawer" ? "bg-drawer" : "bg-screen",
       )}
-      style={props.surface === "drawer" ? backdrop : undefined}
     >
+      {props.surface === "drawer" ? <ThemeBackdrop className="absolute inset-0" /> : null}
       <NativeScrollView
         style={{ flex: 1 }}
         accessibilityLabel={gt`Recent searches`}

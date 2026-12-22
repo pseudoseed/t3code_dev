@@ -1,27 +1,79 @@
 import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
-import { View, type ViewStyle } from "react-native";
+import { Image } from "expo-image";
+import { useRef, useState, type ComponentRef } from "react";
+import { StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 
 import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
+import { themeScene } from "./themeScenes";
+import { usePaneRole } from "./ui/Pane";
 
-/**
- * The active theme's gradient as a view style, or undefined when it has none. It runs straight
- * down, so equally tall columns side by side read as one gradient.
- */
-export function useThemeBackdropStyle(): ViewStyle | undefined {
+const SCENE_ASPECT = 3 / 2;
+
+/** What the active theme draws behind the app: a gradient, a scene or nothing. */
+function useThemeBackdrop(): {
+  readonly gradient: ViewStyle | undefined;
+  readonly scene: number | undefined;
+} {
   const { themeId, themeAppearance } = useAppearancePreferences();
   const stops = BUILT_IN_THEMES.find((theme) => theme.id === themeId)?.backdrop?.[themeAppearance];
-  return stops === undefined
-    ? undefined
-    : { experimental_backgroundImage: `linear-gradient(180deg, ${stops.join(", ")})` };
+  return {
+    // Straight down, so equally tall columns side by side read as one gradient.
+    gradient:
+      stops === undefined
+        ? undefined
+        : { experimental_backgroundImage: `linear-gradient(180deg, ${stops.join(", ")})` },
+    scene: themeScene(themeId, themeAppearance),
+  };
 }
 
-/** The thread list column's surface: clear over a theme gradient, which the column draws itself. */
+/** Whether surfaces over the backdrop should stay clear to show it. */
+export function useHasThemeBackdrop(): boolean {
+  const { gradient, scene } = useThemeBackdrop();
+  return gradient !== undefined || scene !== undefined;
+}
+
+/** The thread list column's surface: clear over a backdrop, which the column draws itself. */
 export function useSidebarSurfaceClassName(): "bg-drawer" | "bg-transparent" {
-  return useThemeBackdropStyle() === undefined ? "bg-drawer" : "bg-transparent";
+  return useHasThemeBackdrop() ? "bg-transparent" : "bg-drawer";
 }
 
-/** The canvas behind the conversation, with the active theme's gradient when it has one. */
+/** The canvas behind the app's columns and conversation, with the active theme's backdrop. */
 export function ThemeBackdrop(props: { readonly className: string }) {
-  const style = useThemeBackdropStyle();
-  return <View pointerEvents="none" className={props.className} style={style} />;
+  const { gradient, scene } = useThemeBackdrop();
+  return (
+    <View pointerEvents="none" className={props.className} style={gradient}>
+      {scene === undefined ? null : <ThemeScene source={scene} />}
+    </View>
+  );
+}
+
+/**
+ * The part of the window's scene behind this view, so columns side by side show one picture. It
+ * sits on the window's bottom right, where the drawing is; its top fades into the canvas color.
+ */
+function ThemeScene(props: { readonly source: number }) {
+  const window = useWindowDimensions();
+  const frame = useRef<ComponentRef<typeof View>>(null);
+  const [origin, setOrigin] = useState({ x: 0, y: 0 });
+  // The inspector is laid out off screen and slides in unmeasured, but always ends at the corner.
+  const inspector = usePaneRole() === "inspector";
+  const width = Math.max(window.width, window.height * 0.8);
+  const height = width / SCENE_ASPECT;
+  return (
+    <View
+      ref={frame}
+      style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}
+      onLayout={() => frame.current?.measureInWindow((x, y) => setOrigin({ x, y }))}
+    >
+      <Image
+        source={props.source}
+        style={[
+          { position: "absolute", width, height },
+          inspector
+            ? { right: 0, bottom: 0 }
+            : { left: window.width - width - origin.x, top: window.height - height - origin.y },
+        ]}
+      />
+    </View>
+  );
 }

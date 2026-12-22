@@ -20,7 +20,15 @@ import {
   type NativeStackNavigatorProps,
   type NativeStackTypeBag,
 } from "@react-navigation/native-stack";
-import { Fragment, use, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  Fragment,
+  use,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { withKnownPullRequestSummary } from "../../state/use-thread-pr";
 import {
   currentWorkspaceSelections,
@@ -267,6 +275,14 @@ function WorkspaceColumns(
       keys: headerOnly ? new Set() : new Set(props.detail.map((route) => route.key)),
     });
   const inspector = use(NativeWorkspaceInspectorContext);
+  const [inspectorShown, setInspectorShown] = useState(inspector.visible);
+  if (inspector.visible && !inspectorShown) setInspectorShown(true);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- UIKit keeps the column's space reserved on a page that arrives in the same commit as the hide
+  useEffect(() => {
+    if (inspector.visible) return;
+    const frame = requestAnimationFrame(() => setInspectorShown(false));
+    return () => cancelAnimationFrame(frame);
+  }, [inspector.visible]);
   const hideInspector = () => {
     if (inspector.visible) toggleAuxiliaryPane();
   };
@@ -368,7 +384,7 @@ function WorkspaceColumns(
       }}
       displayModeButtonVisibility="never"
       presentsWithGesture
-      showInspector={inspector.visible}
+      showInspector={inspectorShown}
       onInspectorHide={hideInspector}
       columnMetrics={{
         minimumPrimaryColumnWidth: layout.variant === "medium" ? primaryColumnWidth : 280,

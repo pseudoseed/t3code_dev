@@ -17,13 +17,19 @@ const cases = BUILT_IN_THEMES.flatMap((theme) =>
   (["light", "dark"] as const).flatMap((appearance) => {
     const colors = getThemeColorsForAppearance(theme, appearance);
     if (colors === null) return [];
-    const backgrounds = [colors.canvas, ...(theme.backdrop?.[appearance] ?? [])];
-    return [{ name: `${theme.id} ${appearance}`, colors, backgrounds }];
+    const backgrounds = [
+      colors.canvas,
+      ...(theme.backdrop?.[appearance] ?? []),
+      ...(theme.scene ? [theme.scene[appearance]] : []),
+    ];
+    return [
+      { name: `${theme.id} ${appearance}`, colors, backgrounds, scene: theme.scene?.[appearance] },
+    ];
   }),
 );
 
 describe("built-in themes", () => {
-  it.each(cases)("$name keeps text readable on its canvas and gradient", (theme) => {
+  it.each(cases)("$name keeps text readable on its canvas, gradient and scene", (theme) => {
     for (const background of theme.backgrounds) {
       expect(contrast(theme.colors.text, background)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(theme.colors.textMuted, background)).toBeGreaterThanOrEqual(3);
@@ -33,6 +39,13 @@ describe("built-in themes", () => {
       expect(contrast(theme.colors.sidebarMutedForeground, background)).toBeGreaterThanOrEqual(3);
     }
   });
+
+  it.each(cases.filter((theme) => theme.scene !== undefined))(
+    "$name keeps small gray text readable on its scene",
+    (theme) => {
+      expect(contrast(theme.colors.textMuted, theme.scene!)).toBeGreaterThanOrEqual(4);
+    },
+  );
 
   it.each(cases)("$name keeps message text readable on its bubble", (theme) => {
     expect(

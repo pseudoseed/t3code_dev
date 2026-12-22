@@ -45,7 +45,7 @@ export function getThreadListRowAppearance(
   theme: MobileThemeVariables,
   sidebarPane: boolean,
   selected: boolean,
-  /** The sidebar column draws a theme gradient, so unselected rows leave it visible. */
+  /** The sidebar column draws a theme backdrop, so unselected rows leave it visible. */
   clear = false,
 ) {
   const drawerColor = clear ? "transparent" : theme["--color-drawer"];

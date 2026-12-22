@@ -12,6 +12,12 @@ export const BUILT_IN_THEME_IDS = [
   "aurora",
   "lagoon",
   "voltage",
+  "group-b",
+  "snow-stage",
+  "avant",
+  "hot-hatch",
+  "forecourt",
+  "cutaway",
 ] as const;
 
 export const MOBILE_DEFAULT_THEME_ID = "t3-code";
@@ -129,6 +135,11 @@ export type ThemeDefinition = Readonly<{
    * appearance. Text sits on every stop, so themePalettes.test.ts checks contrast on each.
    */
   backdrop?: Readonly<Partial<Record<ThemeAppearance, ReadonlyArray<string>>>>;
+  /**
+   * Set when the theme draws the picture `assets/theme-scenes/<id>-<appearance>.webp` behind the
+   * app. The value is the picture's pixel hardest to read on, so tests can check text against it.
+   */
+  scene?: Readonly<Record<ThemeAppearance, string>>;
   managed?: boolean;
   /** Custom styles for web and desktop. */
   css?: string;
@@ -2017,6 +2028,255 @@ const VOLTAGE_THEME: ThemeDefinition = {
   backdrop: { dark: ["#02131b", "#104239", "#122a35"] },
 };
 
+type SceneTokens = Readonly<
+  Record<
+    "bg" | "surface" | "text" | "muted" | "accent" | "accentFg" | "bubble" | "code" | "border",
+    string
+  >
+>;
+
+/** Fills every role from a scene's few colors; status and search colors stay the defaults. */
+function sceneColors(base: ThemeColors, c: SceneTokens): ThemeColors {
+  return {
+    ...base,
+    canvas: c.bg,
+    chrome: c.bg,
+    toolbar: c.bg,
+    toolbarForeground: c.text,
+    toolbarBorder: c.border,
+    toolbarControl: c.surface,
+    toolbarControlForeground: c.text,
+    toolbarControlHover: c.bubble,
+    surface: c.surface,
+    surfaceRaised: c.surface,
+    surfaceOverlay: c.surface,
+    text: c.text,
+    textMuted: c.muted,
+    border: c.border,
+    input: c.border,
+    focus: c.accent,
+    accent: c.accent,
+    accentForeground: c.accentFg,
+    secondary: c.surface,
+    secondaryForeground: c.text,
+    muted: c.surface,
+    mutedForeground: c.muted,
+    placeholder: c.muted,
+    secondaryLabel: c.muted,
+    iconMuted: c.muted,
+    update: c.accent,
+    updateForeground: c.accent,
+    updateSurface: c.surface,
+    accentSurface: c.surface,
+    accentSurfaceForeground: c.text,
+    messageSurface: c.bubble,
+    messageForeground: c.text,
+    messageAction: c.accent,
+    messageActionForeground: c.accentFg,
+    messageActionHover: c.accent,
+    codeBackground: c.code,
+    codeForeground: c.text,
+    sidebar: c.bg,
+    sidebarForeground: c.text,
+    sidebarMutedForeground: c.muted,
+    sidebarControlSurface: c.surface,
+    sidebarRowHover: c.bubble,
+    sidebarRowActive: c.bubble,
+    sidebarRowSelected: c.bubble,
+    sidebarBorder: c.border,
+    terminalBackground: c.bg,
+    terminalForeground: c.text,
+    terminalCursor: c.accent,
+    terminalSelection: c.bubble,
+    terminalScrollbar: c.border,
+    terminalScrollbarHover: c.muted,
+  };
+}
+
+function sceneTheme(
+  theme: Readonly<{
+    id: BuiltInThemeId;
+    label: string;
+    dark: SceneTokens;
+    light: SceneTokens;
+    scene: Readonly<Record<ThemeAppearance, string>>;
+  }>,
+): ThemeDefinition {
+  return {
+    id: theme.id,
+    label: theme.label,
+    appearance: "dark",
+    colors: sceneColors(T3_CODE_DARK_THEME_COLORS, theme.dark),
+    variants: { light: sceneColors(T3_CODE_LIGHT_THEME_COLORS, theme.light) },
+    scene: theme.scene,
+  };
+}
+
+const SCENE_THEMES: ReadonlyArray<ThemeDefinition> = [
+  sceneTheme({
+    id: "group-b",
+    label: "Group B",
+    dark: {
+      bg: "#15130f",
+      surface: "#231f18",
+      text: "#f3ede1",
+      muted: "#b9ae9c",
+      accent: "#f2b134",
+      accentFg: "#231703",
+      bubble: "#3d3322",
+      code: "#1b1813",
+      border: "#3a3327",
+    },
+    light: {
+      bg: "#f7f4ec",
+      surface: "#fffdf7",
+      text: "#2a241a",
+      muted: "#665c4c",
+      accent: "#9a5b00",
+      accentFg: "#ffffff",
+      bubble: "#ebe1cb",
+      code: "#fbf8f0",
+      border: "#ddd3bf",
+    },
+    scene: { dark: "#544330", light: "#d6d4ce" },
+  }),
+  sceneTheme({
+    id: "snow-stage",
+    label: "Snow Stage",
+    dark: {
+      bg: "#0e1a27",
+      surface: "#182a3c",
+      text: "#eaf3fa",
+      muted: "#a3b8ca",
+      accent: "#6cc4e8",
+      accentFg: "#04202e",
+      bubble: "#1f4158",
+      code: "#112030",
+      border: "#274156",
+    },
+    light: {
+      bg: "#f3f7fa",
+      surface: "#ffffff",
+      text: "#152636",
+      muted: "#4f6475",
+      accent: "#0b6a94",
+      accentFg: "#ffffff",
+      bubble: "#d7e6f0",
+      code: "#f9fbfd",
+      border: "#cddbe5",
+    },
+    scene: { dark: "#51483d", light: "#d4d9d9" },
+  }),
+  sceneTheme({
+    id: "avant",
+    label: "Avant",
+    dark: {
+      bg: "#090d0e",
+      surface: "#151c1e",
+      text: "#eef3f3",
+      muted: "#a2b0b1",
+      accent: "#ff5a4d",
+      accentFg: "#2b0502",
+      bubble: "#1c3336",
+      code: "#0e1415",
+      border: "#263235",
+    },
+    light: {
+      bg: "#f5f7f7",
+      surface: "#ffffff",
+      text: "#171d1e",
+      muted: "#566264",
+      accent: "#c02a1e",
+      accentFg: "#ffffff",
+      bubble: "#dfe8e8",
+      code: "#fbfcfc",
+      border: "#d3dcdc",
+    },
+    scene: { dark: "#3c4748", light: "#d3d6d5" },
+  }),
+  sceneTheme({
+    id: "hot-hatch",
+    label: "Hot Hatch",
+    dark: {
+      bg: "#0f1b18",
+      surface: "#1a2b26",
+      text: "#eaf4ef",
+      muted: "#a3b9b0",
+      accent: "#3fd0b0",
+      accentFg: "#03241d",
+      bubble: "#1f4a3f",
+      code: "#13211d",
+      border: "#294039",
+    },
+    light: {
+      bg: "#f3f7f4",
+      surface: "#ffffff",
+      text: "#15241d",
+      muted: "#51645b",
+      accent: "#0c6e58",
+      accentFg: "#ffffff",
+      bubble: "#d8e8df",
+      code: "#f9fbfa",
+      border: "#cedcd4",
+    },
+    scene: { dark: "#78301d", light: "#d1d6d4" },
+  }),
+  sceneTheme({
+    id: "forecourt",
+    label: "Forecourt",
+    dark: {
+      bg: "#1a0f1f",
+      surface: "#2a1b31",
+      text: "#f6ecf4",
+      muted: "#bba9bb",
+      accent: "#4fd6bd",
+      accentFg: "#04251f",
+      bubble: "#4a2745",
+      code: "#201426",
+      border: "#412d49",
+    },
+    light: {
+      bg: "#f9f5f8",
+      surface: "#ffffff",
+      text: "#2a1a2b",
+      muted: "#685768",
+      accent: "#0f6f63",
+      accentFg: "#ffffff",
+      bubble: "#ecdde8",
+      code: "#fcfafc",
+      border: "#e0d3de",
+    },
+    scene: { dark: "#47464b", light: "#d7d4d5" },
+  }),
+  sceneTheme({
+    id: "cutaway",
+    label: "Cutaway",
+    dark: {
+      bg: "#12191b",
+      surface: "#1d2729",
+      text: "#e9f1f0",
+      muted: "#a1b1b1",
+      accent: "#e5965a",
+      accentFg: "#2a1102",
+      bubble: "#23403f",
+      code: "#161e20",
+      border: "#2c3a3c",
+    },
+    light: {
+      bg: "#f6f6f2",
+      surface: "#fffffd",
+      text: "#1c2526",
+      muted: "#586465",
+      accent: "#9c4f16",
+      accentFg: "#ffffff",
+      bubble: "#dfe9e6",
+      code: "#fbfbf8",
+      border: "#d6dad5",
+    },
+    scene: { dark: "#3a4a49", light: "#d4d9d5" },
+  }),
+];
+
 export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   T3_CHAT_THEME,
   GROVE_THEME,
@@ -2031,6 +2291,7 @@ export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   AURORA_THEME,
   LAGOON_THEME,
   VOLTAGE_THEME,
+  ...SCENE_THEMES,
 ];
 
 export function getThemeColorsForAppearance(

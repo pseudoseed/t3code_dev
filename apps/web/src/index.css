@@ -2899,9 +2899,13 @@ code {
   }
 }
 
-/* A built-in theme's gradient; its color stays the canvas that text was solved against. */
+/* A built-in theme's gradient or scene; its color stays the canvas that text was solved against.
+   A scene's drawing is at its bottom right, and its top fades into that color. */
 [data-workspace-area="conversation"] {
   background-image: var(--theme-backdrop, none);
+  background-position: right bottom;
+  background-repeat: no-repeat;
+  background-size: cover;
 }
 
 /* A workspace area with no control of its own takes F6 focus itself; keep that visible.
