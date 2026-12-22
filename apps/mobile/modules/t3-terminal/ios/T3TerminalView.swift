@@ -109,6 +109,7 @@ private final class TerminalInputField: UITextField {
   var onDeleteBackward: (() -> Void)?
   var onInsert: ((String) -> Void)?
   var onPaste: (() -> Void)?
+  weak var interaction: TerminalInteraction?
 
   private static let hardwareKeyCommands = TerminalHardwareKeyEncoder.makeKeyCommands(
     action: #selector(handleHardwareKeyCommand(_:))
@@ -133,6 +134,22 @@ private final class TerminalInputField: UITextField {
       onDeleteBackward?()
     }
     super.deleteBackward()
+  }
+
+  override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+    switch action {
+    case #selector(copy(_:)): return interaction?.hasSelection == true
+    case #selector(selectAll(_:)): return interaction != nil
+    default: return super.canPerformAction(action, withSender: sender)
+    }
+  }
+
+  override func copy(_ sender: Any?) {
+    interaction?.copySelection()
+  }
+
+  override func selectAll(_ sender: Any?) {
+    interaction?.selectAll()
   }
 
   // System pastes must bypass typed input to preserve paste encoding and chunking.
@@ -169,24 +186,16 @@ private extension UIColor {
   }
 }
 
-public final class T3TerminalView: ExpoView, UITextFieldDelegate, UIEditMenuInteractionDelegate {
-  private static let minimumVerticalScrollStepPoints: CGFloat = 18
-  private static let verticalScrollStepMultiplier: CGFloat = 1.15
-
+public final class T3TerminalView: ExpoView, UITextFieldDelegate {
   private let terminalViewport = VTTerminalViewport()
 
   private let inputField = TerminalInputField()
-  private let focusTapGesture = UITapGestureRecognizer()
-  private let scrollPanGesture = UIPanGestureRecognizer()
-  private let editMenuGesture = UILongPressGestureRecognizer()
-  private lazy var editMenuInteraction = UIEditMenuInteraction(delegate: self)
+  private lazy var interaction = TerminalInteraction(viewport: terminalViewport)
   private var lastViewportSize: CGSize = .zero
   private var lastContentScale: CGFloat = 0
   private var lastReportedGrid: (cols: Int, rows: Int)?
   private var lastAppliedBuffer = ""
   private var streamedOutput: TerminalOutputBuffer?
-  private var pendingVerticalScrollPoints: CGFloat = 0
-  private var menuText: String?
   // The keyboard stops repeating a held delete once nothing precedes the caret, so the field
   // always starts with this invisible character; deleting it sends DEL and puts it back.
   fileprivate static let inputSentinel = "\u{200B}"
@@ -373,16 +382,10 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate, UIEditMenuInte
       self?.emitPaste()
     }
 
-    focusTapGesture.addTarget(self, action: #selector(handleViewportTap))
-    terminalViewport.addGestureRecognizer(focusTapGesture)
-    scrollPanGesture.addTarget(self, action: #selector(handleViewportPan(_:)))
-    scrollPanGesture.maximumNumberOfTouches = 1
-    scrollPanGesture.cancelsTouchesInView = false
-    terminalViewport.addGestureRecognizer(scrollPanGesture)
-    editMenuGesture.addTarget(self, action: #selector(handleViewportLongPress(_:)))
-    terminalViewport.addGestureRecognizer(editMenuGesture)
-    terminalViewport.addInteraction(editMenuInteraction)
-    focusTapGesture.require(toFail: editMenuGesture)
+    inputField.interaction = interaction
+    interaction.onFocus = { [weak self] in self?.requestKeyboardFocus() }
+    interaction.onProgramScroll = { [weak self] in self?.emitInput($0, fromUser: false) }
+    interaction.onViewText = { [weak self] in self?.presentTextSelection($0) }
 
     addSubview(terminalViewport)
     addSubview(inputField)
@@ -451,47 +454,8 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate, UIEditMenuInte
     return false
   }
 
-  @objc
-  private func handleViewportTap() {
-    requestKeyboardFocus()
-  }
-
   private func readViewportText() -> String? {
     return terminalViewport.viewportText()
-  }
-
-  @objc
-  private func handleViewportPan(_ gesture: UIPanGestureRecognizer) {
-    guard hasSurface else { return }
-
-    switch gesture.state {
-    case .began:
-      pendingVerticalScrollPoints = 0
-      gesture.setTranslation(.zero, in: terminalViewport)
-    case .changed:
-      let translation = gesture.translation(in: terminalViewport)
-      let stepSize = max(
-        fontSize * Self.verticalScrollStepMultiplier,
-        Self.minimumVerticalScrollStepPoints
-      )
-      let totalVerticalPoints = pendingVerticalScrollPoints + translation.y
-      let verticalSteps = Int(totalVerticalPoints / stepSize)
-      pendingVerticalScrollPoints = totalVerticalPoints - (CGFloat(verticalSteps) * stepSize)
-
-      guard verticalSteps != 0 else {
-        gesture.setTranslation(.zero, in: terminalViewport)
-        return
-      }
-
-      let location = gesture.location(in: terminalViewport)
-      if let input = terminalViewport.scrollInput(rows: -verticalSteps, at: location) {
-        emitInput(input)
-      }
-      gesture.setTranslation(.zero, in: terminalViewport)
-    default:
-      pendingVerticalScrollPoints = 0
-      gesture.setTranslation(.zero, in: terminalViewport)
-    }
   }
 
   // Korean keyboards build a syllable by replacing the committed character before the cursor,
@@ -520,36 +484,6 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate, UIEditMenuInte
     }
   }
 
-  @objc
-  private func handleViewportLongPress(_ gesture: UILongPressGestureRecognizer) {
-    guard gesture.state == .began else { return }
-    // Freeze the text the user pressed on; output keeps streaming while the menu is open.
-    menuText = terminalViewport.viewportText(unwrap: true).flatMap {
-      $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0
-    }
-    guard menuText != nil || canPaste else { return }
-    editMenuInteraction.presentEditMenu(
-      with: UIEditMenuConfiguration(identifier: nil, sourcePoint: gesture.location(in: terminalViewport))
-    )
-  }
-
-  public func editMenuInteraction(
-    _ interaction: UIEditMenuInteraction,
-    menuFor configuration: UIEditMenuConfiguration,
-    suggestedActions: [UIMenuElement]
-  ) -> UIMenu? {
-    // The hidden input field would otherwise add actions such as Scan Text or Writing Tools.
-    // Keep the system Paste command: unlike a custom action, it reads without a paste prompt.
-    var children: [UIMenuElement] = Self.pasteCommand(in: suggestedActions).map { [$0] } ?? []
-    if let text = menuText {
-      children.append(
-        UIAction(title: "Select Text", image: UIImage(systemName: "text.cursor")) { [weak self] _ in
-          self?.presentTextSelection(text)
-        })
-    }
-    return children.isEmpty ? nil : UIMenu(children: children)
-  }
-
   private func presentTextSelection(_ text: String) {
     guard let window else { return }
     var responder: UIResponder? = self
@@ -572,24 +506,21 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate, UIEditMenuInte
     presenter.present(navigation, animated: !UIAccessibility.isReduceMotionEnabled)
   }
 
-  private static func pasteCommand(in elements: [UIMenuElement]) -> UIMenuElement? {
-    for element in elements {
-      if let command = element as? UICommand,
-         command.action == #selector(UIResponderStandardEditActions.paste(_:)) {
-        return command
-      }
-      if let menu = element as? UIMenu, let command = pasteCommand(in: menu.children) {
-        return command
-      }
+  public override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+    switch action {
+    case #selector(UIResponderStandardEditActions.copy(_:)): return interaction.hasSelection
+    case #selector(UIResponderStandardEditActions.paste(_:)): return canPaste
+    case #selector(UIResponderStandardEditActions.selectAll(_:)): return hasSurface
+    default: return super.canPerformAction(action, withSender: sender)
     }
-    return nil
   }
 
-  public override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-    if action == #selector(UIResponderStandardEditActions.paste(_:)) {
-      return canPaste
-    }
-    return super.canPerformAction(action, withSender: sender)
+  public override func copy(_ sender: Any?) {
+    interaction.copySelection()
+  }
+
+  public override func selectAll(_ sender: Any?) {
+    interaction.selectAll()
   }
 
   public override func paste(_ sender: Any?) {
@@ -758,12 +689,16 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate, UIEditMenuInte
     guard !readOnly, !data.isEmpty else { return }
     // Ghostty's scroll-to-bottom = keystroke. A viewport left in scrollback stays pinned, so a
     // later clear (ED 3) would leave it below the top of the screen.
-    if fromUser { terminalViewport.scrollToBottom() }
+    if fromUser {
+      interaction.clearSelection()
+      terminalViewport.scrollToBottom()
+    }
     onInput(["data": data])
   }
 
   private func emitPaste() {
     guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
+    interaction.clearSelection()
     terminalViewport.scrollToBottom()
     onPaste(["text": text])
   }

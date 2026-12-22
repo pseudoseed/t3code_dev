@@ -14,9 +14,14 @@ Closing the pane keeps
 its shells running; closing a tab ends that shell. Shells are shared with desktop when both
 clients connect to the same environment and thread.
 
-On iOS, long-press and drag to select terminal text, or use Select All. Copy sends the selection
-to the clipboard. Add to chat lets you choose captured lines and attach them to your next
-message.
+On iOS, long-press a word to select it, then drag the handles to change the selection. Tap the
+selection for Copy, Paste and Select All. Selected text stays selected while new output arrives.
+**View as Text** opens the visible text in a sheet where links can be tapped.
+
+With a trackpad or mouse on iPad, scroll with two fingers or the wheel. Drag to select, double-click
+for a word, or triple-click for a line. Right-click for the menu, or press Command-C to copy.
+
+Add to chat lets you choose captured lines and attach them to your next message.
 
 Use the terminal’s keyboard controls to send special keys or paste clipboard text. With a hardware
 keyboard on iOS, arrows, Escape, Tab, and Control shortcuts are sent to the shell.
