@@ -1,4 +1,4 @@
-import { cloneElement, type ReactElement, type ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import {
   EnvironmentId,
   ThreadId,
@@ -31,20 +31,43 @@ const state = vi.hoisted(() => ({
   },
 }));
 
+// The panel is memoized, so a rerender with the same props skips it. Like a real store, the mocked
+// projection hook subscribes here, and `update` notifies it after a test changes `state`.
+const stateChanges = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  let version = 0;
+  return {
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    version: () => version,
+    notify: () => {
+      version += 1;
+      for (const listener of listeners) listener();
+    },
+  };
+});
+
 vi.mock(import("@tanstack/react-router"), async (original) => ({
   ...(await original()),
   useNavigate: (() => state.navigate) as never,
 }));
-vi.mock(import("../../state/entities"), async (original) => ({
-  ...(await original()),
-  useQuietThreadProjection: ((ref: unknown) =>
-    ref === null ? null : { projection: state.projection }) as never,
-  useThreadRelationshipShells: ((ref: { readonly environmentId: string }) =>
-    (state.shells as ReadonlyArray<{ readonly environmentId: string; readonly source: unknown }>)
-      .filter((shell) => shell.environmentId === ref.environmentId)
-      .map((shell) => shell.source)) as never,
-  useProjects: (() => state.projects) as never,
-}));
+vi.mock(import("../../state/entities"), async (original) => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    ...(await original()),
+    useQuietThreadProjection: ((ref: unknown) => {
+      useSyncExternalStore(stateChanges.subscribe, stateChanges.version);
+      return ref === null ? null : { projection: state.projection };
+    }) as never,
+    useThreadRelationshipShells: ((ref: { readonly environmentId: string }) =>
+      (state.shells as ReadonlyArray<{ readonly environmentId: string; readonly source: unknown }>)
+        .filter((shell) => shell.environmentId === ref.environmentId)
+        .map((shell) => shell.source)) as never,
+    useProjects: (() => state.projects) as never,
+  };
+});
 vi.mock(import("../../state/environments"), async (original) => {
   const environmentProviders = (() =>
     new Map(
@@ -107,9 +130,9 @@ vi.mock(import("../ui/tooltip"), async () => {
 
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
 
-function panelQueries(screen: Screen, element: ReactElement) {
+function panelQueries(screen: Screen) {
   const { container } = screen;
-  const update = () => screen.rerender(cloneElement(element));
+  const update = () => act(async () => stateChanges.notify());
   const click = (element: HTMLElement) => act(async () => element.click());
   const buttons = () => [...container.querySelectorAll("button")];
   const allByLabel = (label: string) =>
@@ -230,7 +253,7 @@ it("stops the entire native workflow through its parent without changing state b
     />
   );
   await using screen = await render(panel);
-  const { click, byLabel, heading, buttonsWithLabel } = panelQueries(screen, panel);
+  const { click, byLabel, heading, buttonsWithLabel } = panelQueries(screen);
   await click(byLabel("Expand Checkout review"));
   const stopButton = () => byLabel("Stop workflow Checkout review");
   expect(buttonsWithLabel((label) => label.startsWith("Stop "))).toHaveLength(2);
@@ -308,7 +331,7 @@ it.each([
     />
   );
   await using screen = await render(panel);
-  const { click, allByLabel, byLabel, sectionToggles } = panelQueries(screen, panel);
+  const { click, allByLabel, byLabel, sectionToggles } = panelQueries(screen);
   const previousAgents = sectionToggles(false);
   if (previousAgents.length > 0) await click(previousAgents[0]!);
   expect(byLabel("Expand Checkout review")).toBeDefined();
@@ -366,7 +389,7 @@ it("loads a workflow script only when opened and keeps the request in its enviro
   );
   await using screen = await render(panel);
   const { container } = screen;
-  const { update, click, buttons, byLabel } = panelQueries(screen, panel);
+  const { update, click, buttons, byLabel } = panelQueries(screen);
   expect(state.workflowScript).not.toHaveBeenCalled();
   await click(byLabel("Expand Checkout review"));
   expect(state.workflowScript).not.toHaveBeenCalled();
@@ -454,7 +477,7 @@ it("keeps historical workflow phases, metrics, and scripts visible without a coo
   );
   await using screen = await render(panel);
   const { container } = screen;
-  const { click, buttons, byLabel } = panelQueries(screen, panel);
+  const { click, buttons, byLabel } = panelQueries(screen);
   expect(
     byLabel("Historical review has no recorded conversation").getAttribute("aria-disabled"),
   ).toBe("true");
@@ -558,7 +581,7 @@ it("opens the correct chat for every workflow phase and unphased member", async 
     />
   );
   await using screen = await render(panel);
-  const { update, click, byLabel, buttonsWithLabel, textNodes } = panelQueries(screen, panel);
+  const { update, click, byLabel, buttonsWithLabel, textNodes } = panelQueries(screen);
   await click(byLabel("Expand Checkout review"));
   const memberButtons = () => buttonsWithLabel((label) => label.startsWith("Open Member"));
   const phaseButtons = () =>
@@ -665,10 +688,8 @@ it("groups and counts a workflow by its run status instead of its coordinator ch
     />
   );
   await using screen = await render(panel);
-  const { update, click, allByLabel, byLabel, sectionToggle, heading, textNodes } = panelQueries(
-    screen,
-    panel,
-  );
+  const { update, click, allByLabel, byLabel, sectionToggle, heading, textNodes } =
+    panelQueries(screen);
   const text = () => textNodes("");
   expect(heading()).toBe("Lineage · 1 running");
   await click(byLabel("Expand Checkout review"));
@@ -754,7 +775,7 @@ it.each([
       />
     );
     await using screen = await render(panel);
-    const { update, click, allByLabel, byLabel } = panelQueries(screen, panel);
+    const { update, click, allByLabel, byLabel } = panelQueries(screen);
     if (!canStop) {
       expect(allByLabel("Stop subagent Worker")).toHaveLength(0);
       return;
@@ -860,7 +881,7 @@ it("shows the matching child agent details and refreshes them when the agent set
   );
   await using screen = await render(panel);
   const { update, click, buttons, sectionToggles, sectionToggle, heading, textNodes } =
-    panelQueries(screen, panel);
+    panelQueries(screen);
   const text = () => textNodes(" ").replace(/\s+/g, " ");
   expect(text()).toContain("Checker");
   expect(text()).toContain("Lineage · 3 running");
@@ -1016,7 +1037,7 @@ it("shows readable models and only differing workspace details in agent tooltips
     />
   );
   await using screen = await render(panel);
-  const { update, click, sectionToggle, textNodes } = panelQueries(screen, panel);
+  const { update, click, sectionToggle, textNodes } = panelQueries(screen);
   const text = (visibleOnly = false) => textNodes("", visibleOnly);
   const rerender = async (source = child) => {
     // Fresh objects, as real shells are: the compiled component memoizes on identity.
@@ -1412,7 +1433,7 @@ it("shows the parent's own visible status as parent and child activity change", 
     />
   );
   await using screen = await render(panel);
-  const { update, textNodes } = panelQueries(screen, panel);
+  const { update, textNodes } = panelQueries(screen);
   const visibleText = () => textNodes(" ", true);
   expect(visibleText()).toContain("Parent conversation");
   expect(visibleText()).toContain("Running");
@@ -1454,8 +1475,8 @@ it.each(["source", "target"])(
         showSideChats={false}
       />
     );
-    await using screen = await render(null);
-    const { update, textNodes } = panelQueries(screen, panel);
+    await using screen = await render(panel);
+    const { update, textNodes } = panelQueries(screen);
     for (const [status, label] of Object.entries(labels)) {
       state.projection = {
         thread: {

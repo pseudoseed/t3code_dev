@@ -129,6 +129,8 @@ export const HostDiskSnapshot = Schema.Struct({
   totalBytes: NonNegativeInt,
   /** True when T3 Code keeps its data or worktrees on this volume. */
   isT3Storage: Schema.optionalKey(Schema.Boolean),
+  /** A Windows drive mounted in WSL can also hold the distro's virtual disk. */
+  isWslDrive: Schema.optionalKey(Schema.Boolean),
 });
 export type HostDiskSnapshot = typeof HostDiskSnapshot.Type;
 
@@ -494,7 +496,10 @@ export type ShellEnvironmentPatch = typeof ShellEnvironmentPatch.Type;
 export const DesktopShellEnvironmentSnapshot = Schema.Struct({
   version: Schema.Literal(1),
   type: Schema.Literal("shellEnvironment"),
+  /** A login shell answered with a PATH. It can be a fallback shell, not the user's own. */
   discovered: Schema.Boolean,
+  /** The user's own login shell answered, not a fallback shell. */
+  profileKnown: Schema.optionalKey(Schema.Boolean),
   platform: Schema.String,
   environment: ShellEnvironmentPatch,
 });

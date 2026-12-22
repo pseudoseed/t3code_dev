@@ -20,8 +20,8 @@ import { AppState } from "react-native";
 import { connectionAtomRuntime } from "../../connection/runtime";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { loadOrCreateAgentAwarenessDeviceId } from "../../persistence/imperative";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import type { MessageResolver } from "../../i18n/messages";
-import { relativeTime } from "../../lib/time";
 import type { WorkLiveActivityProps } from "../../widgets/pseudocode/WorkLiveActivity";
 import { widgetAppScheme } from "../../widgets/pseudocode/widgetAppScheme";
 
@@ -205,7 +205,7 @@ export function describeDirectPushDelivery(
   m: MessageResolver,
 ): string {
   if (delivery.status === 200)
-    return m(msg`Last push: delivered ${{ value: relativeTime(delivery.at) }} ago`);
+    return m(msg`Last push: delivered ${{ value: formatCompactRelativeTime(delivery.at, m) }} ago`);
   if (delivery.status === null)
     return m(
       msg`Last push: no answer from Apple${{ value: delivery.reason ? ` (${delivery.reason})` : "" }}`,
