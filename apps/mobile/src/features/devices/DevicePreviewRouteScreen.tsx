@@ -82,12 +82,14 @@ export function DevicePreviewScreen({
   threadId,
   onClose,
   onMaximize,
+  onBack,
   initialDeviceKey,
 }: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly onClose: () => void;
   readonly onMaximize?: (deviceKey: string | null) => void;
+  readonly onBack?: (() => void) | undefined;
   readonly initialDeviceKey?: string;
 }) {
   const m = useMessages();
@@ -283,6 +285,7 @@ export function DevicePreviewScreen({
         <>
           <AppBar
             title={preview?.name ?? gt({ context: "screen title" })`Devices`}
+            onBack={onBack}
             actions={[
               {
                 accessibilityLabel: gt({ context: "device home button" })`Home`,

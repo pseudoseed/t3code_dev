@@ -12704,6 +12704,20 @@
   "3dc87739c7bec663": "Impossible de modifier le message",
   "2d70e3b344c65591": "La conversation n’a pas pu être affichée",
   "3931dd33281646aa": "Démarrage de la tâche…",
+  "3ed9c97f8d57c3ee": "Détails du fil",
+  "c5a7399f04534e19": [
+    "Agents · ",
+    [
+      "liveCount",
+      "plural",
+      {
+        "one": [["liveCount"], " en cours"],
+        "other": [["liveCount"], " en cours"]
+      }
+    ]
+  ],
+  "39d91c8e1554ca25": ["Afficher les ", ["count"], " agents"],
+  "0475363ab0dea4b0": "Nouvelle",
   "1e4799a24780496c": "Copier le lien du prompt",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " jetons"],
   "a2195e7a986c1341": "En attente",
@@ -12753,6 +12767,9 @@
   "f174b5d3c91658f9": "Le fil est déplacé avec sa conversation et son code, y compris les commits non poussés et les modifications non commitées. Cette copie passe en lecture seule.",
   "a87c05459518cd4a": "Un message attend encore d’être envoyé depuis cet appareil. Envoyez-le ou supprimez-le d’abord.",
   "7fa8a4d836b4d075": "Cette machine n’a aucune machine associée. Associez-en une dans les Paramètres de l’app de bureau ou du web.",
+  "113f94797ab87dd9": "Fermer les détails du fil",
+  "93e5dd26c663065f": "Ouvrir les détails du fil, attend votre réponse",
+  "c8d9aa66b3c604cb": "Ouvrir les détails du fil",
   "195408eb265c7db4": "Fermer les fichiers",
   "895fa5806e9d7771": ["Audio · ", ["size"]],
   "b25c8e5689b78802": "Audio",
@@ -12788,7 +12805,6 @@
   "4f612bf1873cfdc6": "Nouvelle tentative…",
   "4e7c2a355bae7758": ["Sous-agent de ", ["title"]],
   "6dc6e15aee107fc5": ["Depuis ", ["origin"]],
-  "c367eebfba5f8a58": "Git",
   "dd52aea15db9ef48": "Appareils",
   "1937b0eb35a6473a": "Actualiser les appareils",
   "80ecdc406a9d0607": ["Afficher ", ["device"]],
@@ -12824,10 +12840,38 @@
   "cd31d4062208981f": "Tous les fournisseurs",
   "7e1628e78b2e4870": "Options",
   "9f2a43af80632028": "Nouvelle discussion annexe",
+  "841c1401f26224b3": "Aucune discussion annexe",
+  "77c0f975e83753fb": "Tickets",
+  "5e953499f2b18f7e": "Aucun ticket associé",
+  "daf10573c4fce155": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Demandes de modification",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ]
+  ],
+  "8c894e7104c16d9b": "Associer",
+  "e7f20ac81d4d0b5c": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Aucune demande de modification associée",
+        "mr": "Aucune merge request associée",
+        "other": "Aucune pull request associée"
+      }
+    ]
+  ],
+  "255ab092f4de2464": "Ouvrir",
+  "07fc1f248643b953": "Ouvrir un appareil",
+  "6fef785f4c58e34e": "Aucun appareil ouvert",
   "33b3a991b631fde5": ["Ouvrir la discussion annexe ", ["title"]],
   "fb66d39aaa1fec32": ["Ouvrir la discussion annexe ", ["title"], ", approbation requise"],
   "3ed6c4abd72e6b31": ["Ouvrir la discussion annexe ", ["title"], ", réponse requise"],
-  "ff1b894426bec808": "Aucune discussion annexe",
   "0393de22f4c75ab3": "Discussions annexes",
   "7f2677966de2725a": ["Workflow ", ["label"], ", ", ["status"]],
   "f59949f88261d67a": "Réduit le workflow",

@@ -12658,6 +12658,20 @@
   "3dc87739c7bec663": "No se pudo editar el mensaje",
   "2d70e3b344c65591": "No se pudo mostrar la conversación",
   "3931dd33281646aa": "Iniciando la tarea…",
+  "3ed9c97f8d57c3ee": "Detalles del hilo",
+  "c5a7399f04534e19": [
+    "Agentes · ",
+    [
+      "liveCount",
+      "plural",
+      {
+        "one": [["liveCount"], " en ejecución"],
+        "other": [["liveCount"], " en ejecución"]
+      }
+    ]
+  ],
+  "39d91c8e1554ca25": ["Mostrar los ", ["count"], " agentes"],
+  "0475363ab0dea4b0": "Nuevo",
   "1e4799a24780496c": "Copiar enlace del prompt",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
   "a2195e7a986c1341": "Pendiente",
@@ -12707,6 +12721,9 @@
   "f174b5d3c91658f9": "El hilo se mueve con su conversación y su código, incluidos los commits que no has enviado y los cambios sin confirmar. Esta copia pasa a ser de solo lectura.",
   "a87c05459518cd4a": "Aún hay un mensaje pendiente de envío en este dispositivo. Envíalo o descártalo primero.",
   "7fa8a4d836b4d075": "Esta máquina no tiene máquinas vinculadas. Vincula una en Ajustes desde la app de escritorio o la web.",
+  "113f94797ab87dd9": "Cerrar detalles del hilo",
+  "93e5dd26c663065f": "Abrir detalles del hilo, te necesita",
+  "c8d9aa66b3c604cb": "Abrir detalles del hilo",
   "195408eb265c7db4": "Cerrar archivos",
   "895fa5806e9d7771": ["Audio · ", ["size"]],
   "b25c8e5689b78802": "Audio",
@@ -12742,7 +12759,6 @@
   "4f612bf1873cfdc6": "Reintentando…",
   "4e7c2a355bae7758": ["Subagente de ", ["title"]],
   "6dc6e15aee107fc5": ["De ", ["origin"]],
-  "c367eebfba5f8a58": "Git",
   "dd52aea15db9ef48": "Dispositivos",
   "1937b0eb35a6473a": "Actualizar dispositivos",
   "80ecdc406a9d0607": ["Mostrar ", ["device"]],
@@ -12778,10 +12794,38 @@
   "cd31d4062208981f": "Todos los proveedores",
   "7e1628e78b2e4870": "Opciones",
   "9f2a43af80632028": "Nuevo chat lateral",
+  "841c1401f26224b3": "No hay chats laterales",
+  "77c0f975e83753fb": "Incidencias",
+  "5e953499f2b18f7e": "No hay issues vinculados",
+  "daf10573c4fce155": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Solicitudes de cambios",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ]
+  ],
+  "8c894e7104c16d9b": "Vincular",
+  "e7f20ac81d4d0b5c": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "No hay solicitudes de cambios vinculadas",
+        "mr": "No hay merge requests vinculadas",
+        "other": "No hay pull requests vinculadas"
+      }
+    ]
+  ],
+  "255ab092f4de2464": "Abrir",
+  "07fc1f248643b953": "Abrir dispositivo",
+  "6fef785f4c58e34e": "Ningún dispositivo abierto",
   "33b3a991b631fde5": ["Abrir el chat lateral ", ["title"]],
   "fb66d39aaa1fec32": ["Abrir el chat lateral ", ["title"], ", necesita aprobación"],
   "3ed6c4abd72e6b31": ["Abrir el chat lateral ", ["title"], ", necesita una respuesta"],
-  "ff1b894426bec808": "No hay chats laterales",
   "0393de22f4c75ab3": "Chats laterales",
   "7f2677966de2725a": ["Flujo de trabajo ", ["label"], ", ", ["status"]],
   "f59949f88261d67a": "Contrae el flujo de trabajo",

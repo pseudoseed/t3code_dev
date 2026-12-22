@@ -1,6 +1,8 @@
 import {
   ISSUE_SUMMARY_BATCH_LIMIT,
   WS_METHODS,
+  type ServerConfig,
+  type ThreadIssueLink,
   type EnvironmentId,
   type IssueAssigneeCandidate,
   type IssueCandidates,
@@ -699,4 +701,26 @@ export function createMergedIssueCandidatesAtoms<E>(
     retry: (registry: AtomRegistry.AtomRegistry, targets: ReadonlyArray<IssueCandidatesTarget>) =>
       refreshFailed(registry, targets, candidates),
   };
+}
+
+/** How an environment reads the issues linked to its threads; null where it can't. */
+export function linkedIssueReadMode(
+  capabilities: ServerConfig["environment"]["capabilities"] | undefined,
+): "summary" | "detail" | null {
+  if (capabilities?.issues !== true) return null;
+  return capabilities.gitLabIssueSummaries === true ? "summary" : "detail";
+}
+
+/** The live state of an issue linked to a thread. Only GitLab batches its summaries. */
+export function linkedIssueAtom<R, E>(
+  issues: ReturnType<typeof createIssueEnvironmentAtoms<R, E>>,
+  environmentId: EnvironmentId,
+  { projectId, tracker, host, scope, key }: ThreadIssueLink,
+  mode: "summary" | "detail",
+  mountScope?: string,
+) {
+  const target = { environmentId, input: { projectId, tracker, host, scope, key } };
+  return mode === "summary" && tracker === "gitlab"
+    ? issues.summary(target, mountScope)
+    : issues.detail(target, mountScope);
 }

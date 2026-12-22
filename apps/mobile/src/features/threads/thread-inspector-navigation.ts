@@ -10,7 +10,7 @@ export type ThreadInspectorMode =
   | "git"
   | "files"
   | "agents"
-  | "side-chats"
+  | "details"
   | "devices"
   | "preview"
   | "terminal";

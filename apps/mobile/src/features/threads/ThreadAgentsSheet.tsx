@@ -27,7 +27,7 @@ import * as DateTime from "effect/DateTime";
 import { Atom } from "effect/reactivity";
 import * as Haptics from "expo-haptics";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react-native";
-import { use, useState } from "react";
+import { use, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -214,6 +214,7 @@ type AgentsTarget = { readonly environmentId: EnvironmentId; readonly threadId: 
 
 type ThreadAgentsSheetProps = StaticScreenProps<AgentsTarget> & {
   readonly presentation?: "sheet" | "inspector";
+  readonly onBack?: () => void;
 };
 
 const EMPTY_TURN_SUBAGENTS_ATOM = Atom.make<ThreadTurnSubagents | null>(null).pipe(
@@ -276,15 +277,12 @@ export function useThreadHasSubagents(target: AgentsTarget | null): boolean {
   });
 }
 
-export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
-  const target = props.route.params;
-  const isInspector = props.presentation === "inspector";
+/** The thread's agents, live, with what their rows need to draw and open them. */
+function useThreadAgentTree(target: AgentsTarget, isInspector: boolean) {
   const navigation = useNavigation();
   const openInspector = useOpenThreadInspector();
   const openLinkedRead = useOpenLinkedThreadRead();
   const closeInspectorSheet = use(InspectorSheetContext);
-  const insets = useSafeAreaInsets();
-  const gt = useGT();
   const messages = useMessages();
 
   useMountThreadFamily(target, "sheet");
@@ -374,10 +372,6 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
     );
   };
 
-  const [selectedPhaseByWorkflow, setSelectedPhaseByWorkflow] = useState<
-    Readonly<Record<string, string | null>>
-  >({});
-
   const tree: AgentTreeContext = {
     environmentId: target.environmentId,
     reach,
@@ -388,6 +382,21 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
     projectsById,
     onOpen: openChildThread,
   };
+  return { overview, tree, openChildThread };
+}
+
+export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
+  const target = props.route.params;
+  const isInspector = props.presentation === "inspector";
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const gt = useGT();
+  const { overview, tree, openChildThread } = useThreadAgentTree(target, isInspector);
+  const hasLiveAgent = overview.liveCount > 0;
+
+  const [selectedPhaseByWorkflow, setSelectedPhaseByWorkflow] = useState<
+    Readonly<Record<string, string | null>>
+  >({});
 
   const listItems: AgentsListItem[] = flattenOverviewToListItems(overview.rows, false);
 
@@ -470,7 +479,7 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
   if (isInspector) {
     return (
       <SheetPane surface="screen">
-        <AppBar title={gt`Agents`} subtitle={subtitle} />
+        <AppBar title={gt`Agents`} subtitle={subtitle} onBack={props.onBack} />
         <ScreenContent insetHorizontal>{content}</ScreenContent>
       </SheetPane>
     );
@@ -482,6 +491,40 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
       <ScreenContent>{content}</ScreenContent>
     </View>
   );
+}
+
+const AGENT_PREVIEW_COUNT = 4;
+
+/** The thread's own agents for its details: running ones first, a few at a time. */
+export function ThreadAgentsPreview(props: {
+  readonly target: AgentsTarget;
+  readonly children: (agents: {
+    readonly rows: ReactNode;
+    readonly count: number;
+    readonly liveCount: number;
+    readonly hidden: boolean;
+  }) => ReactNode;
+}) {
+  const { overview, tree } = useThreadAgentTree(props.target, true);
+  const roots = overview.rows.filter((row) => row.depth === 0);
+  const shown = [
+    ...roots.filter((row) => row.subtreeActive),
+    ...roots.filter((row) => !row.subtreeActive),
+  ].slice(0, AGENT_PREVIEW_COUNT);
+  return props.children({
+    rows: shown.map((row, index) => (
+      <View
+        key={row.key}
+        className="border-border"
+        style={{ borderTopWidth: index > 0 ? StyleSheet.hairlineWidth : 0 }}
+      >
+        <AgentRow row={row} level={0} branch={null} stem={null} tree={tree} />
+      </View>
+    )),
+    count: overview.rows.length,
+    liveCount: overview.liveCount,
+    hidden: overview.rows.length > shown.length,
+  });
 }
 
 type AgentTreeContext = {

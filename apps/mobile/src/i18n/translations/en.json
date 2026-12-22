@@ -12450,6 +12450,20 @@
   "3dc87739c7bec663": "Could not edit message",
   "2d70e3b344c65591": "The conversation couldn't be displayed",
   "3931dd33281646aa": "Starting the task…",
+  "3ed9c97f8d57c3ee": "Thread details",
+  "c5a7399f04534e19": [
+    "Agents · ",
+    [
+      "liveCount",
+      "plural",
+      {
+        "one": [["liveCount"], " running"],
+        "other": [["liveCount"], " running"]
+      }
+    ]
+  ],
+  "39d91c8e1554ca25": ["Show all ", ["count"], " agents"],
+  "0475363ab0dea4b0": "New",
   "1e4799a24780496c": "Copy prompt link",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
   "a2195e7a986c1341": "Pending",
@@ -12499,6 +12513,9 @@
   "f174b5d3c91658f9": "The thread moves with its conversation and its code, including commits you have not pushed and uncommitted changes. This copy becomes read-only.",
   "a87c05459518cd4a": "A message is still waiting to send from this device. Send or discard it first.",
   "7fa8a4d836b4d075": "This machine has no linked machines. Link one in Settings on desktop or web.",
+  "113f94797ab87dd9": "Close thread details",
+  "93e5dd26c663065f": "Open thread details, needs you",
+  "c8d9aa66b3c604cb": "Open thread details",
   "195408eb265c7db4": "Close files",
   "895fa5806e9d7771": ["Audio · ", ["size"]],
   "b25c8e5689b78802": "Audio",
@@ -12534,7 +12551,6 @@
   "4f612bf1873cfdc6": "Retrying…",
   "4e7c2a355bae7758": ["Subagent of ", ["title"]],
   "6dc6e15aee107fc5": ["From ", ["origin"]],
-  "c367eebfba5f8a58": "Git",
   "dd52aea15db9ef48": "Devices",
   "1937b0eb35a6473a": "Refresh devices",
   "80ecdc406a9d0607": ["Show ", ["device"]],
@@ -12570,10 +12586,38 @@
   "cd31d4062208981f": "All providers",
   "7e1628e78b2e4870": "Options",
   "9f2a43af80632028": "New side chat",
+  "841c1401f26224b3": "No side chats",
+  "77c0f975e83753fb": "Issues",
+  "5e953499f2b18f7e": "No linked issues",
+  "daf10573c4fce155": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change requests",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ]
+  ],
+  "8c894e7104c16d9b": "Link",
+  "e7f20ac81d4d0b5c": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "No linked change requests",
+        "mr": "No linked merge requests",
+        "other": "No linked pull requests"
+      }
+    ]
+  ],
+  "255ab092f4de2464": "Open",
+  "07fc1f248643b953": "Open device",
+  "6fef785f4c58e34e": "No device open",
   "33b3a991b631fde5": ["Open side chat ", ["title"]],
   "fb66d39aaa1fec32": ["Open side chat ", ["title"], ", needs approval"],
   "3ed6c4abd72e6b31": ["Open side chat ", ["title"], ", needs input"],
-  "ff1b894426bec808": "No side chats",
   "0393de22f4c75ab3": "Side chats",
   "7f2677966de2725a": [["label"], " workflow, ", ["status"]],
   "f59949f88261d67a": "Collapses the workflow",
