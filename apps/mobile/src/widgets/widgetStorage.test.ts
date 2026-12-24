@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vite-plus/test";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { AgentWidgetSnapshot } from "./agentWidgetSnapshot";
 const storage = vi.hoisted(() => ({
   original: [] as { props: AgentWidgetSnapshot }[],

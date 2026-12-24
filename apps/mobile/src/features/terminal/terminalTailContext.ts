@@ -3,7 +3,7 @@ import {
   COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS,
   type ComposerContextId,
   type TerminalContextRecord,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
 
 import type { MessageResolver } from "../../i18n/messages";
 

@@ -9,7 +9,8 @@ import {
   resolveThreadRequest,
 } from "@t3tools/client-runtime/state/thread-status";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import { threadIssueKeyOf, type EnvironmentId, type ThreadIssueLink } from "@t3tools/contracts";
+import { threadIssueKeyOf, type ThreadIssueLink } from "@t3tools/contracts/issue";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { part, plural, select, useGT, useMessages } from "gt-react-native";
 import { use, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View, type PressableProps } from "react-native";

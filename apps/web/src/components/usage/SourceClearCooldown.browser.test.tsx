@@ -1,4 +1,5 @@
-import { EnvironmentId, UsageLimitSourceId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
 import { expect, it, vi } from "vite-plus/test";
 
 import { act, render, type Screen } from "../../../test/render";

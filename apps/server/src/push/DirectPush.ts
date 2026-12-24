@@ -1,26 +1,23 @@
 import { ActivitySummaries } from "../pseudocode/ActivitySummaries.ts";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { AuthSessionId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthOrchestrationReadScope,
-  AuthSessionId,
   type DirectPushDelivery,
   DirectPushRegistration,
   type DirectPushStatus,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/directPush";
 import { projectThreadAwarenessV2, type AgentAwarenessState } from "@t3tools/shared/agentAwareness";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
-import {
-  Context,
-  DateTime,
-  Effect,
-  Layer,
-  Option,
-  Schema,
-  Schedule,
-  Semaphore,
-  Stream,
-  type Scope,
-} from "effect";
+import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Schedule from "effect/Schedule";
+import * as Semaphore from "effect/Semaphore";
+import * as Stream from "effect/Stream";
+import type * as Scope from "effect/Scope";
 import { ServerSecretStore } from "../auth/ServerSecretStore.ts";
 import { AuthSessionRepository } from "../persistence/AuthSessions.ts";
 import { ServerEnvironment } from "../environment/ServerEnvironment.ts";

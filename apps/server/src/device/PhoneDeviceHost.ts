@@ -11,7 +11,7 @@ import {
   type DevicePlatformAvailability,
   type PhoneDeviceHostConfig,
   type PhoneDevicePolicy,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/device";
 import {
   DENY_ALL,
   parseConnectedPhones,

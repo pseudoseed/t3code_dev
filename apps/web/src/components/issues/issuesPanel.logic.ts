@@ -1,6 +1,6 @@
 import { msg, type Msg } from "gt-react";
 import { sanitizeBranchFragment } from "@t3tools/shared/git";
-import type { IssueListEntry, IssueListState } from "@t3tools/contracts";
+import type { IssueListEntry, IssueListState } from "@t3tools/contracts/issue";
 
 export const ISSUE_STATE_FILTERS: ReadonlyArray<{
   readonly value: IssueListState;

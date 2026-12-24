@@ -5,7 +5,7 @@ import {
   type DeviceToolStep,
   type DeviceToolStepsResult,
   DeviceToolUnavailableError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/device";
 import type { PhoneStep } from "@t3tools/phone-bridge";
 import * as Effect from "effect/Effect";
 

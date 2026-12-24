@@ -1,18 +1,22 @@
 import { it, expect } from "@effect/vitest";
-import { Effect, Layer, Option, Schema, DateTime } from "effect";
-import { TestClock } from "effect/testing";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as DateTime from "effect/DateTime";
+import * as TestClock from "effect/testing/TestClock";
 import {
   AuthSessionId,
   EnvironmentId,
   ProjectId,
-  ProviderInstanceId,
   ThreadId,
   RunId,
   RuntimeRequestId,
-  AuthOrchestrationReadScope,
-  type DirectPushRegistration,
-  type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { type DirectPushRegistration } from "@t3tools/contracts/directPush";
+import { type OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import { ActivitySummaries } from "../pseudocode/ActivitySummaries.ts";
 import { DirectPush, make } from "./DirectPush.ts";
 import { ApnsTransport, type ApnsRequest, type ApnsResult } from "./ApnsTransport.ts";
@@ -55,6 +59,7 @@ const activeSession = Schema.decodeSync(AuthSessionRecord)({
   expiresAt: "2099-01-01T00:00:00.000Z",
   lastConnectedAt: null,
   revokedAt: null,
+  proofKeyThumbprint: null,
 });
 
 function harness() {

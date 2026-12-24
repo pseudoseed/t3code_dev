@@ -1,4 +1,4 @@
-import type { ThreadTokenUsageSnapshot } from "@t3tools/contracts";
+import type { ThreadTokenUsageSnapshot } from "@t3tools/contracts/providerRuntime";
 
 // Provider status snapshots can have been captured before the latest usage event.
 // Keep the persisted accounting baseline so replay or a reconnect cannot bill twice.

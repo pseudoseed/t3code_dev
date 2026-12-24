@@ -1,4 +1,4 @@
-import { HTTPS_ADDRESS_MAX_LENGTH, httpsAddressBaseUrl } from "@t3tools/contracts";
+import { HTTPS_ADDRESS_MAX_LENGTH, httpsAddressBaseUrl } from "@t3tools/contracts/settings";
 import { useGT } from "gt-react";
 import { useState } from "react";
 

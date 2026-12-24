@@ -6,7 +6,7 @@ import {
 } from "./pseudocode/overviewSnapshot";
 import { overviewCopy } from "./pseudocode/overviewCopy";
 import { widgetAppScheme } from "./pseudocode/widgetAppScheme";
-import type { DirectWidgetUpdate } from "@t3tools/contracts";
+import type { DirectWidgetUpdate } from "@t3tools/contracts/directPush";
 import {
   EMPTY_AGENT_WIDGET_SNAPSHOT,
   mergeWidgetUpdate,

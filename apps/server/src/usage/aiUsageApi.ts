@@ -2,12 +2,14 @@ import {
   UsageLimitSourceError,
   type ProviderConsumeResetCreditResult,
   type UsageLimitSourceAccount,
-  type UsageLimitSourceConfig,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerUsageLimits";
+import { type UsageLimitSourceConfig } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { HttpBody, HttpClient, HttpClientResponse } from "effect/http";
+import * as HttpBody from "effect/http/HttpBody";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 import {
   aiUsageStatusToAccounts,
