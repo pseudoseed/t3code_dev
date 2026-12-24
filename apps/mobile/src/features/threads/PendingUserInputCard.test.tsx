@@ -187,7 +187,7 @@ it("opens a workspace file link in a question in the thread's file viewer", asyn
 it("Submit while dictating an empty answer finishes the recording before sending", async () => {
   const onSubmit = vi.fn(async () => {});
   using screen = setup("What should I call it?", { dictating: true, onSubmit });
-  const submit = screen.button("Submit answers");
+  const submit = screen.button("Submit answer");
 
   expect(submit.disabled).toBe(false);
   await act(async () => submit.click());

@@ -647,17 +647,19 @@ export class VoiceInputController {
         return;
       }
 
+      const prepared =
+        this.retryRecording?.uri === kept.uri ? this.retryRecording.transcription : null;
       let transcript: string;
       let locale: string;
       try {
-        const transcription = await runTranscriptionOperation(() =>
-          transcriber.prepare({ signal }),
-        );
+        const transcription =
+          prepared ?? (await runTranscriptionOperation(() => transcriber.prepare({ signal })));
         if (!this.isCurrent(operationToken)) return;
         transcript = await runTranscriptionOperation(() =>
           transcription.transcribe(kept.uri, { signal }),
         );
         locale = transcription.locale;
+        this.retryRecording = null;
       } catch (error) {
         if (this.isCurrent(operationToken)) {
           this.setFailure(transcriptionFailure(error), "transcribe");
