@@ -1,22 +1,37 @@
-# Shared setup for the PseudoCode ship scripts. Source it, do not run it.
+# Shared setup for the PseudoCode ship and upstream sync scripts. Source it, do not run it.
 
 repo_root() {
   git -C "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" rev-parse --show-toplevel
 }
 
+# The exact Node package.json pins, which the t3 CLI build insists on. Homebrew's is left out: its
+# SQLite plans queries differently from the Node we ship, so the server suite fails on it.
+pinned_node_bin() {
+  local root="$1" version dir
+  version="$(sed -n '/"engines"/,/}/s/^ *"node": *"\([0-9][^"]*\)".*/\1/p' "$root/package.json")"
+  if [ -z "$version" ]; then
+    echo "Could not read engines.node from $root/package.json." >&2
+    return 1
+  fi
+  for dir in "${NVM_DIR:-$HOME/.nvm}/versions/node/v$version" \
+    "$HOME/.vite-plus/js_runtime/node/$version" \
+    "$HOME/.local/share/vite-plus/js_runtime/node/$version"; do
+    if [ -x "$dir/bin/node" ]; then
+      echo "$dir/bin"
+      return
+    fi
+  done
+  echo "Node $version not found in nvm or vite-plus. Install it with: nvm install $version" >&2
+  return 1
+}
+
 # /usr/bin first: Xcode's export step passes rsync flags only Apple's rsync accepts.
-# Node 26, the version package.json pins: the build scripts are TypeScript that Node strips types from.
 # Cargo: the desktop build compiles a Rust resource monitor; Homebrew's rustup is keg-only.
 setup_path() {
-  local root="$1" node26 rustup_bin
-  node26="$(ls -d "$HOME"/.nvm/versions/node/v26.* 2>/dev/null | sort -V | tail -1 || true)"
-  [ -n "$node26" ] || node26="$(brew --prefix node@26 2>/dev/null || true)"
-  if [ -z "$node26" ] || [ ! -x "$node26/bin/node" ]; then
-    echo "Node 26 is required. Install it with: brew install node@26" >&2
-    exit 1
-  fi
+  local root="$1" node_bin rustup_bin
+  node_bin="$(pinned_node_bin "$root")" || exit 1
   rustup_bin="$(brew --prefix rustup 2>/dev/null || true)/bin"
-  export PATH="/usr/bin:$node26/bin:$rustup_bin:$HOME/.cargo/bin:$root/node_modules/.bin:$PATH"
+  export PATH="/usr/bin:$node_bin:$rustup_bin:$HOME/.cargo/bin:$root/node_modules/.bin:$PATH"
 }
 
 # Branding and identifiers live in .env.local. The desktop build reads T3CODE_APP_NAME and

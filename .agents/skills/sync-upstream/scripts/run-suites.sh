@@ -8,9 +8,13 @@
 # package and exits non-zero if any failed. Logs: .agent-scratch/sync-tests/<package>.log
 set -uo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
-export PATH="$ROOT/node_modules/.bin:/opt/homebrew/opt/node@26/bin:$PATH"
+# shellcheck disable=SC1091
+. "$SCRIPT_DIR/../../ship-pseudocode/scripts/_common.sh"
+NODE_BIN="$(pinned_node_bin "$ROOT")" || exit 1
+export PATH="$ROOT/node_modules/.bin:$NODE_BIN:$PATH"
 LOGS="$ROOT/.agent-scratch/sync-tests"
 mkdir -p "$LOGS"
 

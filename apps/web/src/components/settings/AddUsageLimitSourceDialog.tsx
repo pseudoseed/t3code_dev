@@ -161,8 +161,11 @@ export function AddUsageLimitSourceDialog({
               <ToggleGroup
                 value={[kind]}
                 onValueChange={(next) => {
-                  const picked = next[0];
-                  if (picked !== undefined) setKind(picked as UsageLimitSourceKind);
+                  const picked = kinds.find((entry) => entry.kind === next[0]);
+                  if (picked === undefined) return;
+                  setKind(picked.kind);
+                  // Hiding the key field drops a secret choice that was not finished.
+                  if (!picked.needsKey && picked.kind !== "http") setKeyValid(true);
                 }}
               >
                 {kinds.map((entry) => (

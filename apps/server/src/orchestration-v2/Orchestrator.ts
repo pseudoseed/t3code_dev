@@ -1097,8 +1097,11 @@ function withPullRequestWatch(
 ): ThreadPullRequestLink {
   const { watch: previous, endedWatch, ...rest } = link;
   if (watch !== undefined) return { ...rest, watch };
-  const ended = previous ?? endedWatch;
-  return ended === undefined ? rest : { ...rest, endedWatch: ended };
+  const last = previous ?? endedWatch;
+  if (last === undefined) return rest;
+  // Watching again reads the review comments afresh, so an ended watch need not carry them.
+  const { reviewCommentDigests: _digests, ...ended } = last;
+  return { ...rest, endedWatch: ended };
 }
 
 function syncedPullRequestWatch(
