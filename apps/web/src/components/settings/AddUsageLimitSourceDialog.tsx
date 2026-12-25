@@ -1,8 +1,8 @@
+import { isUsageSourceUrl, usageSourceId } from "@t3tools/client-runtime/usage-sources";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { SecretReference } from "@t3tools/contracts/secretReference";
 import type { UnifiedSettings } from "@t3tools/contracts/settings";
 import type { UsageLimitSourceKind } from "@t3tools/contracts/usageLimitSourceId";
-import { parseUrl } from "@t3tools/shared/url";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useId, useState } from "react";
 
@@ -19,7 +19,6 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
-import { sourceIdFromUrl } from "./AddUsageLimitSourceDialog.logic";
 import { SecretSourceInput, useSecretSources } from "./SecretSourceInput";
 import { Label } from "../ui/label";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
@@ -96,14 +95,9 @@ export function AddUsageLimitSourceDialog({
   const spec = kinds.find((entry) => entry.kind === kind) ?? kinds[0]!;
   const trimmedUrl = url.trim();
   const http = kind === "http";
-  const endpoint = parseUrl(trimmedUrl);
-  const canSave = http
-    ? keyValid &&
-      endpoint !== null &&
-      /^https?:$/.test(endpoint.protocol) &&
-      !endpoint.username &&
-      !endpoint.password
-    : trimmedUrl.length > 0 && (!spec.needsKey || (keyValid && managementKey !== ""));
+  const canSave =
+    isUsageSourceUrl(kind, trimmedUrl) &&
+    (http ? keyValid : !spec.needsKey || (keyValid && managementKey !== ""));
 
   const reset = () => {
     setKind(initialKind);
@@ -115,7 +109,7 @@ export function AddUsageLimitSourceDialog({
 
   const save = () => {
     if (!canSave) return;
-    const id = sourceIdFromUrl(kind, trimmedUrl, sources);
+    const id = usageSourceId(trimmedUrl, sources, kind);
     updateSettings({
       usageLimitSources: {
         [id]: {
