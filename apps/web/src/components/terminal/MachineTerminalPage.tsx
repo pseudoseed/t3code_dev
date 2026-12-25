@@ -10,7 +10,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { nextTerminalId } from "@t3tools/shared/terminalLabels";
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
 import { useNavigate } from "@tanstack/react-router";
-import { T, useGT, useMessages } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, PlusIcon, TerminalIcon, Trash2Icon } from "lucide-react";
 import * as Schema from "effect/Schema";
 import { type KeyboardEvent, useState } from "react";
@@ -166,7 +166,7 @@ export function MachineTerminalPage(props: {
             <Menu>
               <MenuTrigger
                 render={<Button type="button" size="xs" variant="ghost-muted" />}
-                aria-label={gt`Running terminals`}
+                aria-label={gt`Terminal`}
               >
                 <TerminalIcon className="size-3.5" />
                 <span className="tabular-nums">{Math.max(running.length, 1)}</span>
@@ -202,13 +202,11 @@ export function MachineTerminalPage(props: {
           <Empty size="compact">
             <EmptyHeader>
               <EmptyDescription>
-                {denied ? (
-                  gt`This connection cannot control terminals.`
-                ) : presentation !== null && presentation.connection.phase !== "connected" ? (
-                  connectionStatusText(presentation.connection, m)
-                ) : (
-                  <T>Opening terminal…</T>
-                )}
+                {denied
+                  ? gt`This connection cannot control terminals.`
+                  : presentation !== null && presentation.connection.phase !== "connected"
+                    ? connectionStatusText(presentation.connection, m)
+                    : gt`Loading…`}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
