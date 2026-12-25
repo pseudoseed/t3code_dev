@@ -1358,8 +1358,7 @@ const make = Effect.gen(function* () {
     function* (thread: OrchestrationV2AppThread, bring: ReadonlyArray<string>) {
       const cwd = yield* checkoutOf(thread);
       if (cwd === undefined) return;
-      const previous =
-        (yield* settings.getSettings).handoffIgnoredFiles[thread.projectId] ?? [];
+      const previous = (yield* settings.getSettings).handoffIgnoredFiles[thread.projectId] ?? [];
       const next = yield* withFiles(HandoffIgnored.remember(cwd, bring, previous));
       if (next.length === previous.length && next.every((path) => previous.includes(path))) return;
       yield* settings.updateSettings({ handoffIgnoredFiles: { [thread.projectId]: next } });
