@@ -1,5 +1,5 @@
-import { DirectWidgetUpdate } from "@t3tools/contracts";
-import { Schema } from "effect";
+import { DirectWidgetUpdate } from "@t3tools/contracts/directPush";
+import * as Schema from "effect/Schema";
 import { Platform } from "react-native";
 import * as TaskManager from "expo-task-manager";
 import * as Notifications from "expo-notifications";

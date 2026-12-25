@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { isValidElement, type ReactNode } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import type { AgentActivityRowProps } from "../AgentActivity";

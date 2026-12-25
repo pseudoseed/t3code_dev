@@ -1,16 +1,19 @@
 import * as TestClock from "effect/testing/TestClock";
 import { it, expect } from "@effect/vitest";
-import { Deferred, Effect, Layer, DateTime } from "effect";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as DateTime from "effect/DateTime";
 import {
   EnvironmentId,
   ProjectId,
-  ProviderInstanceId,
-  TextGenerationError,
   ThreadId,
   RunId,
   RuntimeRequestId,
-  type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { TextGenerationError } from "@t3tools/contracts/git";
+import { type OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import { projectThreadAwarenessV2 } from "@t3tools/shared/agentAwareness";
 import { ThreadManagementService } from "../orchestration-v2/ThreadManagementService.ts";
 import type { ProjectionRecords } from "../orchestration-v2/ProjectionStore.ts";

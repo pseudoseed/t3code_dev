@@ -2,7 +2,6 @@ import {
   createIssueEnvironmentAtoms,
   createMergedIssueCandidatesAtoms,
   createMergedIssueListAtoms,
-  linkedIssueAtom,
   linkedIssueReadMode,
   type IssueCandidatesTarget,
   type IssueListTarget,
@@ -10,9 +9,9 @@ import {
 } from "@t3tools/client-runtime/state/issues";
 import { useAtomValue } from "@effect/atom-react";
 import { useMessages } from "gt-react";
-import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, IssueState, ThreadIssueLink } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { IssueState, ThreadIssueLink } from "@t3tools/contracts/issue";
+import * as Atom from "effect/reactivity/Atom";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -36,7 +35,7 @@ export function useLinkedIssueDetail(
 ) {
   const mode = useLinkedIssueReadMode(environmentId, link !== undefined);
   return useEnvironmentQueryData(
-    link && mode ? linkedIssueAtom(issueEnvironment, environmentId, link, mode, mountScope) : null,
+    link && mode ? issueEnvironment.linked(environmentId, link, mode, mountScope) : null,
   );
 }
 
@@ -49,22 +48,7 @@ export function useSidebarLinkedIssueState(
   const mode = useLinkedIssueReadMode(environmentId, Boolean(links?.length));
   const aggregate =
     links?.length && mode
-      ? Atom.make((get): IssueState | null => {
-          const states = links.map(
-            (link) =>
-              selectEnvironmentQueryData(
-                get(linkedIssueAtom(issueEnvironment, environmentId, link, mode, "sidebar")),
-              )?.state,
-          );
-          const open = states.find((state) => state?.category === "open");
-          if (open !== undefined) return open;
-          if (states.includes(undefined)) return null;
-          return (
-            states.find((state) => state?.closeReason && state.closeReason !== "completed") ??
-            states[0] ??
-            null
-          );
-        })
+      ? issueEnvironment.sidebarState(environmentId, links, mode)
       : emptySidebarIssueState;
   return useAtomValue(aggregate);
 }

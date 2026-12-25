@@ -1,5 +1,5 @@
 import { msg, T, useGT, useMessages } from "gt-react";
-import type { ProviderDriverKind } from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { memo } from "react";
 import { UsersIcon } from "lucide-react";
 import { Menu, MenuGroup, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "../ui/menu";

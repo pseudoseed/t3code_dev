@@ -1,7 +1,7 @@
 import { ProjectIconSync } from "../../widgets/pseudocode/ProjectIconSync";
 import { useAtomValue } from "@effect/atom-react";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { environmentCatalog } from "../../connection/catalog";

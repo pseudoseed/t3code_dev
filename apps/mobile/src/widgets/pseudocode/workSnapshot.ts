@@ -1,4 +1,7 @@
-import { isListedThreadLineage, type OrchestrationV2ThreadShell } from "@t3tools/contracts";
+import {
+  isListedThreadLineage,
+  type OrchestrationV2ThreadShell,
+} from "@t3tools/contracts/orchestrationV2";
 import type { AgentAwarenessState } from "@t3tools/shared/agentAwareness";
 import * as DateTime from "effect/DateTime";
 

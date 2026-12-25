@@ -1,4 +1,7 @@
-import { COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS, ComposerContextId } from "@t3tools/contracts";
+import {
+  COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS,
+  ComposerContextId,
+} from "@t3tools/contracts/composerContext";
 import { mSource } from "gt-react-native";
 import { describe, expect, it } from "vite-plus/test";
 

@@ -1,6 +1,6 @@
 import type { RelayAgentActivityAggregateState } from "@t3tools/contracts/relay";
 import { selectWidgetActivities, type AgentAwarenessState } from "@t3tools/shared/agentAwareness";
-import type { DirectWidgetUpdate } from "@t3tools/contracts";
+import type { DirectWidgetUpdate } from "@t3tools/contracts/directPush";
 
 export function compactWidgetUpdate(input: DirectWidgetUpdate): DirectWidgetUpdate {
   const update = { ...input, activity: { ...input.activity } };

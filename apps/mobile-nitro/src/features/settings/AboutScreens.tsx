@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { formatBytes } from "@t3tools/shared/formatBytes";
 import { msg } from "gt-i18n";
 import { useEffect, useState } from "react";
@@ -28,6 +28,7 @@ import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { copyText, hitchRecorder, shareFile } from "../../ui/uikit.ts";
 import { WebView } from "../../ui/WebView.tsx";
+import { openStorePage, storeUpdateAtom } from "../appStore/storeUpdate.ts";
 import { ActionRow, ConfirmRow, Note, SettingsPage, TextBlock, ToggleRow } from "./controls.tsx";
 import { formatStartupCrashReport, type StartupCrashRecord } from "./crashLog.logic.ts";
 import { clearStartupCrashRecords, loadStartupCrashRecords } from "./crashLog.ts";
@@ -37,6 +38,7 @@ export function AboutScreen() {
   const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const m = useMessages();
+  const storeUpdate = useAtomValue(storeUpdateAtom);
   const isAndroid = Platform.OS === "android";
   return (
     <SettingsPage>
@@ -57,6 +59,14 @@ export function AboutScreen() {
           title={m(msg("Version"))}
           detail={t3Platform().appVersion()}
         />
+        {storeUpdate === null ? null : (
+          <GroupedRow
+            icon="arrow.down.circle"
+            title={m(msg("Update available"))}
+            chevron
+            onPress={openStorePage}
+          />
+        )}
         <GroupedRow
           icon="atom"
           title={m(msg("Renderer"))}

@@ -12,7 +12,7 @@ import {
   type PhonePolicyFields,
 } from "@t3tools/client-runtime/device/phone-access";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { msg } from "gt-i18n";
 import { type ReactNode, useEffect, useState } from "react";
 

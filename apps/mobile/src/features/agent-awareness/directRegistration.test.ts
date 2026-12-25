@@ -1,6 +1,7 @@
 import { mSource } from "gt-react-native";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
-import { EnvironmentId, type DirectPushStatus } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type DirectPushStatus } from "@t3tools/contracts/directPush";
 import * as Effect from "effect/Effect";
 
 const mocks = vi.hoisted(() => ({

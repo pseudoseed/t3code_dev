@@ -647,17 +647,19 @@ export class VoiceInputController {
         return;
       }
 
+      const prepared =
+        this.retryRecording?.uri === kept.uri ? this.retryRecording.transcription : null;
       let transcript: string;
       let locale: string;
       try {
-        const transcription = await runTranscriptionOperation(() =>
-          transcriber.prepare({ signal }),
-        );
+        const transcription =
+          prepared ?? (await runTranscriptionOperation(() => transcriber.prepare({ signal })));
         if (!this.isCurrent(operationToken)) return;
         transcript = await runTranscriptionOperation(() =>
           transcription.transcribe(kept.uri, { signal }),
         );
         locale = transcription.locale;
+        this.retryRecording = null;
       } catch (error) {
         if (this.isCurrent(operationToken)) {
           this.setFailure(transcriptionFailure(error), "transcribe");
@@ -824,8 +826,11 @@ export class VoiceInputController {
       const signal = this.transcriptionAbortController.signal;
       const capturedDraft = this.capturedDraft;
       let transcript: string;
+      // A live start that resolved without text leaves the recorded file as the only source.
+      let fromFile = false;
       try {
         if (live && "error" in live) throw live.error;
+        fromFile = live?.text == null && !transcription.streaming;
         transcript =
           live?.text ??
           (await runTranscriptionOperation(() =>
@@ -838,8 +843,7 @@ export class VoiceInputController {
           if (
             this.dependencies.retryFailedRecording &&
             errorCode(error) !== "preparation-failed" &&
-            !this.liveTranscription &&
-            !transcription.streaming &&
+            fromFile &&
             recordingUri
           ) {
             this.retryRecording = {

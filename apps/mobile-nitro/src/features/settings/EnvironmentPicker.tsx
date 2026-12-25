@@ -8,17 +8,13 @@ import {
   isSettingsConfigPending,
   isSettingsScopeConfigPending,
 } from "@t3tools/client-runtime/state/shared-settings";
-import { hasToolsSettings } from "@t3tools/client-runtime/tools-settings";
-import type { EnvironmentId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useMemo } from "react";
 
 import { useLocale, useMessages } from "../../i18n/messages.ts";
-import {
-  environmentPresentations,
-  mcpFailuresByEnvironmentAtom,
-} from "../../state/environments.ts";
+import { environmentPresentations } from "../../state/environments.ts";
 import { preferencesAtom } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { environmentProjects } from "../../state/threads.ts";
@@ -168,7 +164,6 @@ export function useSettingsEnvironmentMenu(): {
     readonly onSelect: (id: string) => void;
   } | null;
   readonly noServerTargets: boolean;
-  readonly hasToolsSettings: boolean;
 } {
   const m = useMessages();
   const {
@@ -181,8 +176,6 @@ export function useSettingsEnvironmentMenu(): {
     toggleEnvironment,
     selectProject,
   } = useSettingsScopeFilter();
-
-  const mcpFailures = useAtomValue(mcpFailuresByEnvironmentAtom);
 
   const envGroup = m(msg({ context: "filter menu heading" })`Environment`);
   const projectGroup = m(msg({ context: "filter menu heading" })`Project`);
@@ -228,12 +221,6 @@ export function useSettingsEnvironmentMenu(): {
 
   return {
     noServerTargets: selectedTargets.length === 0,
-    // As on web, Tools shows once an environment has MCP servers, one that failed, or the gateway on.
-    hasToolsSettings: selectedTargets.some(
-      (target) =>
-        hasToolsSettings(target.serverConfig.settings) ||
-        mcpFailures.some((entry) => entry.environmentId === target.environmentId),
-    ),
     filters:
       items.length === 0
         ? null

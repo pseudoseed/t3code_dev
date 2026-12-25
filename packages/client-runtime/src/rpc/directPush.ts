@@ -1,5 +1,8 @@
-import type { DirectPushRegistration } from "@t3tools/contracts";
-import { Effect, Option, Schema, SubscriptionRef } from "effect";
+import type { DirectPushRegistration } from "@t3tools/contracts/directPush";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 import { EnvironmentSupervisor } from "../connection/supervisor.ts";
 import { ManagedRelayDpopSigner } from "../relay/managedRelay.ts";
 import {

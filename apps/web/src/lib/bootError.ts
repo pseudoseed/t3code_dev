@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
+import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
 
 // This page runs before the app bundle loads, so it cannot import workspace packages.
 const FORK_REPOSITORY_URL = "https://github.com/pseudoseed/t3code_dev";

@@ -1,5 +1,6 @@
 import { useGT, T } from "gt-react";
-import type { EnvironmentId, UsageLimitSourceClearCooldownInput } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { UsageLimitSourceClearCooldownInput } from "@t3tools/contracts/providerUsageLimits";
 import { useRef, useState } from "react";
 
 import { serverEnvironment } from "../../state/server";

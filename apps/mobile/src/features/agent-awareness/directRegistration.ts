@@ -3,8 +3,8 @@ import type {
   DirectPushDelivery,
   DirectPushRegistration,
   DirectPushStatus,
-  EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/directPush";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { requestDirectPush } from "@t3tools/client-runtime/rpc";
 import {
   createRuntimeCommand,

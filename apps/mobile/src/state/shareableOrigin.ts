@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { shareableOrigin } from "@t3tools/shared/threadLinks";
 import * as Option from "effect/Option";
 

@@ -1,5 +1,5 @@
 import { scopedProjectKey } from "@t3tools/client-runtime/environment";
-import type { DirectWidgetUpdate } from "@t3tools/contracts";
+import type { DirectWidgetUpdate } from "@t3tools/contracts/directPush";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,

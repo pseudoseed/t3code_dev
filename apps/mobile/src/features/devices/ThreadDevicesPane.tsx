@@ -1,5 +1,6 @@
 import { useAtomMount } from "@effect/atom-react";
-import type { DevicePlatform, DeviceSummary, EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { DevicePlatform, DeviceSummary } from "@t3tools/contracts/device";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Cause from "effect/Cause";
 import { T, useGT } from "gt-react-native";
 import { useState } from "react";

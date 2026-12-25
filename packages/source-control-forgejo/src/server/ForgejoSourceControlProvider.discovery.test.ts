@@ -1,12 +1,12 @@
 import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
-import { SourceControlProviderKind } from "@t3tools/contracts";
+import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import { assert, describe, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import { ChildProcessSpawner } from "effect/process";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as ForgejoCli from "./ForgejoCli.ts";
 import { discovery, make } from "./ForgejoSourceControlProvider.ts";

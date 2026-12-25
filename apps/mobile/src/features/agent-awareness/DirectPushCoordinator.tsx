@@ -1,10 +1,12 @@
 import { useGT } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
-import { Atom, AsyncResult } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState } from "react-native";
 import * as Notifications from "expo-notifications";
-import type { DirectPushDelivery, EnvironmentId } from "@t3tools/contracts";
+import type { DirectPushDelivery } from "@t3tools/contracts/directPush";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useEnvironments } from "../../state/environments";
 import { useThreadShells } from "../../state/entities";
 import { mobilePreferencesAtom } from "../../state/preferences";

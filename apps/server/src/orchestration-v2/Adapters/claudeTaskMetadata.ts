@@ -1,4 +1,4 @@
-import type { OrchestrationV2SubagentTaskMetadata } from "@t3tools/contracts";
+import type { OrchestrationV2SubagentTaskMetadata } from "@t3tools/contracts/orchestrationV2";
 
 function trimmedString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;

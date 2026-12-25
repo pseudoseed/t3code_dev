@@ -9,7 +9,7 @@ import {
   type PhonePolicyFields,
 } from "@t3tools/client-runtime/device/phone-access";
 import type { DeviceHubAccess } from "@t3tools/client-runtime/state/deviceHubAccess";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT } from "gt-react";
 import { History, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";

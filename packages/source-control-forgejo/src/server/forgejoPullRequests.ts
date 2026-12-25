@@ -1,8 +1,8 @@
+import { PositiveInt, TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
+import { SourceControlProviderKind, type ChangeRequest } from "@t3tools/contracts/sourceControl";
 import * as DateTime from "effect/DateTime";
-import { SourceControlProviderKind } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { PositiveInt, TrimmedNonEmptyString, type ChangeRequest } from "@t3tools/contracts";
 
 /** Forgejo marks a draft by its title; these are its default `WORK_IN_PROGRESS_PREFIXES`. */
 const FORGEJO_WIP_PREFIX = /^\s*(?:\[WIP\]|WIP:)\s*/iu;

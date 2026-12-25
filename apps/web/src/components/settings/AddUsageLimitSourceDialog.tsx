@@ -1,12 +1,9 @@
-import { msg } from "gt-react";
-import type {
-  EnvironmentId,
-  SecretReference,
-  UnifiedSettings,
-  UsageLimitSourceKind,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { SecretReference } from "@t3tools/contracts/secretReference";
+import type { UnifiedSettings } from "@t3tools/contracts/settings";
+import type { UsageLimitSourceKind } from "@t3tools/contracts/usageLimitSourceId";
 import { parseUrl } from "@t3tools/shared/url";
-import { T, useGT, useMessages, Var } from "gt-react";
+import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useId, useState } from "react";
 
 import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";

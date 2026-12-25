@@ -1,12 +1,15 @@
-import type {
-  Project,
-  OrchestrationV2ThreadShell,
-  TextGenerationError,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { Project } from "@t3tools/contracts/project";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import type { TextGenerationError } from "@t3tools/contracts/git";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { projectThreadAwarenessV2, type AgentAwarenessState } from "@t3tools/shared/agentAwareness";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
-import { Context, DateTime, Effect, Layer, PubSub, Stream } from "effect";
+import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as PubSub from "effect/PubSub";
+import * as Stream from "effect/Stream";
 import { ProviderInstanceRegistry } from "../provider/ProviderInstanceRegistry.ts";
 import { ThreadManagementService } from "../orchestration-v2/ThreadManagementService.ts";
 import { activitySummaryContext, SUMMARY_INTERVAL_MS } from "./activitySummary.ts";

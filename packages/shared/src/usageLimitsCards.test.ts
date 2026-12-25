@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 
 import { DIAL, dialRing, dialSafeBoxSize, limitSeverity, splitDialWindows } from "./usageLimits.ts";
 
