@@ -1894,6 +1894,71 @@ it.effect(
     }),
 );
 
+it.effect("ProviderSessionManagerV2 resumes a turn with the thread's own subagent model", () =>
+  Effect.gen(function* () {
+    const state = yield* Ref.make(emptyState);
+    const resumedWith: Array<string | undefined> = [];
+    yield* Effect.gen(function* () {
+      const eventSink = yield* EventSink.EventSinkV2;
+      const idAllocator = yield* IdAllocator.IdAllocatorV2;
+      const manager = yield* ProviderSessionManager.ProviderSessionManagerV2;
+      const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
+      const now = yield* DateTime.now;
+      const threadId = ThreadId.make("thread-provider-session-manager-resume-subagent-model");
+      const providerSessionId = idAllocator.derive.providerSession({
+        providerInstanceId: modelSelection.instanceId,
+      });
+      yield* eventSink.write({
+        events: [yield* makeThreadCreatedEvent({ idAllocator, threadId, now })],
+      });
+      const runtime = yield* manager.open({
+        threadId,
+        providerSessionId,
+        modelSelection,
+        runtimePolicy,
+      });
+      const { thread } = yield* projectionStore.getThreadProjection(threadId);
+      const runId = idAllocator.derive.run({ threadId, ordinal: 1 });
+      yield* runtime.resumeTurn!({
+        appThread: {
+          ...thread,
+          subagentModelSelection: { ...modelSelection, model: "subagent-model" },
+        },
+        threadId,
+        runId,
+        runOrdinal: 1,
+        providerTurnOrdinal: 1,
+        attemptId: idAllocator.derive.runAttempt({ runId, attemptOrdinal: 1 }),
+        rootNodeId: idAllocator.derive.rootNode({ runId }),
+        providerThread: makeProviderThread({
+          idAllocator,
+          threadId,
+          providerSessionId,
+          now,
+          nativeThreadId: "native-resume-subagent-model",
+        }),
+        messageId: yield* idAllocator.allocate.message({ threadId, ordinal: 1 }),
+        modelSelection,
+        runtimePolicy,
+      });
+      assert.deepEqual(resumedWith, ["subagent-model"]);
+    }).pipe(
+      Effect.provide(
+        layerTest({
+          state,
+          idleTimeoutMs: 60 * 60_000,
+          runtime: {
+            resumeTurn: ({ subagentModel }) =>
+              Effect.sync(() => {
+                resumedWith.push(subagentModel);
+              }),
+          },
+        }),
+      ),
+    );
+  }),
+);
+
 it.effect.each([
   { startMs: 500, expiresDuringAttach: false },
   { startMs: 900, expiresDuringAttach: true },

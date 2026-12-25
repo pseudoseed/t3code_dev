@@ -3008,7 +3008,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           subagentModel: string | undefined,
         ) => {
           const previous = loadedConfig.get(id);
-          // A loaded thread ignores config overrides, so an in-place resume keeps its previous model.
+          // A loaded thread ignores config overrides, so an in-place resume keeps its model.
           if (previous === undefined) subagentModelByThread.set(id, subagentModel);
           loadedConfig.set(id, {
             servers: new Set([...(previous?.servers ?? []), ...names.all]),
@@ -9538,10 +9538,11 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               subagentModelByThread.get(threadId) !== turnInput.subagentModel
             ) {
               if (
-                (yield* runtime.hasPendingBackgroundWorkForThread!(turnInput.providerThread)) ||
-                Array.from((yield* Ref.get(activeTurns)).values()).some(
-                  (turn) => turn.providerThread.id === turnInput.providerThread.id,
-                )
+                loadedConfig.has(threadId) &&
+                ((yield* runtime.hasPendingBackgroundWorkForThread!(turnInput.providerThread)) ||
+                  Array.from((yield* Ref.get(activeTurns)).values()).some(
+                    (turn) => turn.providerThread.id === turnInput.providerThread.id,
+                  ))
               ) {
                 return yield* toProtocolError(
                   "Finish or stop this thread's background work before changing its subagent model.",
@@ -9564,7 +9565,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   modelSelection: turnInput.modelSelection,
                   runtimePolicy: turnInput.runtimePolicy,
                   subagentModel: turnInput.subagentModel,
-                  // Naming a model stops Codex restoring the thread's saved effort.
+                  // Codex restores the saved model and effort only when a resume names neither.
                   reasoningEffort: codexReasoningEffort(models, turnInput.modelSelection),
                 }),
               }).pipe(withAppServerDeadline("thread/resume"));
@@ -9591,7 +9592,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 [...pinned.servers].some((name) => !mcpServerNames.all.includes(name)))
             ) {
               // Only a fresh load drops the removed server's override or changes async compaction.
-              // Like withLoadedThread, resume with the thread's saved model and cwd.
+              // Like withLoadedThread, resume with the thread's saved cwd.
               yield* unsubscribeNativeThread(threadId);
               loadedConfig.delete(threadId);
               yield* resumeNativeThread(threadId, mcpServerNames, {
@@ -9605,6 +9606,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                     turnInput.runtimePolicy.cwd,
                   ),
                   mcpServerNames,
+                  modelSelection: turnInput.modelSelection,
                   subagentModel: turnInput.subagentModel,
                   reasoningEffort: codexReasoningEffort(models, turnInput.modelSelection),
                 }),
