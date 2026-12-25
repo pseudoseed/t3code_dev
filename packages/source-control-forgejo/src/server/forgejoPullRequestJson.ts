@@ -482,12 +482,7 @@ export function normalizeReviewThreads(
 export function forgejoConversationRoots<
   A extends Pick<
     typeof ForgejoReviewCommentSchema.Type,
-    | "id"
-    | "path"
-    | "position"
-    | "original_position"
-    | "extra_lines_count"
-    | "pull_request_review_id"
+    "id" | "path" | "position" | "original_position" | "pull_request_review_id"
   >,
 >(comments: ReadonlyArray<A>): ReadonlyArray<A> {
   const roots = new Map<string, A>();
@@ -496,7 +491,6 @@ export function forgejoConversationRoots<
       comment.pull_request_review_id,
       comment.position ?? 0,
       comment.original_position ?? 0,
-      comment.extra_lines_count ?? 0,
       comment.path,
     ].join(":");
     if (!roots.has(key)) roots.set(key, comment);
@@ -712,8 +706,6 @@ export const ForgejoReviewComment = Schema.Struct({
   original_position: Schema.Int,
   commit_id: Schema.String,
   original_commit_id: Schema.String,
-  extra_lines_count: Schema.optional(Schema.Int),
-  pull_request_review_id: Schema.optional(Schema.Int),
   resolver: Schema.NullOr(ForgejoUser),
 });
 export const ForgejoCommit = Schema.Struct({

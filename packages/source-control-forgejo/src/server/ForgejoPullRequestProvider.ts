@@ -668,14 +668,18 @@ export const make = Effect.gen(function* () {
             readArray(
               { ...input, path: `${pullPath(input)}/reviews/${review.id}/comments` },
               ForgejoReviewComment,
+            ).pipe(
+              Effect.map((rows) =>
+                rows.map((comment) => ({ ...comment, pull_request_review_id: review.id })),
+              ),
             ),
           { concurrency: 4 },
         );
-        const allInline = reviewComments.flat();
         // A reply sits in the review it answers, so review order is not the order of writing.
-        const inline = allInline.slice(0, 500).toSorted((a, b) => a.id - b.id);
+        const allInline = reviewComments.flat().toSorted((a, b) => a.id - b.id);
+        const inline = allInline.slice(0, 500);
         const openThreadIds = new Set(
-          forgejoConversationRoots(inline)
+          forgejoConversationRoots(allInline)
             .filter((comment) => comment.resolver === null)
             .map(ForgejoPullRequestApi.reviewCommentThreadId),
         );

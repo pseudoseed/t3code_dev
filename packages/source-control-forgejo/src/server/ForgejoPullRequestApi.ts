@@ -582,6 +582,8 @@ const make = Effect.gen(function* () {
     readonly cwd: string;
     readonly path: string;
     readonly decode: (body: string) => Result.Result<ReadonlyArray<A>, unknown>;
+    /** Reads on past a short page, since a server may cap pages below the limit asked for. */
+    readonly untilEmpty?: boolean;
   }): Effect.Effect<
     { readonly items: ReadonlyArray<A>; readonly truncated: boolean },
     ForgejoPullRequestApiError
@@ -603,7 +605,9 @@ const make = Effect.gen(function* () {
       }).pipe(
         Effect.flatMap((rows) => {
           const items = [...collected, ...rows];
-          if (rows.length < MAX_PAGE_SIZE) return Effect.succeed({ items, truncated: false });
+          if (rows.length < (input.untilEmpty === true ? 1 : MAX_PAGE_SIZE)) {
+            return Effect.succeed({ items, truncated: false });
+          }
           if (page >= MAX_CONVERSATION_PAGES) return Effect.succeed({ items, truncated: true });
           return step(page + 1, items);
         }),
@@ -1036,6 +1040,7 @@ const make = Effect.gen(function* () {
         cwd: input.cwd,
         path: reviewsPath,
         decode: Json.decodeForgejoReviewList,
+        untilEmpty: true,
       });
       const comments = yield* Effect.forEach(
         reviews.items.filter((review) => review.comments_count !== 0 && review.state !== "PENDING"),

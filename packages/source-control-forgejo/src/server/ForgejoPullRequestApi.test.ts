@@ -402,9 +402,11 @@ layer("acts on a change request", (it) => {
           .map((comment) => ({ path: "src/app.ts", ...comment })),
       ]),
     ),
-    "/repos/acme/web/pulls/7/reviews": [...new Set(comments.map(({ review }) => review))].map(
-      (id) => ({ id, state: "COMMENT" }),
-    ),
+    "/repos/acme/web/pulls/7/reviews?page=1&limit=50": comments.map(({ review }) => ({
+      id: review,
+      state: "COMMENT",
+    })),
+    "/repos/acme/web/pulls/7/reviews": [],
   });
 
   it.effect.each([
@@ -422,8 +424,15 @@ layer("acts on a change request", (it) => {
       name: "the review still open when an older one on that line is resolved",
       threadId: "12:src/app.ts",
       comments: [
-        { review: 21, id: 31, position: 12, resolver: { login: "hubot" } },
-        { review: 22, id: 32, position: 12 },
+        {
+          review: 21,
+          id: 31,
+          position: 12,
+          extra_lines_count: 3,
+          resolver: { login: "hubot" },
+        },
+        { review: 21, id: 32, position: 12 },
+        { review: 22, id: 33, position: 12 },
       ],
       review: 22,
       place: { new_position: 12 },
@@ -431,9 +440,7 @@ layer("acts on a change request", (it) => {
     {
       name: "a range of removed lines",
       threadId: "9:src/app.ts",
-      comments: [
-        { review: 21, id: 31, position: 0, original_position: 9, extra_lines_count: 3 },
-      ],
+      comments: [{ review: 21, id: 31, position: 0, original_position: 9, extra_lines_count: 3 }],
       review: 21,
       place: { old_position: 9, extra_lines_count: 3 },
     },
@@ -464,11 +471,12 @@ layer("acts on a change request", (it) => {
             )
           : answer(input),
       );
+      mockedRequest.mockClear();
       const api = yield* ForgejoPullRequestApi.ForgejoPullRequestApi;
       yield* api.replyToThread({ ...target, number: 7, threadId: "12:src/app.ts", body: "done" });
-      assert.strictEqual(
-        mockedRequest.mock.calls.at(-1)?.[0].path,
-        "/repos/acme/web/pulls/7/reviews",
+      assert.deepStrictEqual(
+        mockedRequest.mock.calls.flatMap(([input]) => (input.method === "POST" ? input.path : [])),
+        ["/repos/acme/web/pulls/7/reviews/21/comments", "/repos/acme/web/pulls/7/reviews"],
       );
       assert.deepStrictEqual(sentBody(), {
         event: "COMMENT",

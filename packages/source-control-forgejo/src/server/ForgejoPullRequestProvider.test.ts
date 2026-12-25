@@ -88,7 +88,9 @@ it.effect(
             requests.push(input);
             if (input.method === "PATCH") title = (input.body as { title: string }).title;
             const reviews = input.path.startsWith("repos/acme/web/pulls/7/reviews?")
-              ? [{ id: 21, state: "COMMENT" }]
+              ? input.path.includes("page=1&")
+                ? [{ id: 21, state: "COMMENT" }]
+                : []
               : input.path === "repos/acme/web/pulls/7/reviews/21/comments"
                 ? [{ id: 31, path: "src/app.ts", position: 12 }]
                 : undefined;
@@ -449,7 +451,7 @@ it.effect("bounds commit payloads while preserving timeline and file revisions",
 
 it.effect("counts a thread as resolved when Forgejo resolved the comment that opened it", () => {
   // Forgejo puts the resolver on a conversation's first comment only.
-  const comment = (id: number, review: number, position: number, resolved: boolean) => ({
+  const comment = (id: number, position: number, resolved: boolean) => ({
     id,
     body: `Comment ${id}`,
     user: { login: "review-bot" },
@@ -459,12 +461,16 @@ it.effect("counts a thread as resolved when Forgejo resolved the comment that op
     original_position: 0,
     commit_id: "commit-1",
     original_commit_id: "",
-    pull_request_review_id: review,
     resolver: resolved ? { login: "reviewer" } : null,
   });
   const commentsByReview: Record<string, ReadonlyArray<ReturnType<typeof comment>>> = {
-    7: [comment(501, 7, 12, true), comment(504, 7, 12, false), comment(502, 7, 40, true)],
-    8: [comment(503, 8, 40, false)],
+    7: [
+      comment(501, 12, true),
+      comment(505, 12, false),
+      comment(502, 40, false),
+      comment(504, 40, false),
+    ],
+    8: [comment(503, 40, true)],
   };
   return Effect.gen(function* () {
     const provider = yield* ForgejoPullRequestProvider.make;
@@ -476,8 +482,8 @@ it.effect("counts a thread as resolved when Forgejo resolved the comment that op
         comments: comments.map((entry) => entry.id),
       })),
     ).toEqual([
-      { id: "12:src/app.ts", isResolved: true, comments: ["501", "504"] },
-      { id: "40:src/app.ts", isResolved: false, comments: ["502", "503"] },
+      { id: "12:src/app.ts", isResolved: true, comments: ["501", "505"] },
+      { id: "40:src/app.ts", isResolved: false, comments: ["502", "503", "504"] },
     ]);
   }).pipe(
     Effect.provide(
