@@ -24,5 +24,7 @@ export default defineConfig({
       "../shared/src/testing/providerEnv.ts",
       "../shared/src/testing/gitEnv.ts",
     ],
+    // CI runs this beside other packages' suites, which can double the slowest benchmark's time.
+    testTimeout: 15_000,
   },
 });
