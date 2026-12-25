@@ -3955,7 +3955,11 @@ describe("CodexAdapter compaction, hooks, audio, effort & thread resume", () => 
                 readCalls += 1;
                 return readCalls === 1
                   ? Effect.fail(
-                      codexRpcError(method, -32600, `thread not found: ${nativeThreadId()}`),
+                      codexRpcError(
+                        method,
+                        -32600,
+                        `thread not found: ${(params as { readonly threadId: string }).threadId}`,
+                      ),
                     )
                   : Effect.succeed({ contents: [] });
               }
