@@ -24,9 +24,9 @@ gh workflow run pseudocode-linux.yml --repo pseudoseed/t3code_dev -f tag=pseudoc
 .agents/skills/ship-pseudocode/scripts/ship-ios.sh          # TestFlight upload
 ```
 
-The scripts handle the parts that are easy to get wrong: they pick Node 26, put `/usr/bin` ahead of
-Homebrew, export the branding variables the desktop build needs, bump the iOS build number, pass
-the signing team to every target, and verify the
+The scripts handle the parts that are easy to get wrong: they pick the exact Node `package.json`
+pins and stop if it is missing, put `/usr/bin` ahead of Homebrew, export the branding variables the
+desktop build needs, bump the iOS build number, pass the signing team to every target, and verify the
 result before claiming success.
 
 `ship-mac.sh` builds only from `origin/main` with a clean tree: release changes reach main through
@@ -193,7 +193,7 @@ only when started by hand.
 
 | Symptom                                         | Cause                                                                                                                                                              |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ERR_UNKNOWN_FILE_EXTENSION ".ts"`              | Node 20 on PATH. The ship scripts pick Node 26; a hand-run command must too.                                                                                       |
+| `ERR_UNKNOWN_FILE_EXTENSION ".ts"`              | Node 20 on PATH. The ship scripts pick the Node `package.json` pins; a hand-run command must too.                                                                  |
 | `command not found: vp`                         | `node_modules/.bin` missing from PATH.                                                                                                                             |
 | `Rust/Cargo and the requested Rust target`      | Rust missing. `brew install rustup`, then `rustup default stable`; `_common.sh` puts its `cargo` on PATH.                                                          |
 | App bundle named `T3 Code.app`                  | `T3CODE_APP_NAME` not exported for the desktop build.                                                                                                              |

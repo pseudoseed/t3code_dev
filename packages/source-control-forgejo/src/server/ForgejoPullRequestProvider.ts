@@ -41,6 +41,7 @@ import {
   forgejoActor,
   forgejoComment,
   forgejoReview,
+  forgejoReviewComment,
   forgejoReviewThread,
   forgejoCommit,
   forgejoChecks,
@@ -78,6 +79,7 @@ const CAPABILITIES: PullRequestCapabilities = {
   },
   reviewers: { request: true, listCandidates: true, searchCandidates: false },
   edit: { changeRequest: true, comment: true },
+  reviewCommentEditsUndated: true,
 };
 /** Merging, and scheduling or cancelling a merge, need write access; the author's own edits do not. */
 const WRITE_ACTIONS: ReadonlySet<PullRequestAction> = new Set([
@@ -684,11 +686,7 @@ export const make = Effect.gen(function* () {
               reactionId: reviewCommentId(review),
             })),
           ...inline.map((comment) => ({
-            comment: {
-              ...forgejoComment(comment),
-              kind: "review-comment" as const,
-              path: comment.path,
-            },
+            comment: forgejoReviewComment(comment),
             reactionId: String(comment.id),
           })),
         ];
@@ -721,7 +719,7 @@ export const make = Effect.gen(function* () {
                   path: thread.path,
                   position: thread.line,
                 });
-                const entry = byId.get(String(comment.id)) ?? forgejoComment(comment);
+                const entry = byId.get(String(comment.id)) ?? forgejoReviewComment(comment);
                 const existing = threads.get(id);
                 threads.set(id, {
                   ...thread,
