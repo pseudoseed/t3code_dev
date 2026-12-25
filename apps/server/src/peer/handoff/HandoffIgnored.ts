@@ -43,7 +43,7 @@ const EXAMPLE_NAME = /[._-](?:example|sample|template|defaults?)$/i;
 const looksSecret = (name: string) => SECRET_NAME.test(name) && !EXAMPLE_NAME.test(name);
 
 /** Whether `path`, or a folder above it, is named like credentials. */
-export const isSecretPath = (path: string) => path.split("/").some(looksSecret);
+const isSecretPath = (path: string) => path.split("/").some(looksSecret);
 
 const GENERATED_NAME =
   /^(?:node_modules|bower_components|\.pnpm-store|\.yarn|\.?venv|__pycache__|\.tox|\.mypy_cache|\.pytest_cache|\.ruff_cache|dist|build|out|target|\.next|\.nuxt|\.output|\.svelte-kit|\.angular|\.expo|\.turbo|\.vite|\.cache|\.parcel-cache|\.gradle|\.cxx|coverage|Pods|DerivedData|\.DS_Store|.+\.(?:tsbuildinfo|py[co]))$/;
@@ -81,11 +81,18 @@ const listIgnored = Effect.fn("HandoffIgnored.list")(function* (top: string) {
   const wanted: Array<string> = [];
   const generated: Array<string> = [];
   let more = false;
-  yield* forEachIgnoredPath(vcs, top, (path) => {
+  const listed = yield* forEachIgnoredPath(vcs, top, (path) => {
     const kept = isGenerated(path.replace(/\/$/, "")) ? generated : wanted;
     if (kept.length < MAX_LISTED_PATHS) kept.push(path);
     else more = true;
   });
+  // An empty list would read as nothing staying behind.
+  if (!listed) {
+    return yield* new ThreadHandoffError({
+      reason: "failed",
+      message: "Git did not list the ignored files.",
+    });
+  }
   // Folders first: notes and data live there, and loose files can run into the hundreds.
   const order = (a: string, b: string) =>
     Number(b.endsWith("/")) - Number(a.endsWith("/")) || (a < b ? -1 : 1);
@@ -250,7 +257,11 @@ export const survey = Effect.fn("HandoffIgnored.survey")(function* (
       else yield* measureFolder(secret.path);
     }
   }
-  return { files: rows, truncated, maxBytes: MAX_IGNORED_BYTES } satisfies ThreadHandoffIgnoredFiles;
+  return {
+    files: rows,
+    truncated,
+    maxBytes: MAX_IGNORED_BYTES,
+  } satisfies ThreadHandoffIgnoredFiles;
 });
 
 /** The picks that no other pick already holds. */
@@ -449,6 +460,9 @@ export const remember = Effect.fn("HandoffIgnored.remember")(function* (
 const refusal = (message: string) =>
   new OrchestratorMcpFailure({ code: "invalid_request", message });
 const UNSAFE = refusal("The ignored files could not be unpacked safely.");
+const COLLIDES = refusal(
+  "The destination cannot preserve all file names in the ignored files. Check for names that differ only by case.",
+);
 
 /**
  * Unpacks the uploaded `parts` into `worktree`, trusting nothing the sender says. Refuses the
@@ -476,9 +490,22 @@ export const unpack = Effect.fn("HandoffIgnored.unpack")(function* (
   const realFolders = new Set<string>();
   let bytes = 0;
   let refused = false;
+  let collided = false;
 
   const stat = (relative: string) =>
     NodeFS.lstatSync(path.join(worktree, relative), { throwIfNoEntry: false });
+  // Where `.git` also answers as `.GIT`, two names in the archive can be one file. The second would
+  // look like a file that was already there, so these are compared by name, not on disk.
+  const foldsCase = stat(".GIT") !== undefined;
+  const spellings = new Map<string, string>();
+  const sharesName = (names: ReadonlyArray<string>) =>
+    names.some((_, index) => {
+      const spelled = names.slice(0, index + 1).join("/");
+      const key = spelled.normalize("NFC").toLowerCase();
+      const first = spellings.get(key) ?? spelled;
+      spellings.set(key, first);
+      return first !== spelled;
+    });
   /** Whether something other than a real folder sits above `relative`. */
   const parentTaken = (names: ReadonlyArray<string>) => {
     for (let depth = 1; depth < names.length; depth++) {
@@ -515,6 +542,10 @@ export const unpack = Effect.fn("HandoffIgnored.unpack")(function* (
         ) {
           refused = true;
         }
+        if (!refused && foldsCase && sharesName(names)) {
+          collided = true;
+          refused = true;
+        }
         // Read on after a refusal, so no write is still under way when the worktree goes.
         if (refused || !("type" in entry)) return false;
         seen.add(relative);
@@ -531,31 +562,42 @@ export const unpack = Effect.fn("HandoffIgnored.unpack")(function* (
         return true;
       },
     });
+    let settled = false;
     const closed = new Promise<void>((resolve, reject) => {
       extractor.once("close", () => resolve());
       extractor.on("error", reject);
+    }).finally(() => {
+      settled = true;
     });
     // Awaited below; an error before that must not count as unhandled.
     closed.catch(() => undefined);
     const hash = NodeCrypto.createHash("sha256");
     let received = 0;
-    for (const part of parts) {
-      for await (const chunk of NodeFS.createReadStream(part) as AsyncIterable<Buffer>) {
-        // Pack always starts with "./". Anything else could be compressed, which tar would detect.
-        if (received === 0 && (chunk[0] !== 0x2e || chunk[1] !== 0x2f)) throw UNSAFE;
-        received += chunk.byteLength;
-        if (received > archive.sizeBytes) throw UNSAFE;
-        hash.update(chunk);
-        if (!extractor.write(chunk)) {
-          await Promise.race([
-            new Promise<void>((resolve) => extractor.once("drain", () => resolve())),
-            closed,
-          ]);
+    try {
+      for (const part of parts) {
+        for await (const chunk of NodeFS.createReadStream(part) as AsyncIterable<Buffer>) {
+          // Pack always starts with "./". Anything else could be compressed, which tar would detect.
+          if (received === 0 && (chunk[0] !== 0x2e || chunk[1] !== 0x2f)) throw UNSAFE;
+          received += chunk.byteLength;
+          if (settled || received > archive.sizeBytes) throw UNSAFE;
+          hash.update(chunk);
+          if (!extractor.write(chunk)) {
+            await Promise.race([
+              new Promise<void>((resolve) => extractor.once("drain", () => resolve())),
+              closed,
+            ]);
+          }
         }
       }
+    } catch (cause) {
+      // Entries already read may still be on their way to disk, and the worktree goes next.
+      if (!settled) extractor.end();
+      await closed.catch(() => undefined);
+      throw cause;
     }
     extractor.end();
     await closed;
+    if (collided) throw COLLIDES;
     if (refused || received !== archive.sizeBytes || hash.digest("hex") !== archive.sha256) {
       throw UNSAFE;
     }
@@ -563,10 +605,10 @@ export const unpack = Effect.fn("HandoffIgnored.unpack")(function* (
   yield* Effect.tryPromise({ try: extract, catch: (cause) => cause }).pipe(
     Effect.uninterruptible,
     Effect.tapError((cause) => Effect.logWarning("handoff.ignored-files-refused", { cause })),
-    Effect.mapError(() => UNSAFE),
+    Effect.mapError((cause) => (cause === COLLIDES ? COLLIDES : UNSAFE)),
   );
 
-  // This disk decides which names collide, and a collision would have dropped a file silently.
+  // The disk has the last word on which names are one file, and on what was written.
   const inodes = new Set<bigint>();
   yield* Effect.forEach(
     written,
@@ -576,14 +618,8 @@ export const unpack = Effect.fn("HandoffIgnored.unpack")(function* (
         catch: () => UNSAFE,
       }).pipe(
         Effect.flatMap((file) => {
+          if (file.ino !== 0n && inodes.has(file.ino)) return Effect.fail(COLLIDES);
           if (!file.isFile() || file.size !== BigInt(size)) return Effect.fail(UNSAFE);
-          if (file.ino !== 0n && inodes.has(file.ino)) {
-            return Effect.fail(
-              refusal(
-                "The destination cannot preserve all file names in the ignored files. Check for names that differ only by case.",
-              ),
-            );
-          }
           inodes.add(file.ino);
           return Effect.void;
         }),

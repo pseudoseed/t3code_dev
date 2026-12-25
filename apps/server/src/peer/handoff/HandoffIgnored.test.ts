@@ -101,6 +101,18 @@ it.effect.each([
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
+it.effect("refuses names a case-insensitive disk would merge", () =>
+  Effect.gen(function* () {
+    const { fs, path, worktree, unpack } = yield* setup;
+    // What such a disk answers for the worktree's own `.git`.
+    yield* fs.writeFileString(path.join(worktree, ".GIT"), "");
+    const failure = yield* Effect.flip(
+      unpack([entry("./Plan.md", { body: "one" }), entry("./plan.md", { body: "two" })]),
+    );
+    expect(failure.message).toContain("differ only by case");
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
 it.effect("refuses an archive that is not the one that was sent", () =>
   Effect.gen(function* () {
     const { unpack } = yield* setup;

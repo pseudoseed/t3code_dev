@@ -248,9 +248,7 @@ const make = Effect.gen(function* () {
         branch: applied.branch,
         undo: applied.undo,
         commit: cleanupPendingUpload,
-        ...(kept.length === 0
-          ? {}
-          : { note: HandoffIgnored.keptMessage(kept) }),
+        ...(kept.length === 0 ? {} : { note: HandoffIgnored.keptMessage(kept) }),
       } satisfies ThreadImportService.ImportedWorkspace;
     }).pipe(Effect.tapError(() => cleanupPendingUpload));
   });

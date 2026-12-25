@@ -217,8 +217,10 @@ export function createThreadHandoffEnvironmentAtoms<R, E>(
     ignoredFiles: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:thread-handoff:ignored-files",
       tag: WS_METHODS.threadHandoffIgnoredFiles,
-      // Each read sizes the ignored folders on disk.
-      staleTimeMs: 15_000,
+      // Read again each time a move screen opens: files change, and a move that failed remembers
+      // its picks.
+      staleTimeMs: 0,
+      idleTtlMs: 0,
     }),
     start: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:thread-handoff:start",
