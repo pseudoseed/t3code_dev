@@ -6,6 +6,7 @@ import {
   DirectPushRegistration,
   type DirectPushStatus,
 } from "@t3tools/contracts/directPush";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import { projectThreadAwarenessV2, type AgentAwarenessState } from "@t3tools/shared/agentAwareness";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
 import * as Context from "effect/Context";
@@ -24,7 +25,11 @@ import { ServerEnvironment } from "../environment/ServerEnvironment.ts";
 import { ThreadManagementService } from "../orchestration-v2/ThreadManagementService.ts";
 import { ProjectService } from "../project/ProjectService.ts";
 import { makeForegroundWorkTracker } from "../orchestration-v2/foregroundWork.ts";
-import { eventThreadId, shouldPublishAgentAwarenessEvent } from "../relay/AgentAwarenessRelay.ts";
+import {
+  eventThreadId,
+  shouldPublishAgentAwarenessEvent,
+  snoozedCompletion,
+} from "../relay/AgentAwarenessRelay.ts";
 import { forkParked } from "../serverActivation.ts";
 import { ApnsTransport, ApnsTransportError, type ApnsRequest } from "./ApnsTransport.ts";
 import {
@@ -40,8 +45,6 @@ import {
 const HEARTBEAT_INTERVAL = "10 minutes";
 /** A run can end moments before its continuation starts. Matches the relay publisher's confirmation. */
 const COMPLETION_CONFIRM_DELAY = "5 seconds";
-/** Keeps an old result quiet when its thread reappears, for example when it is unarchived. */
-const RESULT_FRESHNESS_MS = 2 * 60_000;
 
 const RecordSchema = Schema.Struct({
   sessionId: AuthSessionId,
@@ -93,6 +96,9 @@ export const make = Effect.gen(function* () {
   const seenRequests = new Map<ThreadId, Set<string>>();
   // The object identifies one completion, so a thread that resumes and finishes again alerts once.
   const pendingCompletions = new Map<ThreadId, object>();
+  // Completion time of the last announced run. Unarchiving or rolling back never repeats an alert.
+  const lastResultAt = new Map<ThreadId, number>();
+  const startedAt = (yield* DateTime.now).epochMilliseconds;
   const lastWidgetPush = new Map<AuthSessionId, number>();
   // In memory: a restart clears it, and the next push records a fresh result.
   const lastDelivery = new Map<AuthSessionId, DirectPushDelivery>();
@@ -237,7 +243,12 @@ export const make = Effect.gen(function* () {
       });
       lastWidgetPush.set(record.sessionId, now.epochMilliseconds);
     }
-    if (registration.activityToken && (registration.liveActivitiesEnabled || forceEnd)) {
+    // A finished alert follows the update that already refreshed the Live Activity.
+    if (
+      attention?.phase !== "completed" &&
+      registration.activityToken &&
+      (registration.liveActivitiesEnabled || forceEnd)
+    ) {
       const state = yield* aggregate;
       const end = forceEnd || state.activeCount === 0;
       const environmentId = yield* environment.getEnvironmentId;
@@ -331,27 +342,55 @@ export const make = Effect.gen(function* () {
         ),
       );
   });
-  const confirmCompletion = Effect.fn("DirectPush.confirmCompletion")(function* (
+  const isNewResult = (thread: OrchestrationV2ThreadShell) =>
+    thread.latestRunCompletedAt != null &&
+    thread.latestRunCompletedAt.epochMilliseconds > (lastResultAt.get(thread.id) ?? startedAt);
+  const rememberResult = (thread: OrchestrationV2ThreadShell) => {
+    if (thread.latestRunCompletedAt != null)
+      lastResultAt.set(thread.id, thread.latestRunCompletedAt.epochMilliseconds);
+  };
+  const announceCompletion = Effect.fn("DirectPush.announceCompletion")(function* (
     threadId: ThreadId,
   ) {
+    const thread = yield* query.getThreadShell(threadId);
+    if (!thread || thread.archivedAt !== null) return;
+    const project = yield* projectService.getById(thread.projectId);
+    if (Option.isNone(project)) return;
+    const state = projectThreadAwarenessV2({
+      environmentId: yield* environment.getEnvironmentId,
+      project: project.value,
+      // A thread settled during the wait still finished.
+      thread: { ...thread, settledOverride: null },
+    });
+    if (state?.phase !== "completed" || snoozedCompletion(thread, state) || !isNewResult(thread))
+      return;
+    rememberResult(thread);
+    yield* deliverAll(
+      records.filter(
+        (record) =>
+          record.registration.notificationsEnabled && alertAllowed(record.registration, state),
+      ),
+      state,
+      false,
+    );
+  });
+  const confirmCompletion = (threadId: ThreadId) => {
     const completion = {};
     pendingCompletions.set(threadId, completion);
-    yield* mutex
+    return mutex
       .withPermit(
-        Effect.gen(function* () {
-          if (pendingCompletions.get(threadId) !== completion) return;
+        Effect.suspend(() => {
+          if (pendingCompletions.get(threadId) !== completion) return Effect.void;
           pendingCompletions.delete(threadId);
-          const state = states.get(threadId);
-          if (!state) return;
-          yield* deliverAll(
-            records.filter((record) => alertAllowed(record.registration, state)),
-            state,
-            false,
-          );
+          return announceCompletion(threadId);
         }),
       )
-      .pipe(Effect.delay(COMPLETION_CONFIRM_DELAY), Effect.forkIn(scope));
-  });
+      .pipe(
+        Effect.catch(() => Effect.logWarning("Could not send a finished turn's direct alert.")),
+        Effect.delay(COMPLETION_CONFIRM_DELAY),
+        Effect.forkIn(scope),
+      );
+  };
   const publishThread = (threadId: ThreadId) =>
     mutex
       .withPermit(
@@ -399,15 +438,10 @@ export const make = Effect.gen(function* () {
           if (activityIdentity(previous ?? null) === activityIdentity(next) && !phase) return;
           if (next) states.set(threadId, next);
           else states.delete(threadId);
-          if (next?.phase !== "completed") pendingCompletions.delete(threadId);
-          const completedAt = Option.isSome(thread) ? thread.value.latestRunCompletedAt : null;
-          const now = yield* DateTime.now;
-          const recent =
-            completedAt != null &&
-            now.epochMilliseconds - completedAt.epochMilliseconds <= RESULT_FRESHNESS_MS;
-          const finished =
-            (next?.phase === "completed" || next?.phase === "failed") &&
-            (previous ? isActive(previous) : recent);
+          if (next && next.phase !== "completed") pendingCompletions.delete(threadId);
+          const newResult = Option.isSome(thread) && isNewResult(thread.value);
+          const failed = next?.phase === "failed" && newResult ? next : null;
+          if (failed && Option.isSome(thread)) rememberResult(thread.value);
           const attention: AgentAwarenessState | null =
             next && phase
               ? {
@@ -415,15 +449,14 @@ export const make = Effect.gen(function* () {
                   phase,
                   headline: phase === "waiting_for_input" ? "Waiting for input" : "Approval needed",
                 }
-              : finished && next?.phase === "failed"
-                ? next
-                : null;
+              : failed;
           // Generation finishes after the phase update. Deliver its result even
           // inside the routine refresh interval; there may be no later event.
           const meaningfulUpdate =
             previous?.phase !== next?.phase || previous?.summary !== next?.summary;
           yield* deliverAll(records, attention, meaningfulUpdate);
-          if (finished && next?.phase === "completed") yield* confirmCompletion(threadId);
+          if (next?.phase === "completed" && newResult && !pendingCompletions.has(threadId))
+            yield* confirmCompletion(threadId);
         }),
       )
       .pipe(Effect.catch(() => Effect.logWarning("Could not publish direct agent activity.")));

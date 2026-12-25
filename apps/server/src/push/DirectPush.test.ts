@@ -374,22 +374,31 @@ it.effect("sends the final summary after the live activity has ended", () => {
 it.effect("alerts once for a finished turn, after its continuation had time to start", () => {
   const h = harness();
   const alerts = () => h.requests.filter((request) => request.kind === "alert");
-  const finish = { status: "completed", latestRunCompletedAt: DateTime.makeUnsafe(now) } as const;
   return Effect.gen(function* () {
     const push = yield* DirectPush;
     yield* push.register(sessionId, { ...registration, notifyOnCompletion: true });
-    h.change(finish);
+    h.change({ status: "completed", latestRunCompletedAt: DateTime.makeUnsafe(now) });
     yield* push.publishThread(threadId);
-    h.change({ status: "running" });
+    h.change({ status: "running", latestRunCompletedAt: null });
     yield* push.publishThread(threadId);
     yield* TestClock.adjust("5 seconds");
     expect(alerts()).toHaveLength(0);
-    h.change(finish);
+    h.change({
+      status: "completed",
+      latestRunCompletedAt: DateTime.makeUnsafe("2026-09-06T12:01:00.000Z"),
+    });
+    yield* push.publishThread(threadId);
+    h.change({ settledOverride: "settled" });
     yield* push.publishThread(threadId);
     yield* TestClock.adjust("5 seconds");
-    yield* push.publishThread(threadId);
     expect(alerts()).toHaveLength(1);
     expect(alerts()[0]?.payload).toMatchObject({ aps: { alert: { title: "Agent finished" } } });
+    h.change({ settledOverride: null, archivedAt: DateTime.makeUnsafe(now) });
+    yield* push.publishThread(threadId);
+    h.change({ archivedAt: null });
+    yield* push.publishThread(threadId);
+    yield* TestClock.adjust("5 seconds");
+    expect(alerts()).toHaveLength(1);
   }).pipe(Effect.provide(h.layer));
 });
 
@@ -407,9 +416,12 @@ it.effect("keeps a finished turn quiet when only needed alerts are on, but not a
     yield* push.publishThread(threadId);
     yield* TestClock.adjust("5 seconds");
     expect(h.requests.map((request) => request.kind)).toEqual(["background", "liveactivity"]);
-    h.change({ status: "running" });
-    yield* push.publishThread(threadId);
-    h.change({ status: "failed" });
+    // The next run failed before a publish saw it running.
+    h.change({
+      status: "failed",
+      latestRunId: RunId.make("run-2"),
+      latestRunCompletedAt: DateTime.makeUnsafe("2026-09-06T12:01:00.000Z"),
+    });
     yield* push.publishThread(threadId);
     expect(h.requests.find((request) => request.kind === "alert")?.payload).toMatchObject({
       aps: { alert: { title: "Agent failed" } },
@@ -426,7 +438,10 @@ it.effect("sends apps without the alert choice no finished or failed alerts", ()
     yield* push.publishThread(threadId);
     h.change({ status: "running" });
     yield* push.publishThread(threadId);
-    h.change({ status: "completed" });
+    h.change({
+      status: "completed",
+      latestRunCompletedAt: DateTime.makeUnsafe("2026-09-06T12:01:00.000Z"),
+    });
     yield* push.publishThread(threadId);
     yield* TestClock.adjust("5 seconds");
     expect(h.requests.some((request) => request.kind === "alert")).toBe(false);

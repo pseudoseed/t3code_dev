@@ -108,14 +108,35 @@ async function attachToken(
   return activity.getPushToken();
 }
 
+interface DirectPushPreferences {
+  readonly liveActivitiesEnabled: boolean;
+  readonly onlyWhenNeeded: boolean;
+}
+interface QueuedSync {
+  preferences: DirectPushPreferences;
+  readonly result: Promise<DirectPushStatus | null>;
+}
+const queued = new Map<EnvironmentId, QueuedSync>();
+
 export function syncDirectPush(
   environmentId: EnvironmentId,
-  preferences: { readonly liveActivitiesEnabled: boolean; readonly onlyWhenNeeded: boolean },
+  preferences: DirectPushPreferences,
 ): Promise<DirectPushStatus | null> {
   const existing = pending.get(environmentId);
   if (existing) {
-    const next = () => syncDirectPush(environmentId, preferences);
-    return existing.then(next, next);
+    const waiting = queued.get(environmentId);
+    if (waiting) {
+      waiting.preferences = preferences;
+      return waiting.result;
+    }
+    const next = () => {
+      if (queued.get(environmentId) !== entry) return null;
+      queued.delete(environmentId);
+      return syncDirectPush(environmentId, entry.preferences);
+    };
+    const entry: QueuedSync = { preferences, result: existing.then(next, next) };
+    queued.set(environmentId, entry);
+    return entry.result;
   }
   const { liveActivitiesEnabled, onlyWhenNeeded } = preferences;
   const operation = (async () => {
@@ -195,8 +216,9 @@ export function syncDirectPush(
 }
 
 export async function disableDirectPush(environmentId: EnvironmentId) {
-  // Each finished sync can start a queued one, which would register again after the unregister.
-  while (pending.has(environmentId)) await pending.get(environmentId)?.catch(() => undefined);
+  // A queued sync would register this device again after the unregister.
+  queued.delete(environmentId);
+  await pending.get(environmentId)?.catch(() => undefined);
   listeners.get(environmentId)?.remove();
   listeners.delete(environmentId);
   registrations.delete(environmentId);

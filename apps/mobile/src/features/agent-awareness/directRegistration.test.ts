@@ -208,11 +208,24 @@ it("keeps alert registration working when iOS refuses a Live Activity", async ()
   expect(mocks.requests.at(-1)?.request.action).toBe("register");
 });
 
+it("drops a queued sync when direct push is turned off", async () => {
+  const { syncDirectPush, disableDirectPush } = await import("./directRegistration");
+  const id = EnvironmentId.make("first");
+  await Promise.all([
+    syncDirectPush(id, preferences),
+    syncDirectPush(id, preferences),
+    disableDirectPush(id),
+  ]);
+  expect(mocks.requests.filter((item) => item.request.action === "register")).toHaveLength(1);
+  expect(mocks.requests.at(-1)?.request.action).toBe("unregister");
+});
+
 it("registers a changed alert choice even when the sync before it fails", async () => {
   const { syncDirectPush } = await import("./directRegistration");
   const id = EnvironmentId.make("first");
   mocks.failStart = true;
   await Promise.allSettled([
+    syncDirectPush(id, preferences),
     syncDirectPush(id, preferences),
     syncDirectPush(id, { ...preferences, onlyWhenNeeded: true }),
   ]);
