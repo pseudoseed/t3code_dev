@@ -28,6 +28,7 @@ export function DirectPushSettings() {
   const loaded = AsyncResult.isSuccess(preferences);
   const enabled = loaded && preferences.value.directPushEnabled === true;
   const liveEnabled = loaded && preferences.value.directLiveActivitiesEnabled !== false;
+  const onlyWhenNeeded = loaded && preferences.value.notificationsOnlyWhenNeeded === true;
   return (
     <SettingsSection title={gt`Apple notifications from my servers`}>
       <SettingsSwitchRow
@@ -66,6 +67,15 @@ export function DirectPushSettings() {
             .finally(() => setBusy(false));
         }}
       />
+      {enabled ? (
+        <SettingsSwitchRow
+          icon="person.badge.clock"
+          label={gt`Only when a thread needs you`}
+          subtitle={gt`Approvals, questions and failures. Finished turns stay quiet.`}
+          value={onlyWhenNeeded}
+          onValueChange={(value) => void save({ notificationsOnlyWhenNeeded: value })}
+        />
+      ) : null}
       <SettingsSwitchRow
         icon="bolt.circle"
         label={gt`Live Activities`}

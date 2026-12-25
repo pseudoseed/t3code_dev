@@ -6,6 +6,7 @@ import type {
 } from "@t3tools/contracts/directPush";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { requestDirectPush } from "@t3tools/client-runtime/rpc";
+import { resolveThreadAlertKinds } from "@t3tools/client-runtime/state/thread-alert-kinds";
 import {
   createRuntimeCommand,
   runAtomCommand,
@@ -109,10 +110,14 @@ async function attachToken(
 
 export function syncDirectPush(
   environmentId: EnvironmentId,
-  liveActivitiesEnabled: boolean,
+  preferences: { readonly liveActivitiesEnabled: boolean; readonly onlyWhenNeeded: boolean },
 ): Promise<DirectPushStatus | null> {
   const existing = pending.get(environmentId);
-  if (existing) return existing.then(() => syncDirectPush(environmentId, liveActivitiesEnabled));
+  if (existing) {
+    const next = () => syncDirectPush(environmentId, preferences);
+    return existing.then(next, next);
+  }
+  const { liveActivitiesEnabled, onlyWhenNeeded } = preferences;
   const operation = (async () => {
     const status = await request(environmentId, { action: "status" });
     if (!status?.configured) return status;
@@ -138,6 +143,7 @@ export function syncDirectPush(
     if (!devicePushToken) rememberDirectPushToken(await readDevicePushToken());
     const pushToken = devicePushToken;
     const appScheme = widgetAppScheme();
+    const { notifyOnCompletion, notifyOnFailure } = resolveThreadAlertKinds(onlyWhenNeeded);
     const registration: DirectPushRegistration = {
       deviceId: await loadOrCreateAgentAwarenessDeviceId(),
       bundleId,
@@ -147,6 +153,8 @@ export function syncDirectPush(
       activityToken: null,
       notificationsEnabled: permission.granted,
       liveActivitiesEnabled,
+      notifyOnCompletion,
+      notifyOnFailure,
     };
     registrations.set(environmentId, registration);
     let activityFailed = false;
@@ -187,7 +195,8 @@ export function syncDirectPush(
 }
 
 export async function disableDirectPush(environmentId: EnvironmentId) {
-  await pending.get(environmentId)?.catch(() => undefined);
+  // Each finished sync can start a queued one, which would register again after the unregister.
+  while (pending.has(environmentId)) await pending.get(environmentId)?.catch(() => undefined);
   listeners.get(environmentId)?.remove();
   listeners.delete(environmentId);
   registrations.delete(environmentId);

@@ -38,6 +38,10 @@ import {
 
 /** Background pushes are budgeted by iOS; below the widget's 25 minute delayed threshold. */
 const HEARTBEAT_INTERVAL = "10 minutes";
+/** A run can end moments before its continuation starts. Matches the relay publisher's confirmation. */
+const COMPLETION_CONFIRM_DELAY = "5 seconds";
+/** Keeps an old result quiet when its thread reappears, for example when it is unarchived. */
+const RESULT_FRESHNESS_MS = 2 * 60_000;
 
 const RecordSchema = Schema.Struct({
   sessionId: AuthSessionId,
@@ -53,6 +57,12 @@ export class DirectPushError extends Schema.TaggedError<DirectPushError>()("Dire
 }) {}
 const operationError = () =>
   new DirectPushError({ message: "Direct push registration or snapshot failed." });
+
+function alertAllowed(registration: DirectPushRegistration, state: AgentAwarenessState) {
+  if (state.phase === "completed") return registration.notifyOnCompletion === true;
+  if (state.phase === "failed") return registration.notifyOnFailure === true;
+  return true;
+}
 
 export class DirectPush extends Context.Service<
   DirectPush,
@@ -78,8 +88,11 @@ export const make = Effect.gen(function* () {
   const projectService = yield* ProjectService;
   const environment = yield* ServerEnvironment;
   const mutex = yield* Semaphore.make(1);
+  const scope = yield* Effect.scope;
   const states = new Map<ThreadId, AgentAwarenessState>();
   const seenRequests = new Map<ThreadId, Set<string>>();
+  // The object identifies one completion, so a thread that resumes and finishes again alerts once.
+  const pendingCompletions = new Map<ThreadId, object>();
   const lastWidgetPush = new Map<AuthSessionId, number>();
   // In memory: a restart clears it, and the next push records a fresh result.
   const lastDelivery = new Map<AuthSessionId, DirectPushDelivery>();
@@ -299,6 +312,46 @@ export const make = Effect.gen(function* () {
         lastDelivery.delete(sessionId);
       }),
     );
+  const deliverAll = Effect.fn("DirectPush.deliverAll")(function* (
+    targets: readonly DeviceRecord[],
+    attention: AgentAwarenessState | null,
+    statusChanged: boolean,
+  ) {
+    for (const record of targets)
+      yield* deliver(
+        record,
+        attention && alertAllowed(record.registration, attention) ? attention : null,
+        false,
+        statusChanged,
+      ).pipe(
+        Effect.catch(() =>
+          Effect.logWarning(
+            "Direct APNs delivery failed; will reconcile on the next activity change or device registration.",
+          ),
+        ),
+      );
+  });
+  const confirmCompletion = Effect.fn("DirectPush.confirmCompletion")(function* (
+    threadId: ThreadId,
+  ) {
+    const completion = {};
+    pendingCompletions.set(threadId, completion);
+    yield* mutex
+      .withPermit(
+        Effect.gen(function* () {
+          if (pendingCompletions.get(threadId) !== completion) return;
+          pendingCompletions.delete(threadId);
+          const state = states.get(threadId);
+          if (!state) return;
+          yield* deliverAll(
+            records.filter((record) => alertAllowed(record.registration, state)),
+            state,
+            false,
+          );
+        }),
+      )
+      .pipe(Effect.delay(COMPLETION_CONFIRM_DELAY), Effect.forkIn(scope));
+  });
   const publishThread = (threadId: ThreadId) =>
     mutex
       .withPermit(
@@ -346,6 +399,15 @@ export const make = Effect.gen(function* () {
           if (activityIdentity(previous ?? null) === activityIdentity(next) && !phase) return;
           if (next) states.set(threadId, next);
           else states.delete(threadId);
+          if (next?.phase !== "completed") pendingCompletions.delete(threadId);
+          const completedAt = Option.isSome(thread) ? thread.value.latestRunCompletedAt : null;
+          const now = yield* DateTime.now;
+          const recent =
+            completedAt != null &&
+            now.epochMilliseconds - completedAt.epochMilliseconds <= RESULT_FRESHNESS_MS;
+          const finished =
+            (next?.phase === "completed" || next?.phase === "failed") &&
+            (previous ? isActive(previous) : recent);
           const attention: AgentAwarenessState | null =
             next && phase
               ? {
@@ -353,19 +415,15 @@ export const make = Effect.gen(function* () {
                   phase,
                   headline: phase === "waiting_for_input" ? "Waiting for input" : "Approval needed",
                 }
-              : null;
+              : finished && next?.phase === "failed"
+                ? next
+                : null;
           // Generation finishes after the phase update. Deliver its result even
           // inside the routine refresh interval; there may be no later event.
           const meaningfulUpdate =
             previous?.phase !== next?.phase || previous?.summary !== next?.summary;
-          for (const record of records)
-            yield* deliver(record, attention, false, meaningfulUpdate).pipe(
-              Effect.catch(() =>
-                Effect.logWarning(
-                  "Direct APNs delivery failed; will reconcile on the next activity change or device registration.",
-                ),
-              ),
-            );
+          yield* deliverAll(records, attention, meaningfulUpdate);
+          if (finished && next?.phase === "completed") yield* confirmCompletion(threadId);
         }),
       )
       .pipe(Effect.catch(() => Effect.logWarning("Could not publish direct agent activity.")));

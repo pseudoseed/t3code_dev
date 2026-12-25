@@ -371,6 +371,68 @@ it.effect("sends the final summary after the live activity has ended", () => {
   }).pipe(Effect.provide(h.layer));
 });
 
+it.effect("alerts once for a finished turn, after its continuation had time to start", () => {
+  const h = harness();
+  const alerts = () => h.requests.filter((request) => request.kind === "alert");
+  const finish = { status: "completed", latestRunCompletedAt: DateTime.makeUnsafe(now) } as const;
+  return Effect.gen(function* () {
+    const push = yield* DirectPush;
+    yield* push.register(sessionId, { ...registration, notifyOnCompletion: true });
+    h.change(finish);
+    yield* push.publishThread(threadId);
+    h.change({ status: "running" });
+    yield* push.publishThread(threadId);
+    yield* TestClock.adjust("5 seconds");
+    expect(alerts()).toHaveLength(0);
+    h.change(finish);
+    yield* push.publishThread(threadId);
+    yield* TestClock.adjust("5 seconds");
+    yield* push.publishThread(threadId);
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0]?.payload).toMatchObject({ aps: { alert: { title: "Agent finished" } } });
+  }).pipe(Effect.provide(h.layer));
+});
+
+it.effect("keeps a finished turn quiet when only needed alerts are on, but not a failure", () => {
+  const h = harness();
+  return Effect.gen(function* () {
+    const push = yield* DirectPush;
+    yield* push.register(sessionId, {
+      ...registration,
+      notifyOnCompletion: false,
+      notifyOnFailure: true,
+    });
+    h.requests.length = 0;
+    h.change({ status: "completed", latestRunCompletedAt: DateTime.makeUnsafe(now) });
+    yield* push.publishThread(threadId);
+    yield* TestClock.adjust("5 seconds");
+    expect(h.requests.map((request) => request.kind)).toEqual(["background", "liveactivity"]);
+    h.change({ status: "running" });
+    yield* push.publishThread(threadId);
+    h.change({ status: "failed" });
+    yield* push.publishThread(threadId);
+    expect(h.requests.find((request) => request.kind === "alert")?.payload).toMatchObject({
+      aps: { alert: { title: "Agent failed" } },
+    });
+  }).pipe(Effect.provide(h.layer));
+});
+
+it.effect("sends apps without the alert choice no finished or failed alerts", () => {
+  const h = harness();
+  return Effect.gen(function* () {
+    const push = yield* DirectPush;
+    yield* push.register(sessionId, registration);
+    h.change({ status: "failed", latestRunCompletedAt: DateTime.makeUnsafe(now) });
+    yield* push.publishThread(threadId);
+    h.change({ status: "running" });
+    yield* push.publishThread(threadId);
+    h.change({ status: "completed" });
+    yield* push.publishThread(threadId);
+    yield* TestClock.adjust("5 seconds");
+    expect(h.requests.some((request) => request.kind === "alert")).toBe(false);
+  }).pipe(Effect.provide(h.layer));
+});
+
 it.effect("heartbeats the widget while an agent is active and stays quiet when idle", () => {
   const h = harness();
   return Effect.gen(function* () {

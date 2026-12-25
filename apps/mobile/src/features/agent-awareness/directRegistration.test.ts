@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
         liveActivitiesEnabled: boolean;
         apsEnvironment: string;
         appScheme: string;
+        notifyOnCompletion?: boolean;
+        notifyOnFailure?: boolean;
       };
     };
   }>,
@@ -110,6 +112,8 @@ vi.mock("expo-widgets", () => ({
   }),
 }));
 
+const preferences = { liveActivitiesEnabled: true, onlyWhenNeeded: false };
+
 beforeEach(() => {
   vi.resetModules();
   mocks.requests.length = 0;
@@ -127,9 +131,9 @@ it("creates one card per environment and registers its ActivityKit token", async
   const { syncDirectPush } = await import("./directRegistration");
   const first = EnvironmentId.make("first");
   const second = EnvironmentId.make("second");
-  await syncDirectPush(first, true);
-  await syncDirectPush(first, true);
-  await syncDirectPush(second, true);
+  await syncDirectPush(first, preferences);
+  await syncDirectPush(first, preferences);
+  await syncDirectPush(second, preferences);
   expect(mocks.starts).toEqual(["DirectAgentActivity:first", "DirectAgentActivity:second"]);
   expect(
     mocks.requests.find((item) => item.request.action === "register")?.request.registration
@@ -151,7 +155,7 @@ it("registers Apple-distributed installs without an embedded profile and starts 
   mocks.pushEnvironment = null;
   mocks.releaseType = 5;
   const { syncDirectPush } = await import("./directRegistration");
-  await syncDirectPush(EnvironmentId.make("testflight"), true);
+  await syncDirectPush(EnvironmentId.make("testflight"), preferences);
   const registration = mocks.requests.find((item) => item.request.action === "register");
   expect(registration?.request.registration?.apsEnvironment).toBe("production");
   expect(registration?.request.registration?.activityToken).toBe("ccdd");
@@ -164,7 +168,7 @@ it.each([1, 0, 3])(
     mocks.pushEnvironment = null;
     mocks.releaseType = releaseType;
     const { syncDirectPush } = await import("./directRegistration");
-    await expect(syncDirectPush(EnvironmentId.make("unknown"), true)).rejects.toThrow(
+    await expect(syncDirectPush(EnvironmentId.make("unknown"), preferences)).rejects.toThrow(
       releaseType === 1 ? "physical iPhone" : "push provisioning profile",
     );
     expect(mocks.starts).toEqual([]);
@@ -175,7 +179,7 @@ it.each([1, 0, 3])(
 it("ends existing cards and removes server registration when disabled", async () => {
   const { syncDirectPush, disableDirectPush } = await import("./directRegistration");
   const id = EnvironmentId.make("first");
-  await syncDirectPush(id, true);
+  await syncDirectPush(id, preferences);
   await disableDirectPush(id);
   expect(mocks.instances.size).toBe(0);
   expect(mocks.tokenListeners.size).toBe(0);
@@ -185,9 +189,12 @@ it("ends existing cards and removes server registration when disabled", async ()
 it("registers notifications without making an empty or disabled Live Activity", async () => {
   const { syncDirectPush } = await import("./directRegistration");
   mocks.activeCount = 0;
-  await syncDirectPush(EnvironmentId.make("idle"), true);
+  await syncDirectPush(EnvironmentId.make("idle"), preferences);
   mocks.activeCount = 1;
-  await syncDirectPush(EnvironmentId.make("disabled"), false);
+  await syncDirectPush(EnvironmentId.make("disabled"), {
+    ...preferences,
+    liveActivitiesEnabled: false,
+  });
   expect(mocks.starts).toEqual([]);
   expect(mocks.requests.filter((item) => item.request.action === "register")).toHaveLength(2);
 });
@@ -195,10 +202,28 @@ it("registers notifications without making an empty or disabled Live Activity", 
 it("keeps alert registration working when iOS refuses a Live Activity", async () => {
   const { syncDirectPush } = await import("./directRegistration");
   mocks.failStart = true;
-  await expect(syncDirectPush(EnvironmentId.make("first"), true)).rejects.toThrow(
+  await expect(syncDirectPush(EnvironmentId.make("first"), preferences)).rejects.toThrow(
     "Notifications registered",
   );
   expect(mocks.requests.at(-1)?.request.action).toBe("register");
+});
+
+it("registers a changed alert choice even when the sync before it fails", async () => {
+  const { syncDirectPush } = await import("./directRegistration");
+  const id = EnvironmentId.make("first");
+  mocks.failStart = true;
+  await Promise.allSettled([
+    syncDirectPush(id, preferences),
+    syncDirectPush(id, { ...preferences, onlyWhenNeeded: true }),
+  ]);
+  expect(
+    mocks.requests
+      .filter((item) => item.request.action === "register")
+      .map((item) => item.request.registration),
+  ).toMatchObject([
+    { notifyOnCompletion: true, notifyOnFailure: true },
+    { notifyOnCompletion: false, notifyOnFailure: true },
+  ]);
 });
 
 it("ignores repeated native push-token events", async () => {

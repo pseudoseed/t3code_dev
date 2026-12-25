@@ -1,6 +1,6 @@
 # Direct Apple notifications
 
-Each T3 environment can send input and approval notifications directly to Apple.
+Each T3 environment can send agent notifications directly to Apple.
 This setup is intended for personal deployments where you control the app's Apple
 signing identity and the server. A separate relay account is unnecessary.
 
@@ -137,7 +137,8 @@ An over-the-air JavaScript update to an older client is insufficient.
 3. Enable **Live Activities**, start work, and keep the app open until a card is
    created. Lock the phone and confirm the card remains visible and updates.
 4. Trigger an input or approval request from another client while the phone is
-   locked. Confirm the alert, sound, and tap-to-thread navigation.
+   locked. Confirm the alert, sound, and tap-to-thread navigation. Finished and
+   failed turns alert too; **Only when a thread needs you** quiets finished ones.
 5. Add the Agent Activity widget, open the app to populate it, then check its
    saved activity and subsequent background updates.
 
