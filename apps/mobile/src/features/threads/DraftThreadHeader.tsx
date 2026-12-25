@@ -15,6 +15,7 @@ import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { vcsActionManager, vcsEnvironment } from "../../state/vcs";
 import { useVcsActionState } from "../../state/use-vcs-action-state";
+import { useMachineTerminalTarget } from "../terminal/machineTerminals";
 import { ThreadHeader } from "./ThreadHeader";
 
 export function DraftThreadHeader(props: {
@@ -28,6 +29,8 @@ export function DraftThreadHeader(props: {
   const environmentId = props.thread.environmentId;
   const canReadFiles = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
   const canWriteGit = useEnvironmentScope(environmentId, AuthSourceControlWriteScope);
+  const terminalTarget = useMachineTerminalTarget(environmentId);
+  const terminalFolder = terminalTarget === null ? null : props.cwd;
   const status = useEnvironmentQuery(
     props.cwd ? vcsEnvironment.status({ environmentId, input: { cwd: props.cwd } }) : null,
   );
@@ -56,6 +59,12 @@ export function DraftThreadHeader(props: {
       cwd={props.cwd}
       inspectorMode={null}
       onOpenFilesInspector={openFiles}
+      {...(terminalFolder === null
+        ? {}
+        : {
+            onOpenMachineTerminal: () =>
+              navigation.navigate("MachineTerminal", { environmentId, folder: terminalFolder }),
+          })}
       gitControls={{
         environmentId,
         threadId: props.thread.id,

@@ -272,6 +272,7 @@ import {
   useSidebarOutlines,
 } from "./sidebar/SidebarThreadGroup";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
+import { useMachineTerminalTargets } from "../state/machineTerminals";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
@@ -1425,6 +1426,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = entry?.targetProject ?? group;
     void handleNewThread(readNewThreadProjectRef(scopeProjectRef(target.environmentId, target.id)));
   });
+  const machineTerminalTargets = useMachineTerminalTargets();
   const handleProjectFolderContextMenu = useStableCallback(
     (
       group: SidebarProjectSnapshot,
@@ -1433,12 +1435,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     ) => {
       const api = readLocalApi();
       if (!api) return;
+      const terminalProject = [group, ...group.memberProjects].find((project) =>
+        machineTerminalTargets.some((target) => target.environmentId === project.environmentId),
+      );
       void (async () => {
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             [
               { id: "new-thread", label: gt`New thread` },
               { id: "copy-path", label: gt`Copy path` },
+              ...(terminalProject ? [{ id: "open-terminal", label: gt`Open terminal` }] : []),
               ...(canPinProject(group)
                 ? [
                     group.pinned
@@ -1459,6 +1465,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "copy-path":
             copyPathToClipboard(group.workspaceRoot, { path: group.workspaceRoot });
+            return;
+          case "open-terminal":
+            if (!terminalProject) return;
+            if (isMobile) setOpenMobile(false);
+            void router.navigate({
+              to: "/terminal/$machineEnvironmentId",
+              params: { machineEnvironmentId: terminalProject.environmentId },
+              search: { folder: terminalProject.workspaceRoot },
+            });
             return;
           case "pin":
           case "unpin":

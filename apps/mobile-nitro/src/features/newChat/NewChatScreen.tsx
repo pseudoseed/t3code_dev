@@ -59,6 +59,7 @@ import { changeRequestTermKind } from "../pull-requests/pullRequestPresentation.
 import { Composer } from "../thread/Composer.tsx";
 import { useNewChatContext } from "./newChatContext.ts";
 import { ProjectCloneBanner } from "./ProjectCloneBanner.tsx";
+import { useMachineTerminalTargets } from "../terminal/machineTerminals.ts";
 import { useDraftGitMenu } from "./useDraftGitMenu.ts";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
@@ -181,6 +182,12 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
   const cloning = clone !== null && clone !== "pending" && clone.phase !== "done";
   const environmentReady = environmentId !== null && readEnvironmentReady(environmentId);
   const gitMenu = useDraftGitMenu(isScratchDraft ? null : project, navigation);
+  const terminalTargets = useMachineTerminalTargets();
+  const hasProjectFolder = project !== null && project.workspaceRoot !== "";
+  const canOpenFiles = hasProjectFolder && canReadFiles;
+  const canOpenTerminal =
+    hasProjectFolder &&
+    terminalTargets.some((target) => target.environmentId === project?.environmentId);
   const screenFocused = useIsFocused();
   // The model chip and picker read the draft's project for its default model. A pushed picker may
   // be choosing No project, so the fallback waits until this screen is focused again.
@@ -512,11 +519,27 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
       style={{ background: theme.screen }}
     >
       <NavigationBar
-        {...(project !== null && canReadFiles && project.workspaceRoot !== ""
+        {...(canOpenFiles || canOpenTerminal
           ? {
               actions: {
-                items: [{ id: "files", title: m(msg("Open files")), systemImage: "folder" }],
-                onSelect: openFiles,
+                items: [
+                  ...(canOpenFiles
+                    ? [{ id: "files", title: m(msg("Open files")), systemImage: "folder" }]
+                    : []),
+                  ...(canOpenTerminal
+                    ? [{ id: "terminal", title: m(msg("Open terminal")), systemImage: "terminal" }]
+                    : []),
+                ],
+                onSelect: (id: string) => {
+                  if (id === "files") openFiles();
+                  // The draft has no thread to own a shell, so this one is the machine's.
+                  else if (project !== null) {
+                    navigation.push("MachineTerminal", {
+                      environmentId: project.environmentId,
+                      folder: project.workspaceRoot,
+                    });
+                  }
+                },
               },
             }
           : {})}

@@ -10,6 +10,8 @@ import { ClaudeSettings, CodexSettings } from "@t3tools/contracts/settings";
 import {
   DEFAULT_TERMINAL_ID,
   DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
+  isMachineTerminalOwner,
+  MACHINE_TERMINAL_OWNER_ID,
   retainTerminalSnapshotHistory,
   TERMINAL_SEQUENCE_GROUND,
   TERMINAL_BRACKETED_PASTE_END,
@@ -100,6 +102,7 @@ import { expandHomeVariable } from "@t3tools/provider-core/server/pathExpansion"
 import * as ProcessRunner from "../processRunner.ts";
 import * as WindowsProcessTable from "../process/windowsProcessTable.ts";
 import * as PortScanner from "../preview/PortScanner.ts";
+import { SERVICE_LAUNCHER_CONTEXT_ENV } from "../cloud/serviceProtocol.ts";
 import * as NativeTelemetryClient from "../resourceTelemetry/NativeTelemetryClient.ts";
 import { terminalOutputStream } from "./OutputProtocol.ts";
 import * as PtyAdapter from "@t3tools/shared/PtyAdapter";
@@ -143,6 +146,9 @@ const QUIET_SUBPROCESS_SNAPSHOT_EVERY_TICKS = 30;
 const STEADY_SUBPROCESS_SNAPSHOT_EVERY_TICKS = 5;
 const DEFAULT_PROCESS_KILL_GRACE_MS = 1_000;
 const DEFAULT_MAX_RETAINED_INACTIVE_SESSIONS = 128;
+// No thread settles or is deleted to end these, so an unwatched, idle one ends after this long.
+const DEFAULT_MACHINE_TERMINAL_IDLE_MS = 7 * 24 * 60 * 60 * 1_000;
+const DEFAULT_MACHINE_TERMINAL_SWEEP_INTERVAL_MS = 60 * 60 * 1_000;
 const MAX_PENDING_TERMINAL_METADATA_CHANGES = 256;
 const DEFAULT_OPEN_COLS = 120;
 const DEFAULT_OPEN_ROWS = 30;
@@ -2038,6 +2044,8 @@ function toSessionKey(threadId: string, terminalId: string): string {
   return `${threadId}\u0000${terminalId}`;
 }
 
+const MACHINE_TERMINAL_KEY_PREFIX = toSessionKey(MACHINE_TERMINAL_OWNER_ID, "");
+
 function shouldExcludeTerminalEnvKey(key: string): boolean {
   const normalizedKey = key.toUpperCase();
   if (normalizedKey.startsWith("T3CODE_")) {
@@ -2099,7 +2107,13 @@ function createTerminalSpawnEnv(
       );
     }
   }
-  spawnEnv[PortScanner.AGENT_THREAD_ENV] = threadId;
+  if (isMachineTerminalOwner(threadId)) {
+    delete spawnEnv[PortScanner.AGENT_THREAD_ENV];
+    // Older `t3 update` commands take this without a thread id for the service's own update.
+    delete spawnEnv[SERVICE_LAUNCHER_CONTEXT_ENV];
+  } else {
+    spawnEnv[PortScanner.AGENT_THREAD_ENV] = threadId;
+  }
   // A BROWSER the user or provider set, even an empty one, wins over T3's browser,
   // and so does a provider instance that removes BROWSER.
   if (
@@ -2167,6 +2181,8 @@ interface TerminalManagerOptions {
   subprocessPollIntervalMs?: number;
   processKillGraceMs?: number;
   maxRetainedInactiveSessions?: number;
+  machineTerminalIdleMs?: number;
+  machineTerminalSweepIntervalMs?: number;
   registerTerminalProcesses?: (input: {
     readonly threadId: string;
     readonly terminalId: string;
@@ -2500,6 +2516,9 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   const processKillGraceMs = options.processKillGraceMs ?? DEFAULT_PROCESS_KILL_GRACE_MS;
   const maxRetainedInactiveSessions =
     options.maxRetainedInactiveSessions ?? DEFAULT_MAX_RETAINED_INACTIVE_SESSIONS;
+  const machineTerminalIdleMs = options.machineTerminalIdleMs ?? DEFAULT_MACHINE_TERMINAL_IDLE_MS;
+  const machineTerminalSweepIntervalMs =
+    options.machineTerminalSweepIntervalMs ?? DEFAULT_MACHINE_TERMINAL_SWEEP_INTERVAL_MS;
   const registerTerminalProcesses = options.registerTerminalProcesses ?? (() => Effect.void);
   const unregisterTerminal = options.unregisterTerminal ?? (() => Effect.void);
 
@@ -2749,6 +2768,8 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
 
   const terminalViewers = new Map<string, Map<string, TerminalViewer>>();
   let anonymousViewerCount = 0;
+  /** When the last viewer of a machine terminal left, which starts its idle time over. */
+  const machineTerminalLeftAt = new Map<string, number>();
 
   const retainViewer = (sessionKey: string, viewerId: string, grid: TerminalGrid | null) => {
     let viewers = terminalViewers.get(sessionKey);
@@ -2774,7 +2795,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     viewer.streams -= 1;
     if (viewer.streams > 0) return false;
     viewers.delete(viewerId);
-    if (viewers.size === 0) terminalViewers.delete(sessionKey);
+    if (viewers.size === 0) {
+      terminalViewers.delete(sessionKey);
+      if (sessionKey.startsWith(MACHINE_TERMINAL_KEY_PREFIX)) {
+        machineTerminalLeftAt.set(sessionKey, clock.currentTimeMillisUnsafe());
+      }
+    }
     return true;
   };
 
@@ -3239,19 +3265,23 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     );
   });
 
-  const deleteAllHistoryForThread = Effect.fn("terminal.deleteAllHistoryForThread")(function* (
-    threadId: string,
-  ) {
+  const historyNamesForThread = (threadId: string) => {
     const threadParts = [encodedHistoryThreadPart(threadId), hashedHistoryThreadPart(threadId)];
-    const entries = yield* fileSystem
-      .readDirectory(logsDir, { recursive: false })
-      .pipe(Effect.orElseSucceed(() => [] as Array<string>));
-    yield* Effect.forEach(
-      entries.filter(
-        (name) =>
-          (hasLegacyHistoryName(threadId) && name === legacyHistoryName(threadId)) ||
-          threadParts.some((part) => name === `${part}.log` || name.startsWith(`${part}_`)),
+    return fileSystem.readDirectory(logsDir, { recursive: false }).pipe(
+      Effect.orElseSucceed(() => [] as Array<string>),
+      Effect.map((entries) =>
+        entries.filter(
+          (name) =>
+            (hasLegacyHistoryName(threadId) && name === legacyHistoryName(threadId)) ||
+            threadParts.some((part) => name === `${part}.log` || name.startsWith(`${part}_`)),
+        ),
       ),
+    );
+  };
+
+  const deleteHistoryFiles = (threadId: string, names: ReadonlyArray<string>) =>
+    Effect.forEach(
+      names,
       (name) =>
         fileSystem.remove(path.join(logsDir, name), { force: true }).pipe(
           Effect.catch((error) =>
@@ -3263,6 +3293,11 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
         ),
       { discard: true },
     );
+
+  const deleteAllHistoryForThread = Effect.fn("terminal.deleteAllHistoryForThread")(function* (
+    threadId: string,
+  ) {
+    yield* deleteHistoryFiles(threadId, yield* historyNamesForThread(threadId));
   });
 
   const assertValidCwd = Effect.fn("terminal.assertValidCwd")(function* (cwd: string) {
@@ -3868,7 +3903,8 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
       });
     }
 
-    if (deleteHistoryOnClose) {
+    // Deleting a thread erases what its closed terminals leave; a machine has no such moment.
+    if (deleteHistoryOnClose || isMachineTerminalOwner(threadId)) {
       // Drain any late write queued before the history was marked closed.
       yield* flushPersist(threadId, terminalId);
       yield* deleteHistory(threadId, terminalId);
@@ -5104,7 +5140,10 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
       }),
     );
 
-  const closeIdle: TerminalManager["Service"]["closeIdle"] = (input) =>
+  const closeIdleSessions = (
+    input: Parameters<TerminalManager["Service"]["closeIdle"]>[0],
+    mayClose: (session: TerminalSessionState) => boolean,
+  ) =>
     withThreadLock(
       input.threadId,
       Effect.gen(function* () {
@@ -5113,7 +5152,8 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
             session.status === "running" &&
             Number.isInteger(session.pid) &&
             (input.terminalId === undefined || session.terminalId === input.terminalId) &&
-            (input.expectedPid === undefined || session.pid === input.expectedPid),
+            (input.expectedPid === undefined || session.pid === input.expectedPid) &&
+            mayClose(session),
         );
         if (running.length === 0) return;
         const marks = new Map(
@@ -5130,7 +5170,8 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
             inspector(session.pid, session.shell).pipe(
               Effect.flatMap((result) =>
                 result.hasRunningSubprocess ||
-                terminalActivityMark(session) !== marks.get(session.terminalId)
+                terminalActivityMark(session) !== marks.get(session.terminalId) ||
+                !mayClose(session)
                   ? Effect.void
                   : closeSession(input.threadId, session.terminalId, false),
               ),
@@ -5146,6 +5187,63 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
         }),
       ),
     );
+
+  const closeIdle: TerminalManager["Service"]["closeIdle"] = (input) =>
+    closeIdleSessions(input, () => true);
+
+  const sweepMachineTerminals = Effect.fn("terminal.sweepMachineTerminals")(function* () {
+    const threadId = MACHINE_TERMINAL_OWNER_ID;
+    const now = yield* Clock.currentTimeMillis;
+    const idleSince = now - machineTerminalIdleMs;
+    for (const [key, leftAt] of machineTerminalLeftAt) {
+      if (leftAt <= idleSince) machineTerminalLeftAt.delete(key);
+    }
+    const isIdle = (session: TerminalSessionState) => {
+      const key = toSessionKey(threadId, session.terminalId);
+      return (
+        !terminalViewers.has(key) &&
+        !machineTerminalLeftAt.has(key) &&
+        Date.parse(session.updatedAt) <= idleSince
+      );
+    };
+    yield* closeIdleSessions({ threadId }, isIdle);
+    yield* withThreadLock(
+      threadId,
+      Effect.gen(function* () {
+        // A shell that exited unwatched has no viewer to close it.
+        yield* Effect.forEach(
+          (yield* sessionsForThread(threadId)).filter(
+            (session) => canEvictSession(session) && isIdle(session),
+          ),
+          (session) => closeSession(threadId, session.terminalId, true),
+          { discard: true },
+        );
+        // A restart ends every shell but leaves its history for apps that come back to it.
+        const live = new Set(
+          (yield* sessionsForThread(threadId)).map((session) =>
+            path.basename(historyPath(threadId, session.terminalId)),
+          ),
+        );
+        const stale = yield* Effect.filter(yield* historyNamesForThread(threadId), (name) =>
+          live.has(name)
+            ? Effect.succeed(false)
+            : fileSystem.stat(path.join(logsDir, name)).pipe(
+                Effect.map((stats) =>
+                  Option.exists(stats.mtime, (mtime) => mtime.getTime() <= idleSince),
+                ),
+                Effect.orElseSucceed(() => false),
+              ),
+        );
+        yield* deleteHistoryFiles(threadId, stale);
+      }),
+    );
+  });
+  yield* Effect.sleep(machineTerminalSweepIntervalMs).pipe(
+    Effect.andThen(sweepMachineTerminals()),
+    Effect.ignoreCause({ log: true }),
+    Effect.forever,
+    Effect.forkIn(workerScope),
+  );
 
   const closeOnSettle = Effect.fn("terminal.closeOnSettle")(function* (input: {
     readonly threadId: string;

@@ -55,6 +55,8 @@ export function ThreadHeader(props: {
   readonly cwd: string | null;
   readonly inspectorMode: ThreadInspectorMode | null;
   readonly onOpenFilesInspector: () => void;
+  /** A draft has no thread to own a shell, so its terminal is the machine's, in the same folder. */
+  readonly onOpenMachineTerminal?: () => void;
   /** iPad: one button for everything attached to the thread. Absent for a draft. */
   readonly onOpenDetails?: () => void;
   readonly detailsOpen?: boolean;
@@ -167,6 +169,14 @@ export function ThreadHeader(props: {
       disabled: !props.gitControls.canOpenFiles,
       separateBackground: false,
       onPress: filesVisible ? toggleAuxiliaryPane : props.onOpenFilesInspector,
+    });
+  }
+  if (props.onOpenMachineTerminal) {
+    actions.push({
+      accessibilityLabel: gt`Open terminal`,
+      icon: "terminal",
+      separateBackground: false,
+      onPress: props.onOpenMachineTerminal,
     });
   }
   if (props.cwd && serverConfig?.availableEditors.includes("devin")) {

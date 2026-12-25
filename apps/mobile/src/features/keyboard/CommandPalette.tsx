@@ -9,6 +9,7 @@ import {
   type EnvironmentThreadSearchMatch,
   type ShownOrder,
 } from "@t3tools/client-runtime/state/thread-search";
+import { machineTerminalFolders } from "@t3tools/client-runtime/state/machine-terminals";
 import { THREAD_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
 import {
   foldSearchQuery,
@@ -86,6 +87,7 @@ import { useSelectWorkspaceTab } from "../layout/workspace/useSelectWorkspaceTab
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { useProjectsInSidebarOrder } from "../home/projects-in-sidebar-order";
 import { threadOpens } from "../../state/threadOpens";
+import { useMachineTerminalTargets } from "../terminal/machineTerminals";
 
 const PALETTE_COMMANDS: ReadonlyArray<HardwareKeyboardCommand> = [
   "commandPalette",
@@ -95,6 +97,7 @@ const PALETTE_COMMANDS: ReadonlyArray<HardwareKeyboardCommand> = [
   ...THREAD_JUMP_KEYBINDING_COMMANDS,
 ];
 const ROW_MIN_HEIGHT = 50;
+const MACHINE_TERMINAL_KEY = "machineTerminal:";
 
 const ACTION_ICONS: Record<string, AppSymbolName> = {
   newTask: "square.and.pencil",
@@ -115,6 +118,7 @@ const ACTION_ICONS: Record<string, AppSymbolName> = {
 
 function itemIcon(item: CommandPaletteItem): AppSymbolName {
   if (item.kind === "thread") return "text.bubble";
+  if (item.key.startsWith(MACHINE_TERMINAL_KEY)) return "terminal";
   return ACTION_ICONS[item.key] ?? "ellipsis";
 }
 
@@ -300,6 +304,7 @@ export function CommandPalette(props: {
     query.startsWith(">") ? "" : query,
     environmentLabels === undefined ? {} : { environmentLabels },
   );
+  const machineTerminalTargets = useMachineTerminalTargets();
   const canShareWithGuest = useCanShareWithGuest(activeThreadRef?.environmentId ?? null);
   const canMoveThreads = useCanMoveThreads(activeThreadRef?.environmentId ?? null);
   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
@@ -493,6 +498,23 @@ export function CommandPalette(props: {
         });
       }
     }
+    for (const target of machineTerminalTargets) {
+      for (const { folder, project } of machineTerminalFolders(target, activeProject)) {
+        const detail =
+          project === null
+            ? target.label
+            : `\u2068${project.title}\u2069 · \u2068${target.label}\u2069`;
+        actions.push({
+          key: `${MACHINE_TERMINAL_KEY}${target.environmentId}:${folder}`,
+          kind: "action",
+          title: gt`Open terminal`,
+          detail,
+          searchTerms: ["shell", "console", "machine", detail],
+          run: () =>
+            navigation.navigate("MachineTerminal", { environmentId: target.environmentId, folder }),
+        });
+      }
+    }
     const projectItems: CommandPaletteItem[] = sidebarOrderedProjects
       .filter((project) => project.archivedAt == null)
       .map((project) => {
@@ -565,6 +587,7 @@ export function CommandPalette(props: {
     canShareWithGuest,
     canMoveThreads,
     canMoveWorkspace,
+    machineTerminalTargets,
     navigation,
     projects,
     sidebarOrderedProjects,

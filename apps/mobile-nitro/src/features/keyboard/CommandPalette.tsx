@@ -1,4 +1,5 @@
 import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
+import { machineTerminalFolders } from "@t3tools/client-runtime/state/machine-terminals";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { threadCanChangeProject } from "@t3tools/client-runtime/state/peerLinks";
 import { homeProjectGroupOrder } from "@t3tools/client-runtime/state/home-project-scopes";
@@ -62,6 +63,7 @@ import {
   canToggleActiveInspector,
   canToggleActiveSidebar,
   openAppLink,
+  openChatsDetail,
   openNewChatWithDraft,
   openTabDetail,
 } from "../../navigation/rootNavigation.ts";
@@ -85,6 +87,7 @@ import { ProjectFavicon } from "../../ui/ProjectFavicon.tsx";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme } from "../../ui/theme.ts";
+import { useMachineTerminalTargets } from "../terminal/machineTerminals.ts";
 import { useCanMoveThreadWorkspace } from "../thread/useThreadWorkspace.ts";
 import {
   type CommandPaletteItem,
@@ -136,9 +139,11 @@ const ACTION_ICONS: Readonly<Record<string, string>> = {
 };
 
 const ROW_MIN_HEIGHT = 50;
+const MACHINE_TERMINAL_KEY = "machineTerminal:";
 
 function itemIcon(item: CommandPaletteItem): string {
   if (item.kind === "thread") return "text.bubble";
+  if (item.key.startsWith(MACHINE_TERMINAL_KEY)) return "terminal";
   return ACTION_ICONS[item.key] ?? "ellipsis";
 }
 
@@ -366,6 +371,7 @@ function OpenCommandPaletteContent() {
     serverEnvironment.configValueAtom(activeThreadRef?.environmentId ?? null),
     (config) => canShareWithGuest(guestSharePermitted, config ?? undefined),
   );
+  const machineTerminalTargets = useMachineTerminalTargets();
   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
 
   const contentMatchByKey = useMemo(
@@ -568,6 +574,24 @@ function OpenCommandPaletteContent() {
       }
     }
 
+    for (const target of machineTerminalTargets) {
+      for (const { folder, project } of machineTerminalFolders(target, activeProject)) {
+        const detail =
+          project === null
+            ? target.label
+            : `\u2068${project.title}\u2069 · \u2068${target.label}\u2069`;
+        actions.push({
+          key: `${MACHINE_TERMINAL_KEY}${target.environmentId}:${folder}`,
+          kind: "action",
+          title: m(msg("Open terminal")),
+          detail,
+          searchTerms: ["shell", "console", "machine", detail],
+          run: () =>
+            openChatsDetail("MachineTerminal", { environmentId: target.environmentId, folder }),
+        });
+      }
+    }
+
     const projectItems: CommandPaletteItem[] = sortProjectsByGroupOrder(projects, projectOrder)
       .filter((project) => project.archivedAt == null)
       .map((project) => {
@@ -634,6 +658,7 @@ function OpenCommandPaletteContent() {
     shareWithGuestAllowed,
     labelByEnvironmentId,
     m,
+    machineTerminalTargets,
     presentations.length,
     projectOrder,
     projects,

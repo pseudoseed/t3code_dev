@@ -8,6 +8,7 @@ import { SecretProviderId } from "@t3tools/contracts/secretReference";
 import {
   DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
   DEFAULT_TERMINAL_ID,
+  MACHINE_TERMINAL_OWNER_ID,
   TERMINAL_BRACKETED_PASTE_START,
   TERMINAL_BRACKETED_PASTE_END,
   TerminalCwdNotFoundError,
@@ -247,6 +248,8 @@ interface CreateManagerOptions {
   subprocessPollIntervalMs?: number;
   processKillGraceMs?: number;
   maxRetainedInactiveSessions?: number;
+  machineTerminalIdleMs?: number;
+  machineTerminalSweepIntervalMs?: number;
   historyByteLimit?: number;
   ptyAdapter?: FakePtyAdapter;
   resolveProviderInstanceEnvironment?: Parameters<
@@ -305,6 +308,12 @@ const createManager = (
         processKillGraceMs: options.processKillGraceMs ?? 1,
         ...(options.maxRetainedInactiveSessions !== undefined
           ? { maxRetainedInactiveSessions: options.maxRetainedInactiveSessions }
+          : {}),
+        ...(options.machineTerminalIdleMs !== undefined
+          ? { machineTerminalIdleMs: options.machineTerminalIdleMs }
+          : {}),
+        ...(options.machineTerminalSweepIntervalMs !== undefined
+          ? { machineTerminalSweepIntervalMs: options.machineTerminalSweepIntervalMs }
           : {}),
         ...(options.resolveProviderInstanceEnvironment !== undefined
           ? { resolveProviderInstanceEnvironment: options.resolveProviderInstanceEnvironment }
@@ -1264,6 +1273,55 @@ it.layer(
           true,
         ]);
       }),
+  );
+
+  it.effect("sweeps only a machine's idle terminals, with their history", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const { manager, ptyAdapter, logsDir } = yield* createManager(5, {
+        machineTerminalIdleMs: 0,
+        machineTerminalSweepIntervalMs: 10,
+        processTable: Effect.succeed([
+          { pid: 9000, ppid: 1, name: "zsh" },
+          { pid: 9001, ppid: 1, name: "zsh" },
+          { pid: 9002, ppid: 1, name: "zsh" },
+          { pid: 200, ppid: 9002, name: "node" },
+          { pid: 9003, ppid: 1, name: "zsh" },
+        ]),
+      }).pipe(Effect.provide(layerWithHostPlatform("linux")));
+      const machine = (terminalId: string) =>
+        openInput({ threadId: MACHINE_TERMINAL_OWNER_ID, terminalId });
+      const swept = yield* Deferred.make<void>();
+      const unsubscribe = yield* manager.subscribe((event) =>
+        event.type === "closed" && event.terminalId === "idle"
+          ? Deferred.succeed(swept, undefined).pipe(Effect.asVoid)
+          : Effect.void,
+      );
+      yield* Effect.addFinalizer(() => Effect.sync(unsubscribe));
+
+      yield* manager.open(openInput());
+      const detach = yield* manager.attachStream(machine("watched"), () => Effect.void);
+      yield* Effect.addFinalizer(() => Effect.sync(detach));
+      yield* manager.open(machine("busy"));
+      yield* manager.open(machine("idle"));
+      yield* Deferred.await(swept);
+      // The next close waits for the sweep, which deletes history under the same lock.
+      yield* manager.close({ threadId: MACHINE_TERMINAL_OWNER_ID, terminalId: "none" });
+
+      expect(
+        ptyAdapter.spawnInputs.map(({ env }) => env.T3CODE_THREAD_ID),
+        "a machine's shell belongs to no thread",
+      ).toEqual(["thread-1", undefined, undefined, undefined]);
+      expect((yield* manager.listMetadata).map(({ terminalId }) => terminalId).toSorted()).toEqual([
+        "busy",
+        DEFAULT_TERMINAL_ID,
+        "watched",
+      ]);
+      const history = `_${Base64Url.encode("idle")}.log`;
+      expect((yield* fs.readDirectory(logsDir)).filter((name) => name.endsWith(history))).toEqual(
+        [],
+      );
+    }),
   );
 
   it.effect("reports whether any terminal session for a thread has an active subprocess", () =>

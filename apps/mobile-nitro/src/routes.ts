@@ -142,6 +142,11 @@ export type DetailRoutes = AddProjectRoutes & {
     readonly threadId: ThreadId;
     readonly terminalId?: string;
   };
+  /** A machine's terminals, with no thread; `folder` is where a new shell starts. */
+  MachineTerminal: {
+    readonly environmentId: EnvironmentId;
+    readonly folder: string;
+  };
   /** apps/mobile's TerminalContextSheet: picks lines of captured output to attach to the draft. */
   ThreadTerminalOutput: {
     readonly environmentId: EnvironmentId;
