@@ -5,6 +5,7 @@ import {
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { T, useGT, useMessages } from "gt-react-native";
 import { type ReactNode, useState } from "react";
+import { View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { ListActionRow } from "../../components/ui/ListActionRow";
@@ -95,11 +96,9 @@ export function useHandoffIgnoredFiles(
         {view.generated.length === 0 ? null : generatedOpen ? (
           rows(view.generated, view.rows.length === 0)
         ) : (
-          <ListActionRow
-            label={view.generatedLabel}
-            separated={view.rows.length > 0}
-            onPress={() => setGeneratedOpen(true)}
-          />
+          <View className={view.rows.length > 0 ? "border-t border-border-subtle" : undefined}>
+            <ListActionRow label={view.generatedLabel} onPress={() => setGeneratedOpen(true)} />
+          </View>
         )}
       </SettingsSection>
     ),

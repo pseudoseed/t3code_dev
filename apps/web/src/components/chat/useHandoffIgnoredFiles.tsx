@@ -13,6 +13,7 @@ import { cn } from "~/lib/utils";
 import { useEnvironmentQuery } from "~/state/query";
 import { handlesIgnoredFilesAtom, threadHandoffEnvironment } from "~/state/threadHandoff";
 import { Checkbox } from "../ui/checkbox";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Spinner } from "../ui/spinner";
 
 /**
@@ -83,9 +84,12 @@ export function useHandoffIgnoredFiles(
             setChoices((current) => new Map(current).set(row.path, picked))
           }
         />
-        <span className="min-w-0 flex-1 truncate font-mono text-xs" dir="ltr" title={row.label}>
+        <SharedTooltipTrigger
+          render={<span className="min-w-0 flex-1 truncate font-mono text-xs" dir="ltr" />}
+          label={row.label}
+        >
           {row.label}
-        </span>
+        </SharedTooltipTrigger>
         <span className="shrink-0 text-muted-foreground text-xs tabular-nums">{row.detail}</span>
       </label>
     ));

@@ -602,10 +602,13 @@ export const unpack = Effect.fn("HandoffIgnored.unpack")(function* (
       throw UNSAFE;
     }
   };
-  yield* Effect.tryPromise({ try: extract, catch: (cause) => cause }).pipe(
+  yield* Effect.tryPromise({
+    try: extract,
+    catch: (cause) => ({ cause, refusal: cause === COLLIDES ? COLLIDES : UNSAFE }),
+  }).pipe(
     Effect.uninterruptible,
-    Effect.tapError((cause) => Effect.logWarning("handoff.ignored-files-refused", { cause })),
-    Effect.mapError((cause) => (cause === COLLIDES ? COLLIDES : UNSAFE)),
+    Effect.tapError(({ cause }) => Effect.logWarning("handoff.ignored-files-refused", { cause })),
+    Effect.mapError(({ refusal }) => refusal),
   );
 
   // The disk has the last word on which names are one file, and on what was written.

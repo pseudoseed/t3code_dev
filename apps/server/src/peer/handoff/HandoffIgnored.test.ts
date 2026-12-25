@@ -2,6 +2,7 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -20,7 +21,7 @@ const entry = (
     type,
     size: body.length,
     mode: type === "Directory" ? 0 : 0o4644,
-    mtime: new Date(0),
+    mtime: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
     ...(type === "SymbolicLink" ? { linkpath: "/etc/passwd" } : {}),
   }).encode(header);
   const content = Buffer.alloc(Math.ceil(body.length / 512) * 512);
@@ -119,6 +120,6 @@ it.effect("refuses an archive that is not the one that was sent", () =>
     const failure = yield* Effect.flip(
       unpack([entry("./notes.md", { body: "# plan" })], "0".repeat(64)),
     );
-    expect(failure.code).toBe("invalid_request");
+    expect(failure).toMatchObject({ code: "invalid_request" });
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
