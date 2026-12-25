@@ -102,6 +102,11 @@ export const ThreadPullRequestWatch = Schema.Struct({
   remarksThrough: IsoDateTime,
   /** Reported remarks at remarksThrough, so late arrivals at that timestamp still count. */
   remarkIds: Schema.Array(TrimmedNonEmptyString),
+  /**
+   * Digests of the review comments last read, by ID, where the host cannot date their edits.
+   * Absent before the first read.
+   */
+  reviewCommentDigests: Schema.optional(Schema.Record(Schema.String, Schema.String)),
   /** Failed pre-merge checks last reported from a CodeRabbit comment, which it repeats on edits. */
   reportedPreMergeFailures: Schema.optional(
     Schema.Struct({ remarkId: TrimmedNonEmptyString, digest: TrimmedNonEmptyString }),

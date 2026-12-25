@@ -85,6 +85,10 @@ const decodeCodexProgress = Schema.decodeUnknownOption(
 const botLogin = (remark: PullRequestComment) =>
   remark.author?.login.toLowerCase().replace(/\[bot\]$/, "");
 
+// Saved per comment on a link clients receive, so it is cut to what tells two versions apart.
+const reviewCommentDigest = (body: string) =>
+  NodeCrypto.createHash("sha256").update(body).digest("base64url").slice(0, 8);
+
 /** Identifies the failed pre-merge checks in a CodeRabbit summary; null when it lists none. */
 function preMergeFailuresDigest(body: string): string | null {
   const start = body.indexOf("Failed checks");
@@ -338,14 +342,27 @@ export function evaluatePullRequestWatch(
   const own = (detail.viewer ?? detail.author?.login)?.toLowerCase();
   const through = Date.parse(watch.remarksThrough);
   const activeAt = (remark: PullRequestComment) => remark.editedAt ?? remark.createdAt;
-  // Hosts can stamp remarks to the second, so remarks at the boundary time are told apart by ID.
-  const fresh = (remarks ?? []).filter((remark) => {
+  const digestsBefore =
+    detail.capabilities.reviewCommentEditsUndated === true ? watch.reviewCommentDigests : undefined;
+  const reviewCommentDigests =
+    remarks === null || detail.capabilities.reviewCommentEditsUndated !== true
+      ? digestsBefore
+      : Object.fromEntries(
+          remarks
+            .filter((remark) => remark.kind === "review-comment")
+            .map((remark) => [remark.id, reviewCommentDigest(remark.body)] as const),
+        );
+  const isNews = (remark: PullRequestComment) => {
+    if (digestsBefore !== undefined && remark.kind === "review-comment") {
+      return digestsBefore[remark.id] !== reviewCommentDigest(remark.body);
+    }
+    // Hosts can stamp remarks to the second, so remarks at the boundary time are told apart by ID.
     const at = Date.parse(activeAt(remark));
-    return (
-      (at > through || (at === through && !watch.remarkIds.includes(remark.id))) &&
-      remark.author?.login.toLowerCase() !== own
-    );
-  });
+    return at > through || (at === through && !watch.remarkIds.includes(remark.id));
+  };
+  const fresh = (remarks ?? []).filter(
+    (remark) => isNews(remark) && remark.author?.login.toLowerCase() !== own,
+  );
   let reportedPreMergeFailures = watch.reportedPreMergeFailures;
   const actionable = fresh.filter(
     (remark) => !isReviewAcknowledgement(remark, watch.reportedPreMergeFailures),
@@ -361,8 +378,10 @@ export function evaluatePullRequestWatch(
   const atLatest = fresh.filter((remark) => Date.parse(activeAt(remark)) === latest);
   const remarksThrough = latest === through ? watch.remarksThrough : activeAt(atLatest[0]!);
   const remarkIds = [
-    ...(latest === through ? watch.remarkIds : []),
-    ...atLatest.map((remark) => remark.id),
+    ...new Set([
+      ...(latest === through ? watch.remarkIds : []),
+      ...atLatest.map((remark) => remark.id),
+    ]),
   ];
 
   // Like a failed check, a conflict or rebase a push did not resolve is news for the new head.
@@ -411,6 +430,7 @@ export function evaluatePullRequestWatch(
       awaitingApproval,
       remarksThrough,
       remarkIds,
+      ...(reviewCommentDigests !== undefined && { reviewCommentDigests }),
       ...(reportedPreMergeFailures !== undefined && { reportedPreMergeFailures }),
       conflicting,
       rebaseRequired,

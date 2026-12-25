@@ -326,6 +326,11 @@ export const PullRequestCapabilities = Schema.Struct({
    * reported rather than that the repository runs none. Absent means an empty list says nothing.
    */
   checksAlwaysReport: Schema.optional(Schema.Boolean),
+  /**
+   * The host cannot say when a review comment was edited, so only its text shows an edit. Its
+   * activity must return every review comment in one read, without `nextRemarks`.
+   */
+  reviewCommentEditsUndated: Schema.optional(Schema.Boolean),
   /** The diff can read one file the paged diff withheld as too large (`PullRequestDiffInput.path`). */
   withheldFileDiff: Schema.optional(Schema.Boolean),
 });
