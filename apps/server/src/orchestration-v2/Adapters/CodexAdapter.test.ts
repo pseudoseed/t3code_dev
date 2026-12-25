@@ -3857,6 +3857,10 @@ describe("CodexAdapter compaction, hooks, audio, effort & thread resume", () => 
           },
         });
         const selections = [undefined, "gpt-6-sol", "gpt-6-sol", undefined];
+        const modelSelection = {
+          ...CODEX_TEST_MODEL_SELECTION,
+          options: [{ id: "reasoningEffort", value: "high" }],
+        } satisfies ModelSelection;
         for (const [index, subagentModel] of selections.entries()) {
           const ordinal = index + 1;
           yield* harness.session.startTurn({
@@ -3871,7 +3875,7 @@ describe("CodexAdapter compaction, hooks, audio, effort & thread resume", () => 
             message: AdapterHarness.turnMessage(`Request ${index}`, {
               messageId: MessageId.make(`message-subagent-default-${ordinal}`),
             }),
-            modelSelection: CODEX_TEST_MODEL_SELECTION,
+            modelSelection,
             runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
             ...(subagentModel === undefined ? {} : { subagentModel }),
           });
@@ -3905,15 +3909,157 @@ describe("CodexAdapter compaction, hooks, audio, effort & thread resume", () => 
               subagentModel: Object.hasOwn(params.config, "subagent_model")
                 ? params.config.subagent_model
                 : "inherit",
+              effort: params.config.model_reasoning_effort,
             },
           ];
         });
-        const changed = { model: "gpt-5.4", excludeTurns: true, subagentModel: "gpt-6-sol" };
-        const restored = { model: "gpt-5.4", excludeTurns: true, subagentModel: "inherit" };
+        const load = { model: "gpt-5.4", excludeTurns: true, effort: "high" };
+        const changed = { ...load, subagentModel: "gpt-6-sol" };
+        const restored = { ...load, subagentModel: "inherit" };
         assert.deepEqual(
           resumes,
           nativeState === "closing" ? [changed, changed, restored] : [changed, restored],
         );
+      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect.each(["rollback", "fork", "resume after unload", "MCP read after close"] as const)(
+    "loads a thread with its own subagent model on %s, so its next turn needs no reload",
+    (load) =>
+      Effect.gen(function* () {
+        let readCalls = 0;
+        const { harness, thread, controller, nativeThreadId } = yield* openCodexHarness({
+          scenario: `subagent-model-${load.replaceAll(" ", "-")}`,
+          client: {
+            onRequest: (method, params, _ctrl, fallback) => {
+              if (method === "thread/read" && load === "rollback") {
+                return Effect.succeed({
+                  thread: {
+                    id: (params as { readonly threadId: string }).threadId,
+                    historyMode: "paginated",
+                    status: { type: "notLoaded" },
+                    cwd: "/workspace",
+                  },
+                });
+              }
+              if (method === "thread/turns/list") {
+                return Effect.succeed({
+                  data: [
+                    { id: "native-turn-second", items: [], status: "completed", error: null },
+                    { id: "native-turn-first", items: [], status: "completed", error: null },
+                  ],
+                  nextCursor: null,
+                });
+              }
+              if (method === "mcpServer/resource/read") {
+                readCalls += 1;
+                return readCalls === 1
+                  ? Effect.fail(
+                      codexRpcError(method, -32600, `thread not found: ${nativeThreadId()}`),
+                    )
+                  : Effect.succeed({ contents: [] });
+              }
+              return fallback();
+            },
+          },
+        });
+        const subagentModel = "gpt-6-sol";
+        const modelSelection = {
+          ...CODEX_TEST_MODEL_SELECTION,
+          options: [{ id: "reasoningEffort", value: "high" }],
+        } satisfies ModelSelection;
+        const runTurn = Effect.fnUntraced(function* (
+          providerThread: OrchestrationV2ProviderThread,
+          ordinal: number,
+        ) {
+          const threadId = providerThread.appThreadId ?? thread.threadId;
+          yield* harness.session.startTurn({
+            appThread: { ...thread.appThread, id: threadId },
+            threadId,
+            runId: RunId.make(`run-own-model-${ordinal}`),
+            runOrdinal: ordinal,
+            providerTurnOrdinal: ordinal,
+            attemptId: RunAttemptId.make(`attempt-own-model-${ordinal}`),
+            rootNodeId: NodeId.make(`node-own-model-${ordinal}`),
+            providerThread,
+            message: AdapterHarness.turnMessage(`Request ${ordinal}`, {
+              messageId: MessageId.make(`message-own-model-${ordinal}`),
+            }),
+            modelSelection,
+            runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
+            subagentModel,
+          });
+          yield* harness.awaitEventOf("turn.terminal", (event) => event.runOrdinal === ordinal);
+        });
+        const source = thread.currentProviderThread();
+        const now = yield* DateTime.now;
+        const [firstTurn, secondTurn] = (["first", "second"] as const).map((name, index) =>
+          makeSourceTurn({
+            id: `provider-turn-${name}`,
+            ordinal: index + 1,
+            nativeId: `native-turn-${name}`,
+            providerThreadId: source.id,
+            now,
+          }),
+        ) as [OrchestrationV2ProviderTurn, OrchestrationV2ProviderTurn];
+
+        let loaded = source;
+        if (load === "rollback") {
+          const snapshot = yield* harness.session.rollbackThread({
+            providerThread: source,
+            target: {
+              type: "provider_turn",
+              checkpointId: CheckpointId.make("cp-own-model"),
+              appRunOrdinal: 1,
+              providerTurn: firstTurn,
+            },
+            providerThreadTurns: [firstTurn, secondTurn],
+            modelSelection,
+            subagentModel,
+          });
+          loaded = snapshot.providerThread;
+        } else if (load === "fork") {
+          loaded = yield* harness.session.forkThread({
+            sourceProviderThread: source,
+            sourceProviderTurns: [firstTurn],
+            providerTurnId: firstTurn.id,
+            targetThreadId: ThreadId.make("thread-own-model-fork"),
+            modelSelection,
+            subagentModel,
+          });
+        } else if (load === "resume after unload") {
+          yield* harness.session.unloadThread!({ providerThread: source });
+          loaded = yield* harness.session.resumeThread({
+            providerThread: source,
+            threadId: thread.threadId,
+            modelSelection,
+            runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
+            subagentModel,
+          });
+        } else {
+          yield* runTurn(source, 1);
+          yield* controller.emitNotification("thread/closed", { threadId: nativeThreadId() });
+          yield* harness.session.mcpApps!.readResource({
+            providerThread: source,
+            server: "weather",
+            uri: "ui://weather/dashboard",
+          });
+        }
+
+        const loads = () =>
+          controller
+            .requests()
+            .filter(({ method }) => method === "thread/resume" || method === "thread/fork");
+        const { config } = loads().at(-1)!.params as { readonly config: Record<string, unknown> };
+        assert.equal(config.subagent_model, subagentModel);
+        // Codex restores the saved effort itself when a resume names no model.
+        assert.equal(
+          config.model_reasoning_effort,
+          load === "MCP read after close" ? undefined : "high",
+        );
+        const loadCount = loads().length;
+        yield* runTurn(loaded, 2);
+        assert.lengthOf(loads(), loadCount);
       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 

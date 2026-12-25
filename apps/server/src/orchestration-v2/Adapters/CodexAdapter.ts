@@ -2922,6 +2922,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
         // By server name: the shared app-server signs a server in for every thread at once.
         const mcpSignIns = new Map<string, CodexMcpSignIn>();
         const turnTokenUsageByThread = new Map<string, CodexTurnTokenUsageState>();
+        // Kept after a thread closes, so a reload without a turn still has its own model.
         const subagentModelByThread = new Map<string, string | undefined>();
         const usageStateForThread = (nativeThreadId: string) => {
           let state = turnTokenUsageByThread.get(nativeThreadId);
@@ -3004,8 +3005,11 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           names: CodexMcpServerNames,
           backgroundCompaction: boolean,
           hasT3Mcp: boolean,
+          subagentModel: string | undefined,
         ) => {
           const previous = loadedConfig.get(id);
+          // A loaded thread ignores config overrides, so an in-place resume keeps its previous model.
+          if (previous === undefined) subagentModelByThread.set(id, subagentModel);
           loadedConfig.set(id, {
             servers: new Set([...(previous?.servers ?? []), ...names.all]),
             // An in-place resume cannot change async compaction.
@@ -6511,9 +6515,6 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           }).pipe(Effect.orDie),
         );
 
-        yield* client.handleServerNotification("thread/closed", (payload) =>
-          Effect.sync(() => subagentModelByThread.delete(payload.threadId)),
-        );
         yield* client.handleServerNotification("thread/settings/updated", (payload) =>
           Effect.sync(() => reroutedThreads.delete(payload.threadId)).pipe(
             Effect.andThen(
@@ -9446,11 +9447,13 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             Effect.tap(() =>
               Effect.sync(() => {
                 archivedThreads.delete(threadId);
+                const subagentModel = params.config.subagent_model;
                 recordLoad(
                   threadId,
                   mcpServerNames,
                   Object.hasOwn(params.config, "features.async_compaction"),
                   Object.hasOwn(params.config, `mcp_servers.${CODEX_T3_MCP_SERVER}`),
+                  typeof subagentModel === "string" ? subagentModel : undefined,
                 );
               }),
             ),
@@ -9526,10 +9529,14 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               appThreadByNativeThread.set(threadId, turnInput.threadId);
               yield* reportStartupPhase();
             }
+            const models = adapterOptions.models === undefined ? [] : yield* adapterOptions.models;
             // Warm resume ignores config overrides. Unsubscribe first so Codex
             // cold-resumes this idle thread with its new default. Never unload
             // a thread whose commands or descendant agents are still running.
-            if (subagentModelByThread.get(threadId) !== turnInput.subagentModel) {
+            if (
+              !loadedConfig.has(threadId) ||
+              subagentModelByThread.get(threadId) !== turnInput.subagentModel
+            ) {
               if (
                 (yield* runtime.hasPendingBackgroundWorkForThread!(turnInput.providerThread)) ||
                 Array.from((yield* Ref.get(activeTurns)).values()).some(
@@ -9557,12 +9564,12 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   modelSelection: turnInput.modelSelection,
                   runtimePolicy: turnInput.runtimePolicy,
                   subagentModel: turnInput.subagentModel,
+                  // Naming a model stops Codex restoring the thread's saved effort.
+                  reasoningEffort: codexReasoningEffort(models, turnInput.modelSelection),
                 }),
               }).pipe(withAppServerDeadline("thread/resume"));
-              subagentModelByThread.set(threadId, turnInput.subagentModel);
             }
             const mcpSession = yield* mcpSessions.read(turnInput.threadId);
-            const models = adapterOptions.models === undefined ? [] : yield* adapterOptions.models;
             const config = yield* client
               .request("config/read", { cwd: turnInput.runtimePolicy.cwd, includeLayers: false })
               .pipe(
@@ -9602,7 +9609,6 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   reasoningEffort: codexReasoningEffort(models, turnInput.modelSelection),
                 }),
               }).pipe(withAppServerDeadline("thread/resume"));
-              subagentModelByThread.set(threadId, turnInput.subagentModel);
             }
             const turnStartParams = yield* buildCodexTurnStartParams({
               cyberAccess: codexCyberAccess(models, turnInput.modelSelection.model),
@@ -10291,13 +10297,13 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                           mcpServerNames,
                           backgroundCompaction,
                           mcpSession !== undefined,
+                          threadInput.subagentModel,
                         );
                       }),
                     ),
                   ),
               ),
               Effect.tap((response) => {
-                subagentModelByThread.set(response.thread.id, threadInput.subagentModel);
                 appThreadByNativeThread.set(response.thread.id, threadInput.threadId);
                 return reportStartupPhase().pipe(
                   Effect.andThen(reportMcpStartup(response.thread.id)),
@@ -10395,11 +10401,6 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   }),
                 ),
               );
-              // A loaded thread ignores config overrides; keep its previous
-              // default so startNativeTurn can safely cold-reload if it changed.
-              if (!subagentModelByThread.has(nativeThreadId)) {
-                subagentModelByThread.set(nativeThreadId, threadInput.subagentModel);
-              }
               if (restartLoad !== undefined) restartLoad.loaded = true;
               const resumed = {
                 ...threadInput.providerThread,
@@ -11707,8 +11708,9 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 });
               }
               // thread/revert requires the thread loaded in this app-server; resume after restart or idle release.
-              // Like withLoadedThread, resume with the thread's saved model and cwd, not the session's.
+              // Resume with the thread's own models and saved cwd, not the session's.
               if (!loaded) {
+                loadedConfig.delete(threadId);
                 const mcpServerNames = yield* readMcpServerNames(cwd);
                 const asyncCompaction = yield* backgroundCompactionEnabled;
                 yield* resumeNativeThread(threadId, mcpServerNames, {
@@ -11722,7 +11724,16 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                       cwd,
                     ),
                     mcpServerNames,
-                    subagentModel: input.subagentModel,
+                    subagentModel: threadInput.subagentModel,
+                    ...(threadInput.modelSelection === undefined
+                      ? {}
+                      : {
+                          modelSelection: threadInput.modelSelection,
+                          reasoningEffort: codexReasoningEffort(
+                            adapterOptions.models === undefined ? [] : yield* adapterOptions.models,
+                            threadInput.modelSelection,
+                          ),
+                        }),
                   }),
                 });
               }
@@ -11826,6 +11837,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 mcpServerNames,
                 forkBackgroundCompaction,
                 mcpSession !== undefined,
+                threadInput.subagentModel,
               );
               let forkedThread = response.thread;
               if (boundary.rollbackTurnCount > 0) {

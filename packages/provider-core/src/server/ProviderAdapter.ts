@@ -784,6 +784,8 @@ export interface ProviderAdapterRollbackThreadInput {
   readonly providerThread: OrchestrationV2ProviderThread;
   readonly target: ProviderAdapterRollbackTarget;
   readonly providerThreadTurns: ReadonlyArray<OrchestrationV2ProviderTurn>;
+  readonly modelSelection?: ModelSelection;
+  readonly subagentModel?: string;
 }
 
 export interface ProviderAdapterForkThreadInput {
