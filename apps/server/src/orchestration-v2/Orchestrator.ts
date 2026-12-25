@@ -87,6 +87,7 @@ import {
   resolveProviderInstanceEnabled,
   resolveProjectProviderInstanceEnabled,
 } from "@t3tools/contracts/settings";
+import { isMachineTerminalOwner } from "@t3tools/contracts/terminal";
 import {
   type ThreadPullRequestLink,
   type ThreadPullRequestWatch,
@@ -18998,6 +18999,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         }
       | undefined;
     let updateDelegatedCompletionOnlyRunId: RunId | undefined;
+    // A thread with this id would own, and close, every terminal opened on the machine.
+    if (isMachineTerminalOwner(commandThreadId(command))) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: `Thread id ${commandThreadId(command)} is reserved for machine terminals.`,
+      });
+    }
     switch (command.type) {
       case "thread.create": {
         yield* dispatchThreadCreate(command, events);

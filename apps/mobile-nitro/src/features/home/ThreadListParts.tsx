@@ -28,6 +28,8 @@ import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme, type Theme } from "../../ui/theme.ts";
 import { alert } from "../../ui/uikit.ts";
+import { openTabDetail } from "../../navigation/rootNavigation.ts";
+import { useMachineTerminalTargets } from "../terminal/machineTerminals.ts";
 import { ThreadGroupIcon, ThreadGroupTint } from "./ThreadGroupEditSheet.tsx";
 import { runThreadGroupHeadingAction, ungroupThreadGroup } from "./threadGroupActions.ts";
 import { chooseCustomSnooze } from "./threadListActions.ts";
@@ -370,8 +372,13 @@ export function ThreadGroupHeader(props: {
   );
 }
 
+const PROJECT_MENU_ACTION_IDS = { newThread: "project:new-thread", terminal: "project:terminal" };
+
+/** A project folder's heading: toggles its rows, and long press starts a thread or a terminal. */
 export function ProjectFolderHeader(props: {
   readonly scope: HomeProjectScope;
+  /** The checkout `onNewThread` starts in, which a terminal opens in too. */
+  readonly newThreadProjectKey?: string | undefined;
   readonly collapsed: boolean;
   readonly hiddenCount: number;
   readonly dot: ProjectFolderDot | null;
@@ -385,6 +392,43 @@ export function ProjectFolderHeader(props: {
   const sidebarPane = props.sidebarPane === true;
   const titleColor = sidebarPane ? theme.drawerForeground : theme.foreground;
   const mutedColor = sidebarPane ? theme.drawerForegroundMuted : theme.muted;
+  const terminalTargets = useMachineTerminalTargets();
+  const terminalProjects = [project, ...props.scope.projects].filter((candidate) =>
+    terminalTargets.some((target) => target.environmentId === candidate.environmentId),
+  );
+  const terminalProject =
+    terminalProjects.find(
+      (candidate) => `${candidate.environmentId}:${candidate.id}` === props.newThreadProjectKey,
+    ) ?? terminalProjects[0];
+  const menuItems: ReadonlyArray<MenuEntry> = [
+    ...(props.onNewThread === undefined
+      ? []
+      : [
+          {
+            id: PROJECT_MENU_ACTION_IDS.newThread,
+            title: m(msg`New thread in ${{ project: props.scope.title }}`),
+            systemImage: "square.and.pencil",
+          },
+        ]),
+    ...(terminalProject === undefined
+      ? []
+      : [
+          {
+            id: PROJECT_MENU_ACTION_IDS.terminal,
+            title: m(msg("Open terminal")),
+            systemImage: "terminal",
+          },
+        ]),
+  ];
+  const handleMenuAction = (id: string) => {
+    if (id === PROJECT_MENU_ACTION_IDS.newThread) props.onNewThread?.();
+    if (id === PROJECT_MENU_ACTION_IDS.terminal && terminalProject !== undefined) {
+      openTabDetail("Chats", "MachineTerminal", {
+        environmentId: terminalProject.environmentId,
+        folder: terminalProject.workspaceRoot,
+      });
+    }
+  };
   return (
     <View
       layout={{
@@ -395,48 +439,50 @@ export function ProjectFolderHeader(props: {
         paddingRight: sidebarPane ? 10 : 12,
       }}
     >
-      <Pressable
-        onPress={props.onToggle}
-        layout={{
-          flex: 1,
-          minHeight: 40,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          paddingRight: 8,
-        }}
-      >
-        <ProjectFavicon
-          environmentId={project.environmentId}
-          projectTitle={project.title}
-          workspaceRoot={project.workspaceRoot}
-          faviconPath={project.faviconPath}
-          projectIcon={project.projectIcon}
-          size={20}
-          fallbackProjects={groupIconFallbacks(props.scope.projects, project)}
-        />
-        <Text
-          fontSize={16}
-          fontWeight="medium"
-          color={titleColor}
-          numberOfLines={1}
-          iosRenderer="label"
-          layout={{ flex: 1 }}
+      <ContextMenu items={menuItems} onSelect={handleMenuAction} layout={{ flex: 1 }}>
+        <Pressable
+          onPress={props.onToggle}
+          layout={{
+            flex: 1,
+            minHeight: 40,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            paddingRight: 8,
+          }}
         >
-          {props.scope.title}
-        </Text>
-        {props.dot !== null ? (
-          <View
-            layout={{ width: 6, height: 6 }}
-            style={{ background: FOLDER_DOT_COLOR[props.dot](theme), cornerRadius: 3 }}
+          <ProjectFavicon
+            environmentId={project.environmentId}
+            projectTitle={project.title}
+            workspaceRoot={project.workspaceRoot}
+            faviconPath={project.faviconPath}
+            projectIcon={project.projectIcon}
+            size={20}
+            fallbackProjects={groupIconFallbacks(props.scope.projects, project)}
           />
-        ) : null}
-        {props.collapsed && props.hiddenCount > 0 ? (
-          <Text fontSize={12} color={mutedColor}>
-            {String(props.hiddenCount)}
+          <Text
+            fontSize={16}
+            fontWeight="medium"
+            color={titleColor}
+            numberOfLines={1}
+            iosRenderer="label"
+            layout={{ flex: 1 }}
+          >
+            {props.scope.title}
           </Text>
-        ) : null}
-      </Pressable>
+          {props.dot !== null ? (
+            <View
+              layout={{ width: 6, height: 6 }}
+              style={{ background: FOLDER_DOT_COLOR[props.dot](theme), cornerRadius: 3 }}
+            />
+          ) : null}
+          {props.collapsed && props.hiddenCount > 0 ? (
+            <Text fontSize={12} color={mutedColor}>
+              {String(props.hiddenCount)}
+            </Text>
+          ) : null}
+        </Pressable>
+      </ContextMenu>
       {props.onNewThread === undefined ? null : (
         <Pressable
           onPress={props.onNewThread}

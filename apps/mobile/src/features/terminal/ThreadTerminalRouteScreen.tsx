@@ -105,6 +105,7 @@ function TerminalHeader(props: {
   readonly sessions: ReadonlyArray<TerminalMenuSession>;
   readonly status: Parameters<typeof getTerminalStatusLabel>[0];
   readonly workspaceRoot: string;
+  readonly backLabel: string;
   readonly onBack: (() => void) | undefined;
   readonly onCloseTerminal: () => void;
   readonly onDecreaseFontSize: () => void;
@@ -127,7 +128,7 @@ function TerminalHeader(props: {
       backInSplitView={
         props.onBack
           ? {
-              accessibilityLabel: gt`Back to chat`,
+              accessibilityLabel: props.backLabel,
               icon: "chevron.left",
             }
           : undefined
@@ -218,6 +219,19 @@ function TerminalHeader(props: {
                       : gt`Start another shell in this workspace`,
                     onPress: props.onOpenNewTerminal,
                   },
+                  // Android closes from its toolbar button.
+                  ...(Platform.OS === "android"
+                    ? []
+                    : [
+                        {
+                          id: "terminal-close",
+                          title: gt`Close terminal`,
+                          icon: "trash",
+                          destructive: true,
+                          disabled: !props.canOperateTerminal,
+                          onPress: props.onCloseTerminal,
+                        },
+                      ]),
                 ],
               },
             ]
@@ -312,9 +326,20 @@ export interface ThreadTerminalPaneHost {
   readonly close: () => void;
 }
 
-type ThreadSelection = ReturnType<typeof useThreadSelection>;
+/** Whose shells a terminal screen shows: a thread's, or a machine's with no thread. */
+interface TerminalOwner {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  /** False for a machine: there is no chat to return to or attach output to. */
+  readonly hasChat: boolean;
+  readonly subtitle: string;
+  readonly environmentLabel: string | null;
+  readonly workspaceRoot: string | null;
+  readonly shellWorktreePath: string | null;
+  readonly detailWorktreePath: string | null;
+}
 
-function useTerminalAccess(environmentId: EnvironmentId | null) {
+export function useTerminalAccess(environmentId: EnvironmentId | null) {
   const session = useEnvironmentQuery(
     environmentId === null ? null : environmentSession.sessionStateAtom(environmentId),
   );
@@ -343,8 +368,9 @@ export function ThreadTerminalScreen(props: {
 }) {
   const connectionsReady = useConnectionsReady();
   const params = props.params;
-  const selection = useThreadSelection();
-  const { selectedThread } = selection;
+  const { selectedThread, selectedThreadProject, selectedEnvironmentConnection } =
+    useThreadSelection();
+  const selectedThreadDetail = useSelectedThreadProjection();
   const routeEnvironmentIdRaw = firstRouteParam(params.environmentId);
   const routeEnvironmentId = routeEnvironmentIdRaw
     ? EnvironmentId.make(routeEnvironmentIdRaw)
@@ -391,12 +417,18 @@ export function ThreadTerminalScreen(props: {
   }
 
   return (
-    <ThreadTerminal
+    <OwnedTerminal
       key={`${selectedThread.environmentId}:${selectedThread.id}:${terminalId}`}
-      params={params}
-      routeEnvironmentId={routeEnvironmentId}
-      selection={selection}
-      thread={selectedThread}
+      owner={{
+        environmentId: selectedThread.environmentId,
+        threadId: selectedThread.id,
+        hasChat: true,
+        subtitle: selectedThreadProject?.title ?? "",
+        environmentLabel: selectedEnvironmentConnection?.environmentLabel ?? null,
+        workspaceRoot: selectedThreadProject?.workspaceRoot ?? null,
+        shellWorktreePath: selectedThread.worktreePath ?? null,
+        detailWorktreePath: selectedThreadDetail?.projection.thread.worktreePath ?? null,
+      }}
       terminalId={terminalId}
       hasExplicitTerminalId={explicitTerminalId !== null}
       access={access}
@@ -426,21 +458,22 @@ function readLiveTerminalSessions(
     }));
 }
 
-function ThreadTerminal(props: {
-  readonly params: ThreadTerminalParams;
-  readonly routeEnvironmentId: EnvironmentId | null;
-  readonly selection: ThreadSelection;
-  readonly thread: NonNullable<ThreadSelection["selectedThread"]>;
+/** One shell of `owner`, with the menu that switches between, opens and closes its others. */
+export function OwnedTerminal(props: {
+  readonly owner: TerminalOwner;
   readonly terminalId: string;
   readonly hasExplicitTerminalId: boolean;
   readonly access: ReturnType<typeof useTerminalAccess>;
   readonly knownSessions: ReturnType<typeof useKnownTerminalSessions>;
+  /** Switches and closes in place instead of navigating between terminal routes. */
   readonly pane: ThreadTerminalPaneHost | undefined;
+  /** Shows a back button even when `pane` hosts the terminal. */
+  readonly onBack?: () => void;
 }) {
-  const { params, routeEnvironmentId, thread: selectedThread, terminalId } = props;
+  const { owner, terminalId } = props;
+  const { environmentId, threadId, workspaceRoot } = owner;
   const gt = useGT();
   const messages = useMessages();
-  const { selectedThreadProject, selectedEnvironmentConnection } = props.selection;
   const {
     session: terminalSession,
     isAuthenticated,
@@ -460,12 +493,7 @@ function ThreadTerminal(props: {
   const clearTerminal = useAtomCommand(terminalEnvironment.clear, "terminal clear");
   const closeTerminal = useAtomCommand(terminalEnvironment.close, "terminal close");
   const retryEnvironment = useRetryEnvironment();
-  const selectedThreadDetail = useSelectedThreadProjection();
-  const selectedThreadDetailWorktreePath =
-    selectedThreadDetail?.projection.thread.worktreePath ?? null;
-  const routeThreadIdRaw = firstRouteParam(params.threadId);
-  const routeThreadId = routeThreadIdRaw ? ThreadId.make(routeThreadIdRaw) : null;
-  const environment = useEnvironmentPresentation(routeEnvironmentId);
+  const environment = useEnvironmentPresentation(environmentId);
   const isEnvironmentReady = environment.presentation?.connection.phase === "connected";
   // Any new positive value triggers capture, even on remount. Pass one only while pending and keep increasing it.
   const captureSequenceRef = useRef(0);
@@ -487,38 +515,31 @@ function ThreadTerminal(props: {
     themeVariables,
   } = useAppearancePreferences();
   const fontSize = appearance.terminalFontSize;
-  const terminalKey = `${selectedThread.environmentId}:${selectedThread.id}:${terminalId}`;
+  const terminalKey = `${environmentId}:${threadId}:${terminalId}`;
   const activeKnownSession =
     knownSessions?.find((session) => session.target.terminalId === terminalId) ?? null;
   const hasTerminalTarget = props.hasExplicitTerminalId || activeKnownSession !== null;
   const [pendingLaunch] = useState<PendingTerminalLaunch | null>(() =>
     takePendingTerminalLaunch({
-      environmentId: selectedThread.environmentId,
-      threadId: selectedThread.id,
+      environmentId,
+      threadId,
       terminalId,
     }),
   );
   const [initialAttachGridSize] = useState(
     () =>
-      (routeEnvironmentId && routeThreadId
-        ? getCachedTerminalGridSize({
-            environmentId: routeEnvironmentId,
-            threadId: routeThreadId,
-            terminalId,
-          })
-        : null) ?? { cols: DEFAULT_TERMINAL_COLS, rows: DEFAULT_TERMINAL_ROWS },
+      getCachedTerminalGridSize({ environmentId, threadId, terminalId }) ?? {
+        cols: DEFAULT_TERMINAL_COLS,
+        rows: DEFAULT_TERMINAL_ROWS,
+      },
   );
   const [pasteSession] = useState(createTerminalPasteSession);
   const exitNavigation = useTerminalExitNavigation({
-    environmentId: String(selectedThread.environmentId),
-    threadId: String(selectedThread.id),
+    environmentId: String(environmentId),
+    threadId: String(threadId),
     readFallbackTerminalId: () =>
       previousLiveTerminalId({
-        sessions: readLiveTerminalSessions(
-          selectedThread.environmentId,
-          selectedThread.id,
-          messages,
-        ),
+        sessions: readLiveTerminalSessions(environmentId, threadId, messages),
         exitedTerminalId: terminalId,
       }),
     ...(props.pane ? { pane: props.pane } : {}),
@@ -526,14 +547,13 @@ function ThreadTerminal(props: {
   const [terminalSessionDriver] = useState(() =>
     terminalEnvironment.createSession({
       target: {
-        environmentId: selectedThread.environmentId,
-        threadId: selectedThread.id,
+        environmentId,
+        threadId,
         terminalId,
       },
       gridSize: initialAttachGridSize,
       initialInput: pendingLaunch?.initialInput,
-      canOperate: () =>
-        readEnvironmentScope(selectedThread.environmentId, AuthTerminalOperateScope),
+      canOperate: () => readEnvironmentScope(environmentId, AuthTerminalOperateScope),
       onExit: exitNavigation.exited,
       onLiveChange: (live) => {
         if (live) exitNavigation.restarted();
@@ -551,13 +571,13 @@ function ThreadTerminal(props: {
     canRead: canReadTerminal,
     canOperate: canOperateTerminal,
     hasLoadedSessions: knownSessions !== null,
-    location: selectedThreadProject?.workspaceRoot
+    location: workspaceRoot
       ? {
           terminalLocation: activeKnownSession?.state.summary ?? null,
           activeSessionLocation: activeKnownSession?.state.summary ?? null,
-          workspaceRoot: selectedThreadProject.workspaceRoot,
-          threadShellWorktreePath: selectedThread.worktreePath ?? null,
-          threadDetailWorktreePath: selectedThreadDetailWorktreePath,
+          workspaceRoot,
+          threadShellWorktreePath: owner.shellWorktreePath,
+          threadDetailWorktreePath: owner.detailWorktreePath,
         }
       : null,
   });
@@ -565,7 +585,7 @@ function ThreadTerminal(props: {
     () =>
       launchLocation !== null && hasResolvedFontPreference && isEnvironmentReady
         ? {
-            threadId: selectedThread.id,
+            threadId,
             terminalId,
             cwd: launchLocation.cwd,
             worktreePath: launchLocation.worktreePath,
@@ -582,7 +602,7 @@ function ThreadTerminal(props: {
       isEnvironmentReady,
       launchLocation,
       pendingLaunch,
-      selectedThread.id,
+      threadId,
       terminalId,
     ],
   );
@@ -590,11 +610,11 @@ function ThreadTerminal(props: {
   const streamingOutput = supportsNativeTerminalOutput();
   const terminal = useAttachedTerminalSession({
     materializeBuffer: !streamingOutput,
-    environmentId: selectedThread.environmentId,
+    environmentId,
     terminal: canOperateTerminal
       ? terminalAttachInput
       : observingTerminal
-        ? { threadId: selectedThread.id, terminalId }
+        ? { threadId, terminalId }
         : null,
   });
   useAtomMount(
@@ -610,21 +630,15 @@ function ThreadTerminal(props: {
   );
   const isRunning = terminal.status === "running" || terminal.status === "starting";
 
-  const cwd = terminal.summary?.cwd ?? selectedThreadProject?.workspaceRoot ?? null;
+  const cwd = terminal.summary?.cwd ?? workspaceRoot;
   const serverConfigs = useServerConfigs();
-  const hostOs =
-    routeEnvironmentId === null
-      ? null
-      : (serverConfigs.get(routeEnvironmentId)?.environment.platform.os ?? null);
+  const hostOs = serverConfigs.get(environmentId)?.environment.platform.os ?? null;
   const hostPlatform = useMemo(
-    () =>
-      hostPlatformFromOs(hostOs) ??
-      inferHostPlatform(selectedEnvironmentConnection?.environmentLabel ?? null),
-    [hostOs, selectedEnvironmentConnection?.environmentLabel],
+    () => hostPlatformFromOs(hostOs) ?? inferHostPlatform(owner.environmentLabel),
+    [hostOs, owner.environmentLabel],
   );
 
   const terminalTheme = getMobileTerminalTheme(themeId, appearanceScheme);
-  const headerSubtitle = selectedThreadProject?.title ?? "";
   const terminalToolbarActions = useMemo<ReadonlyArray<TerminalToolbarAction>>(() => {
     const modifierActions: ReadonlyArray<TerminalToolbarAction> =
       hostPlatform === "mac"
@@ -675,7 +689,7 @@ function ThreadTerminal(props: {
   const terminalMenuSessions: ReadonlyArray<TerminalMenuSession> = buildTerminalMenuSessions(
     {
       knownSessions: knownSessions ?? [],
-      workspaceRoot: selectedThreadProject?.workspaceRoot ?? null,
+      workspaceRoot,
       currentSession: {
         terminalId,
         cwd: cwd ?? null,
@@ -692,17 +706,14 @@ function ThreadTerminal(props: {
     data: string,
     plainWrite?: TerminalWriteInput["plainWrite"],
   ): Promise<boolean> => {
-    if (
-      !isRunning ||
-      !readEnvironmentScope(selectedThread.environmentId, AuthTerminalOperateScope)
-    ) {
+    if (!isRunning || !readEnvironmentScope(environmentId, AuthTerminalOperateScope)) {
       return false;
     }
 
     const result = await writeTerminal({
-      environmentId: selectedThread.environmentId,
+      environmentId,
       input: {
-        threadId: selectedThread.id,
+        threadId,
         terminalId,
         data,
         ...(plainWrite ? { plainWrite } : {}),
@@ -749,16 +760,7 @@ function ThreadTerminal(props: {
   };
 
   const handleResize = (size: { readonly cols: number; readonly rows: number }) => {
-    if (routeEnvironmentId && routeThreadId) {
-      cacheTerminalGridSize(
-        {
-          environmentId: routeEnvironmentId,
-          threadId: routeThreadId,
-          terminalId,
-        },
-        size,
-      );
-    }
+    cacheTerminalGridSize({ environmentId, threadId, terminalId }, size);
     terminalSessionDriver.reportGridSize(size);
   };
 
@@ -769,8 +771,8 @@ function ThreadTerminal(props: {
     }
     navigation.dispatch(
       StackActions.replace("ThreadTerminal", {
-        environmentId: String(selectedThread.environmentId),
-        threadId: String(selectedThread.id),
+        environmentId: String(environmentId),
+        threadId: String(threadId),
         terminalId: nextTerminalId,
       }),
     );
@@ -795,8 +797,8 @@ function ThreadTerminal(props: {
     }
     navigation.dispatch(
       StackActions.replace("Thread", {
-        environmentId: params.environmentId,
-        threadId: params.threadId,
+        environmentId: String(environmentId),
+        threadId: String(threadId),
       }),
     );
   };
@@ -808,10 +810,10 @@ function ThreadTerminal(props: {
       confirmText: gt`Confirm`,
       destructive: true,
       onConfirm: async () => {
-        if (!readEnvironmentScope(selectedThread.environmentId, AuthTerminalOperateScope)) return;
+        if (!readEnvironmentScope(environmentId, AuthTerminalOperateScope)) return;
         const result = await closeTerminal({
-          environmentId: selectedThread.environmentId,
-          input: { threadId: selectedThread.id, terminalId, deleteHistory: true },
+          environmentId,
+          input: { threadId, terminalId, deleteHistory: true },
         });
         if (AsyncResult.isSuccess(result)) exitNavigation.exited();
         else Dialog.alert(gt`Couldn't close terminal`, gt`Check the connection and try again.`);
@@ -820,7 +822,7 @@ function ThreadTerminal(props: {
   };
 
   const handleOpenNewTerminal = () => {
-    if (!readEnvironmentScope(selectedThread.environmentId, AuthTerminalOperateScope)) {
+    if (!readEnvironmentScope(environmentId, AuthTerminalOperateScope)) {
       return;
     }
 
@@ -828,8 +830,10 @@ function ThreadTerminal(props: {
       nextOpenTerminalId({
         listedTerminalIds: terminalMenuSessions.map((session) => session.terminalId),
         activeRouteTerminalId: terminalId,
-        ...(knownSessions === null ||
-        !readEnvironmentScope(selectedThread.environmentId, AuthTerminalReadScope)
+        // Any app can open one of a machine's terminals at the same moment.
+        ...(!owner.hasChat ||
+        knownSessions === null ||
+        !readEnvironmentScope(environmentId, AuthTerminalReadScope)
           ? { uniqueSuffix: uuidv4() }
           : {}),
       }),
@@ -845,15 +849,15 @@ function ThreadTerminal(props: {
   };
 
   const handleClearTerminal = () => {
-    if (!readEnvironmentScope(selectedThread.environmentId, AuthTerminalOperateScope)) {
+    if (!readEnvironmentScope(environmentId, AuthTerminalOperateScope)) {
       return;
     }
 
     setPendingModifier(null);
     void clearTerminal({
-      environmentId: selectedThread.environmentId,
+      environmentId,
       input: {
-        threadId: selectedThread.id,
+        threadId,
         terminalId,
       },
     });
@@ -895,12 +899,10 @@ function ThreadTerminal(props: {
     surfaceRef.current?.focusKeyboard();
   };
   const handleRetryEnvironment = () => {
-    if (routeEnvironmentId !== null) {
-      void retryEnvironment(routeEnvironmentId);
-    }
+    void retryEnvironment(environmentId);
   };
 
-  if (!selectedThreadProject?.workspaceRoot) {
+  if (!workspaceRoot) {
     return (
       <View className="flex-1 bg-screen">
         <EmptyState
@@ -916,7 +918,6 @@ function ThreadTerminal(props: {
   }
 
   const attachTerminalTail = (text: string) => {
-    if (!selectedThread) return;
     const record = buildTerminalTailContextRecord({
       text,
       contextId: ComposerContextId.make(uuidv4()),
@@ -929,7 +930,7 @@ function ThreadTerminal(props: {
       return;
     }
     if (
-      !insertComposerDraftContext(`${selectedThread.environmentId}:${selectedThread.id}`, {
+      !insertComposerDraftContext(`${environmentId}:${threadId}`, {
         text: formatComposerContextReference(record),
         context: { version: 1, records: [record] },
       })
@@ -948,8 +949,8 @@ function ThreadTerminal(props: {
       {capturedOutput !== null ? (
         <TerminalContextSheet
           text={capturedOutput}
-          environmentId={selectedThread.environmentId}
-          threadId={selectedThread.id}
+          environmentId={environmentId}
+          threadId={threadId}
           terminalId={terminalId}
           terminalLabel={resolveTerminalSessionLabel(terminalId, terminal.summary, messages)}
           onClose={() => setCapturedOutput(null)}
@@ -961,7 +962,7 @@ function ThreadTerminal(props: {
       ) : null}
       <TerminalHeader
         canOperateTerminal={canOperateTerminal}
-        subtitle={headerSubtitle}
+        subtitle={owner.subtitle}
         isEnvironmentReady={isEnvironmentReady}
         fontSize={fontSize}
         terminalId={terminalId}
@@ -970,8 +971,9 @@ function ThreadTerminal(props: {
           status: terminal.status,
           hasRunningSubprocess: terminal.hasRunningSubprocess,
         }}
-        workspaceRoot={selectedThreadProject.workspaceRoot}
-        onBack={props.pane ? undefined : handleBack}
+        workspaceRoot={workspaceRoot}
+        backLabel={owner.hasChat ? gt`Back to chat` : gt`Back`}
+        onBack={props.onBack ?? (props.pane ? undefined : handleBack)}
         onCloseTerminal={handleCloseTerminal}
         onDecreaseFontSize={handleDecreaseFontSize}
         onIncreaseFontSize={handleIncreaseFontSize}
@@ -996,7 +998,7 @@ function ThreadTerminal(props: {
             <EnvironmentConnectionNotice
               environmentLabel={
                 environment.presentation?.entry.target.label ??
-                selectedEnvironmentConnection?.environmentLabel ??
+                owner.environmentLabel ??
                 gt({ context: "fallback environment name" })`Environment`
               }
               connection={
@@ -1098,7 +1100,7 @@ function ThreadTerminal(props: {
 
               {Platform.OS === "android" && !isKeyboardVisible ? (
                 <View className="min-h-14 flex-row items-center gap-2 bg-card-alt px-2">
-                  {selectedThread && hasNativeTerminalSurface() ? (
+                  {owner.hasChat && hasNativeTerminalSurface() ? (
                     <>
                       <Button
                         label={gt`Attach terminal`}
@@ -1121,7 +1123,7 @@ function ThreadTerminal(props: {
                   />
                 </View>
               ) : Platform.OS !== "android" &&
-                selectedThread &&
+                owner.hasChat &&
                 !isKeyboardVisible &&
                 hasNativeTerminalSurface() ? (
                 <View

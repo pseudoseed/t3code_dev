@@ -3,6 +3,16 @@ import { NonBlankString, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 
 export const DEFAULT_TERMINAL_ID = "term-1";
+
+/**
+ * Owns the terminals opened on a machine rather than in a thread. It travels as `threadId`, which
+ * older apps require on every terminal message, and the server refuses to create a thread with it.
+ */
+export const MACHINE_TERMINAL_OWNER_ID = "t3:machine-terminals";
+
+export function isMachineTerminalOwner(threadId: string): boolean {
+  return threadId === MACHINE_TERMINAL_OWNER_ID;
+}
 export const DEFAULT_MAX_TERMINAL_BUFFER_BYTES = 512 * 1024;
 
 const historyEncoder = new TextEncoder();

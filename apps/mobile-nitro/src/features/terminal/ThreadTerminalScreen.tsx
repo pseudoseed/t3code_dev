@@ -110,7 +110,7 @@ function pickRunningTerminalSessionForBootstrap(
   );
 }
 
-function useTerminalAccess(environmentId: EnvironmentId) {
+export function useTerminalAccess(environmentId: EnvironmentId) {
   const result = useAtomValue(environmentSession.sessionStateAtom(environmentId));
   const session = AsyncResult.getOrElse(result, () => null);
   const failed = result._tag === "Failure";
@@ -137,19 +137,32 @@ function useTerminalThread(threadRef: {
   const projectId = shell?.projectId ?? thread?.projection.thread.projectId ?? null;
   const project = useAtomValue(projectAtomOrNone(threadRef.environmentId, projectId));
   return {
-    project,
-    threadShellWorktreePath: shell?.worktreePath ?? null,
-    threadDetailWorktreePath: detailWorktreePath ?? null,
+    title: project?.title ?? null,
+    workspaceRoot: project?.workspaceRoot ?? null,
+    shellWorktreePath: shell?.worktreePath ?? null,
+    detailWorktreePath: detailWorktreePath ?? null,
   };
 }
 
-export interface ThreadTerminalInspectorProps {
+/** Whose shells a terminal screen shows: a thread's, or a machine's with no thread. */
+interface TerminalOwner extends ReturnType<typeof useTerminalThread> {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  /** False for a machine: there is no chat to attach output to. */
+  readonly hasChat: boolean;
+}
+
+/** Switches and closes in place instead of navigating between terminal routes. */
+interface TerminalHost {
+  readonly onSelectTerminalId: (terminalId: string) => void;
+  readonly onMaximize?: (terminalId: string) => void;
+  readonly onClose: () => void;
+}
+
+export interface ThreadTerminalInspectorProps extends TerminalHost {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly terminalId?: string | undefined;
-  readonly onSelectTerminalId: (terminalId: string) => void;
-  readonly onMaximize: (terminalId: string) => void;
-  readonly onClose: () => void;
 }
 
 /** apps/mobile's ThreadTerminalRouteScreen: one shell of the thread, full screen or in inspector. */
@@ -162,6 +175,7 @@ export function ThreadTerminalScreen(props?: {
   const threadId = inspector?.threadId ?? routeParams.threadId;
   const rawTerminalId = inspector !== undefined ? inspector.terminalId : routeParams.terminalId;
   const access = useTerminalAccess(environmentId);
+  const thread = useTerminalThread({ environmentId, threadId });
   const knownSessions = useKnownTerminalSessions({ environmentId, threadId });
   const requestedTerminalId = rawTerminalId?.trim() ? rawTerminalId : null;
   // A route without a terminal shows the thread's running one. The choice is made once, from the
@@ -182,15 +196,14 @@ export function ThreadTerminalScreen(props?: {
   const explicitTerminalId = requestedTerminalId ?? bootstrapTerminalId;
   const terminalId = explicitTerminalId ?? DEFAULT_TERMINAL_ID;
   return (
-    <ThreadTerminal
+    <OwnedTerminal
       key={`${environmentId}:${threadId}:${terminalId}`}
-      environmentId={environmentId}
-      threadId={threadId}
+      owner={{ ...thread, environmentId, threadId, hasChat: true }}
       terminalId={terminalId}
       hasExplicitTerminalId={explicitTerminalId !== null}
       access={access}
       knownSessions={knownSessions}
-      inspector={inspector}
+      host={inspector}
     />
   );
 }
@@ -214,16 +227,17 @@ function readLiveTerminalSessions(
     }));
 }
 
-function ThreadTerminal(props: {
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
+/** One shell of `owner`, with the menu that switches between, opens and closes its others. */
+export function OwnedTerminal(props: {
+  readonly owner: TerminalOwner;
   readonly terminalId: string;
   readonly hasExplicitTerminalId: boolean;
   readonly access: ReturnType<typeof useTerminalAccess>;
   readonly knownSessions: ReturnType<typeof useKnownTerminalSessions>;
-  readonly inspector?: ThreadTerminalInspectorProps | undefined;
+  readonly host?: TerminalHost | undefined;
 }) {
-  const { environmentId, threadId, terminalId, access } = props;
+  const { owner, terminalId, access, host } = props;
+  const { environmentId, threadId, workspaceRoot } = owner;
   const { canOperate, canRead } = access;
   const {
     sessions: knownSessions,
@@ -248,11 +262,6 @@ function ThreadTerminal(props: {
   const presentation = useAtomValue(environmentPresentations.presentationAtom(environmentId));
   const isEnvironmentReady = presentation?.connection.phase === "connected";
   const environmentLabel = presentation?.entry.target.label ?? m(msg("Environment"));
-  const { project, threadShellWorktreePath, threadDetailWorktreePath } = useTerminalThread({
-    environmentId,
-    threadId,
-  });
-  const workspaceRoot = project?.workspaceRoot ?? null;
   const terminalKey = `${environmentId}:${threadId}:${terminalId}`;
   const activeKnownSession =
     knownSessions?.find((session) => session.target.terminalId === terminalId) ?? null;
@@ -283,8 +292,8 @@ function ThreadTerminal(props: {
         sessions: readLiveTerminalSessions(environmentId, threadId, m),
         exitedTerminalId: terminalId,
       }),
-    onSwitchTerminal: props.inspector?.onSelectTerminalId,
-    onClose: props.inspector?.onClose,
+    onSwitchTerminal: host?.onSelectTerminalId,
+    onClose: host?.onClose,
   });
   const [terminalSessionDriver] = useState(() =>
     terminalEnvironment.createSession({
@@ -312,8 +321,8 @@ function ThreadTerminal(props: {
             terminalLocation: activeKnownSession?.state.summary ?? null,
             activeSessionLocation: activeKnownSession?.state.summary ?? null,
             workspaceRoot,
-            threadShellWorktreePath,
-            threadDetailWorktreePath,
+            threadShellWorktreePath: owner.shellWorktreePath,
+            threadDetailWorktreePath: owner.detailWorktreePath,
           }
         : null,
   });
@@ -478,8 +487,8 @@ function ThreadTerminal(props: {
 
   const replaceTerminal = (nextTerminalId: string) => {
     if (nextTerminalId === terminalId) return;
-    if (props.inspector !== undefined) {
-      props.inspector.onSelectTerminalId(nextTerminalId);
+    if (host !== undefined) {
+      host.onSelectTerminalId(nextTerminalId);
       return;
     }
     navigation.replace("ThreadTerminal", { environmentId, threadId, terminalId: nextTerminalId });
@@ -491,7 +500,10 @@ function ThreadTerminal(props: {
       nextOpenTerminalId({
         listedTerminalIds: menuSessions.map((session) => session.terminalId),
         activeRouteTerminalId: terminalId,
-        ...(knownSessions === null || !readEnvironmentScope(environmentId, AuthTerminalReadScope)
+        // Any app can open one of a machine's terminals at the same moment.
+        ...(!owner.hasChat ||
+        knownSessions === null ||
+        !readEnvironmentScope(environmentId, AuthTerminalReadScope)
           ? { uniqueSuffix: randomUUID() }
           : {}),
       }),
@@ -559,7 +571,7 @@ function ThreadTerminal(props: {
 
   const menuItems: ReadonlyArray<MenuItem> = isEnvironmentReady
     ? [
-        ...(showsSurface
+        ...(showsSurface && owner.hasChat
           ? [
               {
                 id: "terminal-attach-output",
@@ -764,17 +776,17 @@ function ThreadTerminal(props: {
             ? `${getTerminalStatusLabel(
                 { status: terminal.status, hasRunningSubprocess: terminal.hasRunningSubprocess },
                 m,
-              )} · ${project?.title ?? terminalLabel}`
-            : (project?.title ?? ""),
+              )} · ${owner.title ?? terminalLabel}`
+            : (owner.title ?? ""),
         }}
-        {...((showsSurface && canOperate) || props.inspector !== undefined
+        {...((showsSurface && canOperate) || host?.onMaximize !== undefined
           ? {
               actions: {
                 items: [
                   ...(showsSurface && canOperate
                     ? [{ id: "keyboard", title: m(msg("Show keyboard")), systemImage: "keyboard" }]
                     : []),
-                  ...(props.inspector !== undefined
+                  ...(host?.onMaximize !== undefined
                     ? [
                         {
                           id: "maximize",
@@ -785,7 +797,7 @@ function ThreadTerminal(props: {
                     : []),
                 ],
                 onSelect: (id) => {
-                  if (id === "maximize") props.inspector?.onMaximize(terminalId);
+                  if (id === "maximize") host?.onMaximize?.(terminalId);
                   else setKeyboardFocusRequest((current) => current + 1);
                 },
               },
@@ -800,7 +812,7 @@ function ThreadTerminal(props: {
   );
 }
 
-function TerminalSpinner() {
+export function TerminalSpinner() {
   const insets = useSafeArea("left", "right");
   return (
     <View
@@ -817,7 +829,7 @@ function TerminalSpinner() {
   );
 }
 
-function TerminalMessage(props: { readonly title: string; readonly detail: string }) {
+export function TerminalMessage(props: { readonly title: string; readonly detail: string }) {
   const theme = useTheme();
   const insets = useSafeArea("left", "right");
   return (

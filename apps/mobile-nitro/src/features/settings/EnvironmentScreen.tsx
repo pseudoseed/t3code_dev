@@ -9,11 +9,13 @@ import type { StackNavigationProp } from "nitro-ui-navigation";
 import { View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
+import { openTabDetail } from "../../navigation/rootNavigation.ts";
 import type { SettingsRoutes } from "../../routes.ts";
 import { environmentPresentations } from "../../state/environments.ts";
 import { environmentSession } from "../../state/server.ts";
 import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useMachineTerminalTargets } from "../terminal/machineTerminals.ts";
 import { Note, SettingsPage, ToggleRow } from "./controls.tsx";
 import { ProvidersSection, RoutesSection, ServerUpdateSection } from "./EnvironmentSections.tsx";
 import { ConnectionEnvironmentRow, setEnvironmentPinned } from "./EnvironmentRows.tsx";
@@ -26,6 +28,9 @@ export function EnvironmentScreen() {
   const { environmentId } = useRoute().params as SettingsRoutes["Environment"];
   const presentation = useAtomValue(environmentPresentations.presentationAtom(environmentId));
   const sessionResult = useAtomValue(environmentSession.sessionStateAtom(environmentId));
+  const terminalTarget = useMachineTerminalTargets().find(
+    (target) => target.environmentId === environmentId,
+  );
   const [expanded, setExpanded] = useState(false);
 
   if (presentation === null) {
@@ -79,6 +84,19 @@ export function EnvironmentScreen() {
           value={entry.pinned === true}
           onChange={(pinned) => setEnvironmentPinned(environmentId, pinned)}
         />
+        {terminalTarget === undefined ? null : (
+          <GroupedRow
+            icon="terminal"
+            title={m(msg("Open terminal"))}
+            chevron
+            onPress={() =>
+              openTabDetail("SettingsTab", "MachineTerminal", {
+                environmentId,
+                folder: terminalTarget.homeDirectory,
+              })
+            }
+          />
+        )}
       </GroupedSection>
       <RoutesSection environmentId={environmentId} />
       <GroupedSection>

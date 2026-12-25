@@ -129,6 +129,7 @@ import { threadListPullRequestBadgesEnabledAtom } from "../../state/preferences"
 import { useSwipeRowDormant } from "../home/swipe-row-activation";
 import { ThreadSwipeable } from "../home/thread-swipe-actions";
 import { buildThreadTitleRegenerationMenuItems } from "./thread-title-regeneration-menu";
+import { useMachineTerminalTargets } from "../terminal/machineTerminals";
 import { useCanMoveThreadWorkspace } from "./useThreadWorkspace";
 import { canTurnThreadIntoProject, turnThreadIntoProject } from "./turnThreadIntoProject";
 import {
@@ -598,6 +599,12 @@ const FOLDER_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
   working: "bg-adaptive-sky-600-400",
 };
 
+const PROJECT_MENU_ACTION_IDS = {
+  newThread: "project:new-thread",
+  terminal: "project:terminal",
+} as const;
+
+/** A project folder's heading: toggles its rows, and long press starts a thread or a terminal. */
 const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeader(props: {
   readonly scope: HomeProjectScope;
   readonly collapsed: boolean;
@@ -610,6 +617,7 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
   readonly onNewThreadInProject?: ((project: EnvironmentProject) => void) | undefined;
 }) {
   const gt = useGT();
+  const navigation = useNavigation();
   const { scope, targetProject, onNewThreadInProject } = props;
   const project = scope.representative;
   const sidebarPane = props.pane === "sidebar";
@@ -625,44 +633,96 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
           : props.dot === "working"
             ? gt`${{ project: scope.title }}, working`
             : scope.title;
+  const terminalTargets = useMachineTerminalTargets();
+  const terminalProject = [targetProject, project, ...scope.projects].find((candidate) =>
+    terminalTargets.some((target) => target.environmentId === candidate?.environmentId),
+  );
+  const menuActions: MenuAction[] = [
+    ...(targetProject && onNewThreadInProject
+      ? [
+          {
+            id: PROJECT_MENU_ACTION_IDS.newThread,
+            title: gt`New thread in ${{ project: scope.title }}`,
+            image: "square.and.pencil",
+          } satisfies MenuAction,
+        ]
+      : []),
+    ...(terminalProject
+      ? [
+          {
+            id: PROJECT_MENU_ACTION_IDS.terminal,
+            title: gt`Open terminal`,
+            image: "terminal",
+          } satisfies MenuAction,
+        ]
+      : []),
+  ];
+  const title = (
+    <Pressable
+      accessibilityLabel={folderLabel}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: props.disabled, expanded: !props.collapsed }}
+      className={cn(
+        "min-h-10 flex-row items-center gap-2 pr-2",
+        menuActions.length === 0 && "flex-1",
+      )}
+      disabled={props.disabled}
+      onPress={() => props.onToggle(scope.key)}
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+    >
+      <ProjectFavicon
+        environmentId={project.environmentId}
+        faviconPath={project.faviconPath}
+        projectIcon={project.projectIcon}
+        size={20}
+        projectTitle={project.title}
+        workspaceRoot={project.workspaceRoot}
+        fallbackProjects={groupIconFallbacks(scope.projects, project)}
+      />
+      <Text
+        className={cn(
+          "min-w-0 flex-1 text-base font-t3-medium",
+          sidebarPane ? "text-drawer-foreground" : "text-foreground",
+        )}
+        numberOfLines={1}
+      >
+        {scope.title}
+      </Text>
+      {props.dot ? (
+        <View className={cn("h-1.5 w-1.5 rounded-full", FOLDER_DOT_CLASS_NAME[props.dot])} />
+      ) : null}
+      {props.collapsed && props.hiddenCount > 0 ? (
+        <Text className={cn("shrink-0 text-xs tabular-nums", mutedText)}>
+          {props.hiddenCount}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
   return (
     <View className={cn("mt-2 flex-row items-center", sidebarPane ? "pl-3 pr-1" : "pl-5 pr-3")}>
-      <Pressable
-        accessibilityLabel={folderLabel}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: props.disabled, expanded: !props.collapsed }}
-        className="min-h-10 flex-1 flex-row items-center gap-2 pr-2"
-        disabled={props.disabled}
-        onPress={() => props.onToggle(scope.key)}
-        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-      >
-        <ProjectFavicon
-          environmentId={project.environmentId}
-          faviconPath={project.faviconPath}
-          projectIcon={project.projectIcon}
-          size={20}
-          projectTitle={project.title}
-          workspaceRoot={project.workspaceRoot}
-          fallbackProjects={groupIconFallbacks(scope.projects, project)}
-        />
-        <Text
-          className={cn(
-            "min-w-0 flex-1 text-base font-t3-medium",
-            sidebarPane ? "text-drawer-foreground" : "text-foreground",
-          )}
-          numberOfLines={1}
+      {menuActions.length === 0 ? (
+        title
+      ) : (
+        <Menu
+          accessibilityLabel={folderLabel}
+          actions={menuActions}
+          style={{ minWidth: 0, flex: 1 }}
+          onPressAction={({ nativeEvent }) => {
+            if (nativeEvent.event === PROJECT_MENU_ACTION_IDS.newThread && targetProject) {
+              onNewThreadInProject?.(targetProject);
+            }
+            if (nativeEvent.event === PROJECT_MENU_ACTION_IDS.terminal && terminalProject) {
+              navigation.navigate("MachineTerminal", {
+                environmentId: terminalProject.environmentId,
+                folder: terminalProject.workspaceRoot,
+              });
+            }
+          }}
+          shouldOpenOnLongPress
         >
-          {scope.title}
-        </Text>
-        {props.dot ? (
-          <View className={cn("h-1.5 w-1.5 rounded-full", FOLDER_DOT_CLASS_NAME[props.dot])} />
-        ) : null}
-        {props.collapsed && props.hiddenCount > 0 ? (
-          <Text className={cn("shrink-0 text-xs tabular-nums", mutedText)}>
-            {props.hiddenCount}
-          </Text>
-        ) : null}
-      </Pressable>
+          {title}
+        </Menu>
+      )}
       {targetProject && onNewThreadInProject ? (
         <Pressable
           accessibilityLabel={gt`New thread in ${{ project: scope.title }}`}

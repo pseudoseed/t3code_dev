@@ -286,10 +286,7 @@ const chatRenderers: ListRenderers<Rows> = {
       jumpHint={item.data.jumpHint}
     />
   ),
-  projectFolder: ({ item }) => {
-    const { newThreadProjectKey: _, ...headerProps } = item.data;
-    return <ProjectFolderHeader {...headerProps} />;
-  },
+  projectFolder: ({ item }) => <ProjectFolderHeader {...item.data} />,
   projectFolderMore: ({ item }) => <ProjectFolderMoreRow {...item.data} />,
   shelf: ({ item }) => (
     <ShelfHeader

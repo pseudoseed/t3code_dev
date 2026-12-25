@@ -38,6 +38,7 @@ import { SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
 import { EnvironmentRoutesList } from "./EnvironmentRoutesList";
+import { OpenTerminalMenuItem } from "./OpenTerminalMenuItem";
 import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
 import {
   ConnectionDiagnosisPanel,
@@ -496,6 +497,7 @@ export function SavedBackendListRow({
           <EllipsisIcon className="size-3.5" />
         </MenuTrigger>
         <MenuPopup align="end">
+          <OpenTerminalMenuItem environmentId={environmentId} />
           <MenuItem onClick={() => onSetPinned(environmentId, !environment.pinned)}>
             {environment.pinned ? <PinOffIcon /> : <PinIcon />}
             {environment.pinned

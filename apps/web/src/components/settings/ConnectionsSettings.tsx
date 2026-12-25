@@ -69,6 +69,7 @@ import { HttpsAddressSetting } from "./HttpsAddressSetting";
 import { useSearchableSetting } from "./settingsSearch";
 import { ConnectDeviceApprovalSettings } from "./ConnectDeviceApprovalSettings";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
+import { OpenTerminalMenuItem } from "./OpenTerminalMenuItem";
 import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { EnvironmentsMap } from "./EnvironmentsMap";
@@ -1420,6 +1421,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                     <EllipsisIcon className="size-3.5" />
                   </MenuTrigger>
                   <MenuPopup align="end">
+                    <OpenTerminalMenuItem environmentId={accessEnvironmentId} />
                     {accessEnvironment ? (
                       <MenuItem
                         onClick={() =>

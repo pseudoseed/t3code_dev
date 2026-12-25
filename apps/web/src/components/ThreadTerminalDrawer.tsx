@@ -35,7 +35,11 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { TerminalProcessChangedError, type TerminalWriteInput } from "@t3tools/contracts/terminal";
+import {
+  isMachineTerminalOwner,
+  TerminalProcessChangedError,
+  type TerminalWriteInput,
+} from "@t3tools/contracts/terminal";
 import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -1224,7 +1228,11 @@ function TerminalSessionViewport({
               );
             });
           };
-          if (!readEnvironmentScope(environmentId, AuthPreviewOperateScope)) {
+          // The browser panel sits beside a thread, which a machine's terminal does not have.
+          if (
+            isMachineTerminalOwner(threadId) ||
+            !readEnvironmentScope(environmentId, AuthPreviewOperateScope)
+          ) {
             fallbackToBrowser();
             return;
           }

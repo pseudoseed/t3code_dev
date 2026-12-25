@@ -33,6 +33,7 @@ import { EnvironmentRoutesSection } from "./EnvironmentRoutesSection";
 import { OutdatedServerUpdateSection } from "./OutdatedServerUpdateSection";
 import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
 import { ListRow } from "../../components/ui/ListRow";
+import { useMachineTerminalTarget } from "../terminal/machineTerminals";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
@@ -88,6 +89,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
     mode: "promiseExit",
   });
   const release = releaseCheckValue(releaseCheck);
+  const terminalTarget = useMachineTerminalTarget(environmentId);
 
   const connected = environment?.isEnabled === true && environment.connectionState === "connected";
   const allowed =
@@ -239,6 +241,18 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                   void connections.onSetEnvironmentPinned(environmentId, pinned)
                 }
               />
+              {terminalTarget ? (
+                <SettingsActionRow
+                  icon="terminal"
+                  label={gt`Open terminal`}
+                  onPress={() =>
+                    navigation.navigate("MachineTerminal", {
+                      environmentId,
+                      folder: terminalTarget.homeDirectory,
+                    })
+                  }
+                />
+              ) : null}
             </SettingsSection>
             <EnvironmentRoutesSection
               environmentId={environmentId}

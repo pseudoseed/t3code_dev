@@ -2,6 +2,20 @@
 
 PseudoCode includes integrated terminals running on the environment's host machine, with persistent scrollback across reconnects.
 
+## Open a terminal without a thread
+
+Choose **Open terminal** to get a shell on any connected machine. No thread is created and no message is sent.
+
+- **From a machine**: starts in your home folder. On mobile, open the machine in **Settings → Environments**. On web and desktop, use its **⋯** menu in **Settings → Environments**.
+- **From a project**: starts in the project's folder. Long-press the project folder on mobile, or right-click it on web and desktop. On mobile, a new thread's terminal button does the same before you send the first message.
+- **From the command palette**: lists each machine, plus the current project.
+
+**Open terminal** returns to the shell already running in that folder, from any of your devices, and starts one if there is none. Use the terminal's menu to open more, switch between them, or close one.
+
+These terminals keep running when you leave the screen or close the app. One ends when you close it, when its shell exits, or after 7 days with nobody viewing it, nothing running in it and no output. A web page opened by a command in one goes to the host's default browser.
+
+**Open terminal** appears only on machines that let you use terminals and run a version with this feature.
+
 ## Choose a shell
 
 Set `T3CODE_TERMINAL_SHELL` in the T3 server's environment to an executable name or full path (no quotes or arguments) to override the platform default shell for new terminals. This does not affect agent commands or project setup/settle scripts.
