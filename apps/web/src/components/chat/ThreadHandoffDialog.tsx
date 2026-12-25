@@ -29,6 +29,7 @@ import {
 } from "../ui/dialog";
 import { Radio, RadioGroup } from "../ui/radio-group";
 import { Spinner } from "../ui/spinner";
+import { useHandoffIgnoredFiles } from "./useHandoffIgnoredFiles";
 import { useHandoffProject } from "./useHandoffProject";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 
@@ -71,6 +72,13 @@ function ThreadHandoffDialog({
     false,
     chosen?.projectChoices,
   );
+  const ignored = useHandoffIgnoredFiles(
+    threadRef,
+    chosen === undefined
+      ? undefined
+      : { label: chosen.label, takesIgnoredFiles: chosen.ignoredFiles === true },
+    false,
+  );
 
   // The move outlasts the dialog: the thread's own notice shows how it goes.
   const move = (projectId?: ProjectId) => {
@@ -82,6 +90,7 @@ function ThreadHandoffDialog({
         threadId: threadRef.threadId,
         environmentId: chosen.environmentId,
         ...(projectId === undefined ? {} : { projectId }),
+        ...(ignored.bring === undefined ? {} : { bring: ignored.bring }),
       },
     }).then((result) => {
       if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
@@ -174,6 +183,7 @@ function ThreadHandoffDialog({
             </RadioGroup>
           )}
           {project.picker}
+          {options.length === 0 ? null : ignored.picker}
         </DialogPanel>
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={onClose}>
@@ -186,7 +196,9 @@ function ThreadHandoffDialog({
               else move(project.projectId);
             }}
             disabled={
-              chosen === undefined || (needsProject && !project.projectId && !project.clone)
+              chosen === undefined ||
+              !ignored.ready ||
+              (needsProject && !project.projectId && !project.clone)
             }
           >
             {project.clone

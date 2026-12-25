@@ -40,6 +40,15 @@ const mintPairingCode = createPeerPairingCodeCommand(connectionAtomRuntime);
 const NO_LINKS = Atom.make(AsyncResult.initial<{ readonly links: ReadonlyArray<never> }>());
 const NO_PERMISSION = Atom.make(false);
 
+/** Whether `environmentId` lists a thread's ignored files for a move, and takes them from one. */
+export function useHandlesIgnoredFiles(environmentId: EnvironmentId): boolean {
+  return useAtomValue(
+    environmentServerConfigsAtom,
+    (configs) =>
+      configs.get(environmentId)?.environment.capabilities.threadHandoffIgnoredFiles === true,
+  );
+}
+
 /** Whether `environmentId` offers links and this app may move its threads over one. */
 export function useCanMoveThreads(environmentId: EnvironmentId | null): boolean {
   const permitted = useAtomValue(

@@ -11,8 +11,10 @@ import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "../../components/ui/Button";
+import { useHandoffIgnoredFiles } from "./useHandoffIgnoredFiles";
 import { useHandoffProject } from "./useHandoffProject";
 import { AppBar } from "../../components/ui/AppBar";
+import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { ScreenContent } from "../../components/ui/ScreenContent";
 import { SheetHeader } from "../../components/ui/SheetHeader";
@@ -28,8 +30,9 @@ const TITLE = msg("Continue on another machine");
 type HandoffTarget = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
 
 /**
- * The linked machines a thread can move to. Picking one starts the move and closes the sheet;
- * the thread's own notice shows how it goes.
+ * The linked machines a thread can move to. Picking one starts the move and closes the sheet,
+ * unless there is a project or ignored files to choose first; the thread's own notice shows how
+ * it goes.
  */
 export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) {
   const { environmentId, threadId } = route.params;
@@ -48,13 +51,38 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
   const outboxWaiting = useQueuedThreadKeys().has(scopedThreadKey(environmentId, threadId));
   const close = () => navigation.goBack();
 
+  const options = targets.data?.options ?? [];
+  const chosen = options.find((option) => option.environmentId === picked);
+  const needsProject = chosen?.projectSelectionRequired === true;
+  const ignored = useHandoffIgnoredFiles(
+    { environmentId, threadId },
+    chosen === undefined
+      ? undefined
+      : { label: chosen.label, takesIgnoredFiles: chosen.ignoredFiles === true },
+    starting !== null || outboxWaiting,
+  );
+  const project = useHandoffProject(
+    { environmentId, threadId },
+    picked,
+    needsProject,
+    starting !== null || outboxWaiting,
+    chosen?.projectChoices,
+    undefined,
+    ignored.bring,
+  );
+
   const choose = async (target: EnvironmentId, projectId?: ProjectId) => {
     void Haptics.selectionAsync();
     setStarting(target);
     setError(null);
     const result = await start({
       environmentId,
-      input: { threadId, environmentId: target, ...(projectId === undefined ? {} : { projectId }) },
+      input: {
+        threadId,
+        environmentId: target,
+        ...(projectId === undefined ? {} : { projectId }),
+        ...(ignored.bring === undefined ? {} : { bring: ignored.bring }),
+      },
     });
     setStarting(null);
     if (result._tag === "Success") {
@@ -66,17 +94,6 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
     const failure = squashAtomCommandFailure(result);
     setError(failure instanceof Error ? failure.message : gt`Could not move the thread.`);
   };
-
-  const options = targets.data?.options ?? [];
-  const chosen = options.find((option) => option.environmentId === picked);
-  const needsProject = chosen?.projectSelectionRequired === true;
-  const project = useHandoffProject(
-    { environmentId, threadId },
-    picked,
-    needsProject,
-    starting !== null || outboxWaiting,
-    chosen?.projectChoices,
-  );
   const content = (
     <ScrollView
       className="flex-1"
@@ -113,19 +130,37 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
             <Pressable
               key={option.environmentId}
               accessibilityRole="button"
-              accessibilityState={{ disabled, busy: starting === option.environmentId }}
+              accessibilityState={{
+                disabled,
+                busy: starting === option.environmentId,
+                selected: picked === option.environmentId,
+              }}
               disabled={disabled}
               onPress={() => {
-                if (option.projectSelectionRequired) setPicked(option.environmentId);
-                else void choose(option.environmentId);
+                if (option.projectSelectionRequired || ignored.picker !== null) {
+                  setPicked(option.environmentId);
+                } else {
+                  void choose(option.environmentId);
+                }
               }}
               className="border-b border-border py-3.5 active:opacity-70 disabled:opacity-50"
             >
-              <Text className="text-base font-t3-bold text-foreground">
-                {starting === option.environmentId
-                  ? gt`Moving to ${{ machine: option.label }}…`
-                  : option.label}
-              </Text>
+              <View className="flex-row items-center gap-2">
+                <Text className="flex-1 text-base font-t3-bold text-foreground">
+                  {starting === option.environmentId
+                    ? gt`Moving to ${{ machine: option.label }}…`
+                    : option.label}
+                </Text>
+                {picked === option.environmentId ? (
+                  <SymbolView
+                    name="checkmark"
+                    size={18}
+                    tintColorClassName="accent-primary-text"
+                    type="monochrome"
+                    weight="semibold"
+                  />
+                ) : null}
+              </View>
               {option.reason === null ? null : (
                 <Text className="text-xs text-foreground-muted">{option.reason}</Text>
               )}
@@ -134,11 +169,14 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
         })
       )}
       {project.picker}
-      {needsProject && picked !== undefined && (project.clone || project.projectId) ? (
+      {options.length === 0 || ignored.picker === null ? null : (
+        <View className="py-4">{ignored.picker}</View>
+      )}
+      {picked !== undefined && (!needsProject || project.clone || project.projectId) ? (
         <Button
           label={project.clone ? gt`Add project and move` : gt`Move`}
           tone="primary"
-          disabled={starting !== null || outboxWaiting}
+          disabled={starting !== null || outboxWaiting || !ignored.ready}
           onPress={() => {
             if (project.clone) project.clone();
             else void choose(picked, project.projectId);

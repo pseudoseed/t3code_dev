@@ -46,6 +46,7 @@ import {
   OrchestrationV2RunStatus,
   OrchestrationV2TurnItemStatus,
   type OrchestrationV2ThreadHandoff,
+  ThreadHandoffIgnoredArchive,
   isProviderNativeSubagentThread,
 } from "./orchestrationV2.ts";
 import {
@@ -856,6 +857,11 @@ export const OrchestratorMcpThreadImportInput = Schema.Struct({
       }),
     ).check(Schema.isMaxLength(MAX_HANDOFF_SUBAGENT_BRANCHES)),
   ),
+  /**
+   * Git-ignored files the user chose to bring, as a tar cut into uploads. They land in the
+   * bundle's new worktree and never replace a file there.
+   */
+  ignoredFiles: Schema.optional(ThreadHandoffIgnoredArchive),
   messages: Schema.Array(OrchestratorMcpImportedMessage).check(Schema.isMaxLength(2_000)),
   /** Sent as the thread's first message here, so its agent picks up where it left off. */
   continuationPrompt: Schema.optional(OrchestratorMcpPrompt),

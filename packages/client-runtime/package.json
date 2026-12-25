@@ -72,6 +72,7 @@
     "./providers-matrix": "./src/providersMatrix.ts",
     "./secret-request": "./src/secretRequest.ts",
     "./handoff-request": "./src/handoffRequest.ts",
+    "./handoff-ignored-files": "./src/handoffIgnoredFiles.ts",
     "./environment-access": "./src/environmentAccess.ts",
     "./qr-code-path": "./src/qrCodePath.ts",
     "./environments-map": "./src/environmentsMap.ts",

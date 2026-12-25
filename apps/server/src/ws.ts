@@ -4307,6 +4307,10 @@ const layerWsRpc = (
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": threadId }).pipe(
               Effect.andThen(threadHandoff.options(threadId)),
             ),
+          [WS_METHODS.threadHandoffIgnoredFiles]: ({ threadId }) =>
+            Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": threadId }).pipe(
+              Effect.andThen(threadHandoff.ignoredFiles(threadId)),
+            ),
           [WS_METHODS.threadHandoffStart]: (input) =>
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
               Effect.andThen(threadHandoff.start(input)),

@@ -83,6 +83,8 @@ export function useHandoffProject(
   disabled: boolean,
   projectChoices?: ReadonlyArray<ThreadHandoffProjectChoice>,
   turnItemId?: TurnItemId,
+  /** Ignored files the move brings, for the clone screen to pass on. */
+  bring?: ReadonlyArray<string>,
 ) {
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
@@ -134,6 +136,7 @@ export function useHandoffProject(
                 environmentId: threadRef.environmentId,
                 threadId: threadRef.threadId,
                 ...(turnItemId === undefined ? {} : { turnItemId }),
+                ...(bring === undefined ? {} : { bring }),
               },
             })
         : undefined,

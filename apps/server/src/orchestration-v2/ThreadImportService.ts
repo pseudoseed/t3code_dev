@@ -71,6 +71,8 @@ export type ThreadImportError =
 export interface ImportedWorkspace {
   readonly worktreePath: string;
   readonly branch: string | null;
+  /** What the thread should know about its checkout, added after its history. */
+  readonly note?: string;
   readonly undo: Effect.Effect<void>;
   /** Spends resources (such as a pending upload) only after the thread is durably written. */
   readonly commit?: Effect.Effect<void>;
@@ -195,7 +197,18 @@ const make = Effect.gen(function* () {
                   occurredAt: now,
                   payload: thread,
                 },
-                ...historyEvents(threadId, input.messages),
+                ...historyEvents(threadId, [
+                  ...input.messages,
+                  ...(workspace?.note === undefined
+                    ? []
+                    : [
+                        {
+                          role: "assistant" as const,
+                          text: workspace.note,
+                          createdAt: DateTime.formatIso(now),
+                        },
+                      ]),
+                ]),
               ],
             })
             .pipe(

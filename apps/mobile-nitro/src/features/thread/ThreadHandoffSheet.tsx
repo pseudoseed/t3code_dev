@@ -26,11 +26,13 @@ import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { impactHaptic } from "../../ui/uikit.ts";
+import { useHandoffIgnoredFiles } from "./useHandoffIgnoredFiles.tsx";
 import { useHandoffProject } from "./useHandoffProject.tsx";
 
 /**
  * apps/mobile's ThreadHandoffSheet: lists the linked machines a thread can move to.
- * Picking one starts the move and closes the sheet; the thread's own notice shows progress.
+ * Picking one starts the move and closes the sheet, unless there is a project or ignored files to
+ * choose first; the thread's own notice shows progress.
  */
 export function ThreadHandoffSheet() {
   const theme = useTheme();
@@ -55,6 +57,26 @@ export function ThreadHandoffSheet() {
     entries.some((entry) => entry.environmentId === environmentId && entry.threadId === threadId),
   );
 
+  const options = targetsData?.options ?? [];
+  const chosen = options.find((option) => option.environmentId === picked);
+  const needsProject = chosen?.projectSelectionRequired === true;
+  const ignored = useHandoffIgnoredFiles(
+    { environmentId, threadId },
+    chosen === undefined
+      ? undefined
+      : { label: chosen.label, takesIgnoredFiles: chosen.ignoredFiles === true },
+    starting !== null || outboxWaiting,
+  );
+  const project = useHandoffProject(
+    { environmentId, threadId },
+    picked,
+    needsProject,
+    starting !== null || outboxWaiting,
+    chosen?.projectChoices,
+    undefined,
+    ignored.bring,
+  );
+
   const choose = async (target: EnvironmentId, projectId?: ProjectId) => {
     impactHaptic();
     setStarting(target);
@@ -68,6 +90,7 @@ export function ThreadHandoffSheet() {
           threadId,
           environmentId: target,
           ...(projectId === undefined ? {} : { projectId }),
+          ...(ignored.bring === undefined ? {} : { bring: ignored.bring }),
         },
       },
       { reportFailure: false },
@@ -81,17 +104,6 @@ export function ThreadHandoffSheet() {
     const failure = squashAtomCommandFailure(result);
     setError(failure instanceof Error ? failure.message : mNow(msg("Could not move the thread.")));
   };
-
-  const options = targetsData?.options ?? [];
-  const chosen = options.find((option) => option.environmentId === picked);
-  const needsProject = chosen?.projectSelectionRequired === true;
-  const project = useHandoffProject(
-    { environmentId, threadId },
-    picked,
-    needsProject,
-    starting !== null || outboxWaiting,
-    chosen?.projectChoices,
-  );
 
   return (
     <ScrollPage
@@ -134,8 +146,11 @@ export function ThreadHandoffSheet() {
                 key={option.environmentId}
                 onPress={() => {
                   if (disabled) return;
-                  if (option.projectSelectionRequired) setPicked(option.environmentId);
-                  else void choose(option.environmentId);
+                  if (option.projectSelectionRequired || ignored.picker !== null) {
+                    setPicked(option.environmentId);
+                  } else {
+                    void choose(option.environmentId);
+                  }
                 }}
                 layout={{
                   flexDirection: "row",
@@ -168,12 +183,13 @@ export function ThreadHandoffSheet() {
         </GroupedSection>
       )}
       {project.picker}
-      {needsProject && picked !== undefined && (project.clone || project.projectId) ? (
+      {options.length === 0 ? null : ignored.picker}
+      {picked !== undefined && (!needsProject || project.clone || project.projectId) ? (
         <Button
           label={project.clone ? m(msg("Add project and move")) : m(msg("Move"))}
           tone="primary"
           fullWidth
-          disabled={starting !== null || outboxWaiting}
+          disabled={starting !== null || outboxWaiting || !ignored.ready}
           onPress={() => {
             if (project.clone) project.clone();
             else void choose(picked, project.projectId);

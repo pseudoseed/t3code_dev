@@ -741,6 +741,7 @@ export function AddProjectDestinationScreen() {
             environmentId: environment.environmentId,
             projectId,
             ...(handoff.turnItemId === undefined ? {} : { turnItemId: handoff.turnItemId }),
+            ...(handoff.bring === undefined ? {} : { bring: handoff.bring }),
           },
         },
         { reportFailure: false },

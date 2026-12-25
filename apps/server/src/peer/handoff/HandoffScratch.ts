@@ -15,7 +15,7 @@ const tooLarge = new ThreadHandoffError({
   message: "The No project folder exceeds the move limit of 50 MiB or 10,000 entries.",
 });
 
-const invalidName = (name: string) =>
+export const invalidName = (name: string) =>
   !name ||
   name === "." ||
   name === ".." ||
@@ -28,8 +28,9 @@ const unsupported = new ThreadHandoffError({
   message: "A No project move cannot include links or special files.",
 });
 
-export const pack = Effect.fn("HandoffScratch.pack")(
-  function* (root: string, folder: string | null, outDir: string) {
+/** What a No project move takes from the thread's own folder, and what it leaves there. */
+export const collect = Effect.fn("HandoffScratch.collect")(
+  function* (root: string, folder: string | null) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     // Never walk the shared scratch root, a replacement symlink, or an unrelated workspace.
@@ -46,6 +47,7 @@ export const pack = Effect.fn("HandoffScratch.pack")(
 
     // Include the root for an empty folder. Prefix each name so tar treats a leading @ literally.
     const paths = ["./"];
+    const left: Array<string> = [];
     let bytes = 0;
     const pending = [{ dir: "", rules: PathFilter.empty }];
     while (pending.length) {
@@ -68,8 +70,10 @@ export const pack = Effect.fn("HandoffScratch.pack")(
           name === "node_modules" ||
           name === ".env" ||
           name.startsWith(".env.")
-        )
+        ) {
+          left.push(directory ? `${relative}/` : relative);
           continue;
+        }
         if (invalidName(name)) {
           return yield* new ThreadHandoffError({
             reason: "refused",
@@ -83,6 +87,25 @@ export const pack = Effect.fn("HandoffScratch.pack")(
         paths.push(`./${relative}`);
       }
     }
+    return { folder, paths, left };
+  },
+  Effect.catchTags({
+    PlatformError: (cause) =>
+      Effect.fail(
+        new ThreadHandoffError({
+          reason: "failed",
+          message: "Could not read the No project folder.",
+          cause,
+        }),
+      ),
+  }),
+);
+
+export const pack = Effect.fn("HandoffScratch.pack")(
+  function* (root: string, threadFolder: string | null, outDir: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const { folder, paths } = yield* collect(root, threadFolder);
     const bundlePath = path.join(outDir, "scratch.tar");
     let refused = false;
     yield* Effect.tryPromise({

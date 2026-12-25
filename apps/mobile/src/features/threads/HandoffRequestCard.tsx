@@ -32,9 +32,14 @@ import { peerLinkEnvironment, useLinkableMachines } from "../../state/peerLinks"
 import { mintPairingCodeOn } from "../../state/peerPairingCode";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope } from "../../state/session";
-import { threadHandoffEnvironment, useCanMoveThreads } from "../../state/threadHandoff";
+import {
+  threadHandoffEnvironment,
+  useCanMoveThreads,
+  useHandlesIgnoredFiles,
+} from "../../state/threadHandoff";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { threadHasQueuedMessages, useQueuedThreadKeys } from "../../state/use-thread-outbox";
+import { useHandoffIgnoredFiles } from "./useHandoffIgnoredFiles";
 import { useHandoffProject } from "./useHandoffProject";
 import { LINK_ACCESS_CHOICES } from "./LinkRequestCard";
 
@@ -121,6 +126,21 @@ function PendingHandoffRequest(props: {
     (toLink !== undefined
       ? targets.data?.scratch !== true
       : chosen?.projectSelectionRequired === true);
+  // A machine still to be linked has no option here, so its own connection says what it takes.
+  const linkTakesIgnoredFiles = useHandlesIgnoredFiles(
+    toLink?.environmentId ?? props.environmentId,
+  );
+  const ignored = useHandoffIgnoredFiles(
+    { environmentId: props.environmentId, threadId: item.threadId },
+    target === undefined
+      ? undefined
+      : {
+          label: target.label,
+          takesIgnoredFiles:
+            toLink === undefined ? chosen?.ignoredFiles === true : linkTakesIgnoredFiles,
+        },
+    busy !== null || !canMove,
+  );
   const project = useHandoffProject(
     { environmentId: props.environmentId, threadId: item.threadId },
     target?.environmentId,
@@ -128,6 +148,7 @@ function PendingHandoffRequest(props: {
     busy !== null || !canMove,
     chosen?.projectChoices,
     item.id,
+    ignored.bring,
   );
   const move = (environmentId: EnvironmentId, projectId?: ProjectId) =>
     start({
@@ -137,6 +158,7 @@ function PendingHandoffRequest(props: {
         environmentId,
         turnItemId: item.id,
         ...(projectId === undefined ? {} : { projectId }),
+        ...(ignored.bring === undefined ? {} : { bring: ignored.bring }),
       },
     });
 
@@ -290,6 +312,7 @@ function PendingHandoffRequest(props: {
           {chosen?.reason ?? gt`No project is available on this machine.`}
         </Text>
       ) : null}
+      {ignored.picker}
       <Button
         label={
           project.clone
@@ -306,6 +329,7 @@ function PendingHandoffRequest(props: {
           outboxWaiting ||
           !canMove ||
           target === undefined ||
+          !ignored.ready ||
           (needsProject && !project.projectId && !project.clone)
         }
         onPress={() => {
