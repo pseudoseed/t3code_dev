@@ -147,6 +147,11 @@ export interface DeviceOperations {
    * as a USB phone whose viewer ended while it stayed plugged in.
    */
   readonly endsDevices?: boolean | "stopped";
+  /**
+   * Platforms whose device ids never change and whose `boot` and `attach` act on the live device
+   * whatever the last listing said, so opening a listed device needs no new listing.
+   */
+  readonly fixedIdPlatforms?: ReadonlyArray<DevicePlatform>;
 }
 
 export interface DeviceHostReady {

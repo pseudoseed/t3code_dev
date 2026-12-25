@@ -174,6 +174,9 @@
     ["port"],
     "). Wenn eine PseudoCode-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne PseudoCode erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
   ],
+  "98f22d2462790e6b": "Lokale Umgebung ausschalten?",
+  "84d549749105380c": "Der Hintergrunddienst läuft bereits, daher kann PseudoCode keinen eigenen Server starten. Der Dienst läuft weiter, und du kannst dich unter Einstellungen → Umgebungen mit ihm verbinden.",
+  "ef38662af2745542": "Ausschalten und öffnen",
   "b6feb0ebd7b9767a": "↑ Ziehe PseudoCode in die Liste oben",
   "7aad2e95353a61d0": "Ziehe PseudoCode in die Systemeinstellungen oder klicke, um es im Finder anzuzeigen",
   "8349f543a2b2b6d8": "macOS hat PseudoCode den Zugriff auf deine Kamera und dein Mikrofon verweigert",
