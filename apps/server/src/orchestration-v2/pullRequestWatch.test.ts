@@ -866,6 +866,33 @@ describe("evaluatePullRequestWatch", () => {
     ]);
   });
 
+  it("tells new and edited review comments from known ones where the host cannot date edits", () => {
+    const undated = (headSha: string) =>
+      detail({
+        headSha,
+        capabilities: { ...capabilities(false), reviewCommentEditsUndated: true },
+      });
+    const known = remark("review-bot", "2026-10-02T11:00:00Z");
+    // A watch saved before digests existed takes its first read as the baseline.
+    const first = evaluatePullRequestWatch(
+      watch({ headSha: "aaaaaaaaaa", remarksThrough: "2026-10-02T12:10:00Z" }),
+      undated("aaaaaaaaaa"),
+      [known],
+    );
+    assert.deepEqual(first.changes, []);
+    const pushed = evaluatePullRequestWatch(first.next, undated("bbbbbbbbbb"), [known]);
+    assert.deepEqual(pushed.changes, []);
+
+    const edited = { ...known, body: "Please rename this and its caller." };
+    const added = remark("second-bot", "2026-10-02T12:05:00Z");
+    const report = evaluatePullRequestWatch(pushed.next, undated("bbbbbbbbbb"), [edited, added]);
+    assert.deepEqual(report.changes, [{ kind: "remarks", remarks: [edited, added] }]);
+    assert.deepEqual(
+      evaluatePullRequestWatch(report.next, undated("bbbbbbbbbb"), [edited, added]).changes,
+      [],
+    );
+  });
+
   it("does not treat a failed check read as a rerun", () => {
     const failed = detail({ checks: [check("lint", "failure")] });
     const reported = evaluatePullRequestWatch(watch(), failed, noRemarks);

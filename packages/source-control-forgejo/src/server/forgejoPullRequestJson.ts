@@ -766,6 +766,14 @@ export function forgejoComment(comment: typeof ForgejoComment.Type): PullRequest
   };
 }
 
+/** A push that changes the commented line moves `updated_at` too, so it does not date an edit. */
+export function forgejoReviewComment(
+  comment: typeof ForgejoReviewComment.Type,
+): PullRequestComment {
+  const { editedAt: _updatedAt, ...rest } = forgejoComment(comment);
+  return { ...rest, kind: "review-comment", path: comment.path };
+}
+
 export function forgejoReview(review: typeof ForgejoReview.Type): PullRequestComment {
   return {
     id: `review:${review.id}`,
@@ -798,7 +806,7 @@ export function forgejoReviewThread(
     side: oldSide ? "left" : "right",
     isResolved: comment.resolver !== null,
     isOutdated: false,
-    comments: [forgejoComment(comment)],
+    comments: [forgejoReviewComment(comment)],
   };
 }
 

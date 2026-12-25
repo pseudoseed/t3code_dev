@@ -378,10 +378,29 @@ it.effect("bounds commit payloads while preserving timeline and file revisions",
     commit: { message: "Fix reconnect", committer: { date: "2026-01-01T00:00:00Z" } },
     parents: [{ sha: "parent-1" }],
   };
+  // A push to the commented line moved `updated_at`; nobody edited the comment.
+  const reviewComment = {
+    id: 501,
+    body: "Verify the old token first",
+    user: { login: "review-bot" },
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:15:00Z",
+    path: "src/app.ts",
+    position: 62,
+    original_position: 0,
+    commit_id: "commit-1",
+    original_commit_id: "",
+    resolver: null,
+  };
   return Effect.gen(function* () {
     const provider = yield* ForgejoPullRequestProvider.make;
     const activity = yield* provider.getChangeRequestActivity(reference);
     expect(activity.commits.map(({ oid }) => oid)).toEqual(["commit-1"]);
+    for (const comments of [activity.comments, activity.reviewThreads[0]?.comments ?? []]) {
+      const comment = comments.find(({ id }) => id === "501");
+      expect(comment?.createdAt).toBe("2026-01-01T00:00:00.000Z");
+      expect(comment?.editedAt).toBeUndefined();
+    }
     if (!provider.getDiffFileContents) return yield* Effect.die("file contents read missing");
     const contents = yield* provider.getDiffFileContents({
       ...reference,
@@ -427,9 +446,27 @@ it.effect("bounds commit payloads while preserving timeline and file revisions",
                 ).toString("base64"),
               };
               break;
-            case `${REPO_PATH}/issues/42/comments`:
             case `${PULL_PATH}/reviews`:
+              body =
+                uri.searchParams.get("page") === "1"
+                  ? [
+                      {
+                        id: 7,
+                        body: "",
+                        user: { login: "review-bot" },
+                        state: "COMMENT",
+                        submitted_at: "2026-01-01T00:00:00Z",
+                        comments_count: 1,
+                      },
+                    ]
+                  : [];
+              break;
+            case `${PULL_PATH}/reviews/7/comments`:
+              body = [reviewComment];
+              break;
+            case `${REPO_PATH}/issues/42/comments`:
             case `${REPO_PATH}/issues/42/reactions`:
+            case `${REPO_PATH}/issues/comments/501/reactions`:
               body = [];
               break;
             case "repos/acme/project/issues/42/timeline":
