@@ -114,6 +114,7 @@ export const ForgejoReviewCommentSchema = Schema.Struct({
   position: Schema.optional(Schema.NullOr(Schema.Number)),
   original_position: Schema.optional(Schema.NullOr(Schema.Number)),
   diff_hunk: Schema.optional(Schema.NullOr(Schema.String)),
+  extra_lines_count: Schema.optional(Schema.NullOr(Schema.Number)),
   pull_request_review_id: Schema.optional(Schema.NullOr(Schema.Number)),
   resolver: Schema.optional(Schema.NullOr(ForgejoUserSchema)),
   user: Schema.optional(Schema.NullOr(ForgejoUserSchema)),
@@ -474,6 +475,35 @@ export function normalizeReviewThreads(
   return threads;
 }
 
+/**
+ * The first comment of each conversation as Forgejo's own page splits them: one review, one line.
+ * A reply joins its conversation through that review, and resolving marks only this comment.
+ */
+export function forgejoConversationRoots<
+  A extends Pick<
+    typeof ForgejoReviewCommentSchema.Type,
+    | "id"
+    | "path"
+    | "position"
+    | "original_position"
+    | "extra_lines_count"
+    | "pull_request_review_id"
+  >,
+>(comments: ReadonlyArray<A>): ReadonlyArray<A> {
+  const roots = new Map<string, A>();
+  for (const comment of comments.toSorted((left, right) => left.id - right.id)) {
+    const key = [
+      comment.pull_request_review_id,
+      comment.position ?? 0,
+      comment.original_position ?? 0,
+      comment.extra_lines_count ?? 0,
+      comment.path,
+    ].join(":");
+    if (!roots.has(key)) roots.set(key, comment);
+  }
+  return [...roots.values()];
+}
+
 export function normalizeCommit(commit: typeof ForgejoCommitSchema.Type): PullRequestCommit | null {
   const oid = text(commit.sha).trim();
   if (oid.length === 0) return null;
@@ -682,6 +712,8 @@ export const ForgejoReviewComment = Schema.Struct({
   original_position: Schema.Int,
   commit_id: Schema.String,
   original_commit_id: Schema.String,
+  extra_lines_count: Schema.optional(Schema.Int),
+  pull_request_review_id: Schema.optional(Schema.Int),
   resolver: Schema.NullOr(ForgejoUser),
 });
 export const ForgejoCommit = Schema.Struct({

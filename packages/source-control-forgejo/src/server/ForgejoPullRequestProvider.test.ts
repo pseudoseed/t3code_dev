@@ -76,12 +76,8 @@ it.effect(
           { method: "DELETE", path: "repos/acme/web/pulls/7/merge", body: undefined },
           {
             method: "POST",
-            path: "repos/acme/web/pulls/7/reviews",
-            body: {
-              event: "COMMENT",
-              body: "",
-              comments: [{ path: "src/app.ts", body: "Follow-up", new_position: 12 }],
-            },
+            path: "repos/acme/web/pulls/7/reviews/21/comments",
+            body: { path: "src/app.ts", body: "Follow-up", new_position: 12 },
           },
         ],
       );
@@ -91,6 +87,12 @@ it.effect(
           api: (input) => {
             requests.push(input);
             if (input.method === "PATCH") title = (input.body as { title: string }).title;
+            const reviews = input.path.startsWith("repos/acme/web/pulls/7/reviews?")
+              ? [{ id: 21, state: "COMMENT" }]
+              : input.path === "repos/acme/web/pulls/7/reviews/21/comments"
+                ? [{ id: 31, path: "src/app.ts", position: 12 }]
+                : undefined;
+            if (reviews !== undefined) return Effect.succeed(output(JSON.stringify(reviews)));
             return Effect.succeed({
               exitCode: ChildProcessSpawner.ExitCode(0),
               stdout: JSON.stringify(
@@ -438,6 +440,67 @@ it.effect("bounds commit payloads while preserving timeline and file revisions",
             default:
               return Effect.die(`unexpected request ${request.path}`);
           }
+          return Effect.succeed(output(JSON.stringify(body)));
+        },
+      }),
+    ),
+  );
+});
+
+it.effect("counts a thread as resolved when Forgejo resolved the comment that opened it", () => {
+  // Forgejo puts the resolver on a conversation's first comment only.
+  const comment = (id: number, review: number, position: number, resolved: boolean) => ({
+    id,
+    body: `Comment ${id}`,
+    user: { login: "review-bot" },
+    created_at: "2026-01-01T00:00:00Z",
+    path: "src/app.ts",
+    position,
+    original_position: 0,
+    commit_id: "commit-1",
+    original_commit_id: "",
+    pull_request_review_id: review,
+    resolver: resolved ? { login: "reviewer" } : null,
+  });
+  const commentsByReview: Record<string, ReadonlyArray<ReturnType<typeof comment>>> = {
+    7: [comment(501, 7, 12, true), comment(504, 7, 12, false), comment(502, 7, 40, true)],
+    8: [comment(503, 8, 40, false)],
+  };
+  return Effect.gen(function* () {
+    const provider = yield* ForgejoPullRequestProvider.make;
+    const activity = yield* provider.getChangeRequestActivity(reference);
+    expect(
+      activity.reviewThreads.map(({ id, isResolved, comments }) => ({
+        id,
+        isResolved,
+        comments: comments.map((entry) => entry.id),
+      })),
+    ).toEqual([
+      { id: "12:src/app.ts", isResolved: true, comments: ["501", "504"] },
+      { id: "40:src/app.ts", isResolved: false, comments: ["502", "503"] },
+    ]);
+  }).pipe(
+    Effect.provide(
+      Layer.mock(ForgejoCli)({
+        api: (request) => {
+          const uri = new URL(request.path, "https://forgejo.example.com/");
+          const endpoint = uri.pathname.slice(1);
+          const review = /\/reviews\/(\d+)\/comments$/.exec(endpoint)?.[1];
+          const body =
+            endpoint === "user"
+              ? { login: "reviewer" }
+              : review !== undefined
+                ? commentsByReview[review]
+                : endpoint === `${PULL_PATH}/reviews` && uri.searchParams.get("page") === "1"
+                  ? Object.entries(commentsByReview).map(([id, comments]) => ({
+                      id: Number(id),
+                      body: "",
+                      user: { login: "review-bot" },
+                      state: "COMMENT",
+                      submitted_at: "2026-01-01T00:00:00Z",
+                      comments_count: comments.length,
+                    }))
+                  : [];
           return Effect.succeed(output(JSON.stringify(body)));
         },
       }),

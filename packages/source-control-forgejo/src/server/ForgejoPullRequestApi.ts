@@ -77,15 +77,27 @@ export interface ForgejoChangeRequestTarget extends ForgejoTarget {
 /**
  * A conversation's identity, which Forgejo does not give one.
  *
- * A line note carries a file and a position, and notes sharing both are one conversation — which
- * is how Forgejo's own page groups them. That pair is therefore the id, so a reply can be placed
- * back on the same line without the host having to remember a thread for us.
+ * Notes on the same line of the same file are shown as one conversation, so that pair is the id.
+ * Forgejo's page also splits them by review; a reply looks that review up when it is sent.
  */
 export function encodeThreadId(input: {
   readonly path: string;
   readonly position: number | null;
 }): string {
   return `${input.position ?? 0}:${input.path}`;
+}
+
+/** The conversation a line note is shown in. */
+export function reviewCommentThreadId(
+  comment: Pick<
+    typeof Json.ForgejoReviewCommentSchema.Type,
+    "path" | "position" | "original_position"
+  >,
+): string {
+  return encodeThreadId({
+    path: comment.path ?? "",
+    position: comment.position || comment.original_position || null,
+  });
 }
 
 export function decodeThreadId(
@@ -1011,33 +1023,83 @@ const make = Effect.gen(function* () {
   )((input) =>
     Effect.gen(function* () {
       const base = yield* repositoryPath(input.repository, "replyToThread");
-      const thread = decodeThreadId(input.threadId);
-      if (thread === null) {
+      if (decodeThreadId(input.threadId) === null) {
         return yield* new ForgejoPullRequestApiError({
           operation: "replyToThread",
           detail: "That conversation carries no position this can reply against.",
         });
       }
-      // A reply is a new note on the same line, which is what puts it in the same conversation
-      // once the notes are grouped again.
+      const reviewsPath = `${base}/pulls/${input.number}/reviews`;
+      const reviews = yield* readAllPages({
+        operation: "replyToThread",
+        host: input.host,
+        cwd: input.cwd,
+        path: reviewsPath,
+        decode: Json.decodeForgejoReviewList,
+      });
+      const comments = yield* Effect.forEach(
+        reviews.items.filter((review) => review.comments_count !== 0 && review.state !== "PENDING"),
+        (review) =>
+          read({
+            operation: "replyToThread",
+            method: "GET",
+            host: input.host,
+            cwd: input.cwd,
+            path: `${reviewsPath}/${review.id}/comments`,
+            decode: Json.decodeForgejoReviewCommentList,
+          }).pipe(
+            Effect.map((rows) =>
+              rows.map((comment) => ({ ...comment, pull_request_review_id: review.id })),
+            ),
+          ),
+        { concurrency: 4 },
+      );
+      const roots = Json.forgejoConversationRoots(comments.flat()).filter(
+        (comment) => reviewCommentThreadId(comment) === input.threadId,
+      );
+      // Two reviews can note the same line; the reply belongs to the one still open.
+      const root = roots.find((comment) => !comment.resolver) ?? roots[0];
+      if (root === undefined) {
+        return yield* new ForgejoPullRequestApiError({
+          operation: "replyToThread",
+          detail:
+            "That review thread is no longer on the pull request. Read the pull request again and reply to one of its current threads.",
+        });
+      }
+      const reply = {
+        path: root.path,
+        body: input.body,
+        ...(root.position
+          ? { new_position: root.position }
+          : root.original_position
+            ? { old_position: root.original_position }
+            : {}),
+        ...(root.extra_lines_count ? { extra_lines_count: root.extra_lines_count } : {}),
+      };
+      // Only a note added to the thread's own review keeps the thread's line: Forgejo moves one
+      // in a new review to the line number of the commit that last changed that line.
       yield* send({
         operation: "replyToThread",
         method: "POST",
         host: input.host,
         cwd: input.cwd,
-        path: `${base}/pulls/${input.number}/reviews`,
-        body: {
-          event: "COMMENT",
-          body: "",
-          comments: [
-            {
-              path: thread.path,
-              body: input.body,
-              ...(thread.position === null ? {} : { new_position: thread.position }),
-            },
-          ],
-        },
-      });
+        path: `${reviewsPath}/${root.pull_request_review_id}/comments`,
+        body: reply,
+      }).pipe(
+        // Gitea cannot add to a submitted review.
+        Effect.catchIf(
+          (error) => error.status === 404 || error.status === 405,
+          () =>
+            send({
+              operation: "replyToThread",
+              method: "POST",
+              host: input.host,
+              cwd: input.cwd,
+              path: reviewsPath,
+              body: { event: "COMMENT", body: "", comments: [reply] },
+            }),
+        ),
+      );
     }),
   );
 
