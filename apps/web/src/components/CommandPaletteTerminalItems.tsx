@@ -4,11 +4,11 @@ import { useGT } from "gt-react";
 import { TerminalIcon } from "lucide-react";
 
 import { useMachineTerminalTargets } from "../state/machineTerminals";
+import type { Project } from "../types";
 import {
   ADDON_ICON_CLASS,
   ITEM_ICON_CLASS,
   type CommandPaletteActionItem,
-  type CommandPaletteProject,
   type CommandPaletteSubmenuItem,
 } from "./CommandPalette.logic";
 
@@ -16,7 +16,7 @@ const SEARCH_TERMS = ["terminal", "shell", "console", "machine"];
 
 /** "Open terminal": in the current project's folder, or in the home folder of any machine. */
 export function useCommandPaletteTerminalItem(
-  currentProject: CommandPaletteProject | null,
+  currentProject: Project | undefined,
 ): CommandPaletteActionItem | CommandPaletteSubmenuItem | null {
   const gt = useGT();
   const navigate = useNavigate();
