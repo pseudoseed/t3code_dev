@@ -173,8 +173,8 @@ export const toggleUsageSourceEnvironment = (
   choice: toggleFormEnvironment(form.choice, environmentId),
 });
 
-export const hasUsageSourceInput = ({ url, label, key }: UsageSourceForm): boolean =>
-  url.trim() !== "" || label.trim() !== "" || !isBlankSecretDraft(key);
+export const hasUsageSourceInput = ({ kind, url, label, key }: UsageSourceForm): boolean =>
+  url.trim() !== "" || label.trim() !== "" || (kind !== "aiusage" && !isBlankSecretDraft(key));
 
 export type UsageSourceProblem = "url" | "key";
 
