@@ -9,6 +9,7 @@ import {
   type EnvironmentThreadSearchMatch,
   type ShownOrder,
 } from "@t3tools/client-runtime/state/thread-search";
+import { machineTerminalFolders } from "@t3tools/client-runtime/state/machine-terminals";
 import { THREAD_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
 import {
   foldSearchQuery,
@@ -498,17 +499,11 @@ export function CommandPalette(props: {
       }
     }
     for (const target of machineTerminalTargets) {
-      const folders =
-        activeProject?.environmentId === target.environmentId && activeProject.workspaceRoot
-          ? [
-              {
-                folder: activeProject.workspaceRoot,
-                detail: `\u2068${activeProject.title}\u2069 · \u2068${target.label}\u2069`,
-              },
-            ]
-          : [];
-      folders.push({ folder: target.homeDirectory, detail: target.label });
-      for (const { folder, detail } of folders) {
+      for (const { folder, project } of machineTerminalFolders(target, activeProject)) {
+        const detail =
+          project === null
+            ? target.label
+            : `\u2068${project.title}\u2069 · \u2068${target.label}\u2069`;
         actions.push({
           key: `${MACHINE_TERMINAL_KEY}${target.environmentId}:${folder}`,
           kind: "action",

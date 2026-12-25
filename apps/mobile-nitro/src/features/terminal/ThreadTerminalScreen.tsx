@@ -812,7 +812,7 @@ export function OwnedTerminal(props: {
   );
 }
 
-export function TerminalSpinner() {
+function TerminalSpinner() {
   const insets = useSafeArea("left", "right");
   return (
     <View
@@ -829,7 +829,7 @@ export function TerminalSpinner() {
   );
 }
 
-export function TerminalMessage(props: { readonly title: string; readonly detail: string }) {
+function TerminalMessage(props: { readonly title: string; readonly detail: string }) {
   const theme = useTheme();
   const insets = useSafeArea("left", "right");
   return (

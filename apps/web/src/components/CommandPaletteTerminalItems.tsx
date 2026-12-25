@@ -1,3 +1,4 @@
+import { machineTerminalFolders } from "@t3tools/client-runtime/state/machine-terminals";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { TerminalIcon } from "lucide-react";
@@ -15,35 +16,30 @@ const SEARCH_TERMS = ["terminal", "shell", "console", "machine"];
 
 /** "Open terminal": in the current project's folder, or in the home folder of any machine. */
 export function useCommandPaletteTerminalItem(
-  project: CommandPaletteProject | null,
+  currentProject: CommandPaletteProject | null,
 ): CommandPaletteActionItem | CommandPaletteSubmenuItem | null {
   const gt = useGT();
   const navigate = useNavigate();
   const targets = useMachineTerminalTargets();
   const title = gt`Open terminal`;
-  const items = targets.flatMap((target) => {
-    const item = (value: string, name: string, description: string, folder?: string) =>
-      ({
+  const items = targets.flatMap((target) =>
+    machineTerminalFolders(target, currentProject).map(
+      ({ folder, project }): CommandPaletteActionItem => ({
         kind: "action",
-        value: `open-terminal:${target.environmentId}:${value}`,
-        title: name,
-        description,
+        value: `open-terminal:${target.environmentId}:${folder}`,
+        title: project?.title ?? target.label,
+        description: project === null ? target.homeDirectory : target.label,
         searchTerms: [...SEARCH_TERMS, target.label],
         icon: <TerminalIcon className={ITEM_ICON_CLASS} />,
         run: () =>
           navigate({
             to: "/terminal/$machineEnvironmentId",
             params: { machineEnvironmentId: target.environmentId },
-            search: { folder },
+            search: project === null ? {} : { folder },
           }),
-      }) satisfies CommandPaletteActionItem;
-    return [
-      ...(project?.environmentId === target.environmentId
-        ? [item("project", project.title, target.label, project.workspaceRoot)]
-        : []),
-      item("home", target.label, target.homeDirectory),
-    ];
-  });
+      }),
+    ),
+  );
   const [only] = items;
   if (only === undefined) return null;
   if (items.length === 1) return { ...only, value: "action:open-terminal", title };

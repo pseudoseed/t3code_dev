@@ -263,6 +263,11 @@ export function openTabDetail(tab: keyof TabRoutes, name: string, params?: objec
   });
 }
 
+/** `openTabDetail` on Chats, or on Settings while the Chats tab is hidden. */
+export function openChatsDetail(name: string, params?: object): void {
+  openTabDetail(hasTab("Chats") ? "Chats" : "SettingsTab", name, params);
+}
+
 /**
  * Selects `primary` in `tab`'s split detail column (closing prior details cleanly, or reusing an
  * open route with the same `getId`), then pushes any `followUps` on top of it.

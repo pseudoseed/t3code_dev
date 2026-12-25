@@ -5,7 +5,8 @@ import {
   MACHINE_TERMINAL_THREAD_ID,
   machineTerminalIdForFolder,
 } from "@t3tools/client-runtime/state/machine-terminals";
-import { AuthTerminalOperateScope } from "@t3tools/contracts/auth";
+import type { KnownTerminalSession } from "@t3tools/client-runtime/state/terminal";
+import { AuthTerminalOperateScope, AuthTerminalReadScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { nextTerminalId } from "@t3tools/shared/terminalLabels";
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
@@ -13,18 +14,22 @@ import { useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, PlusIcon, TerminalIcon, Trash2Icon } from "lucide-react";
 import * as Schema from "effect/Schema";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 
 import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "../../appearanceFonts";
 import { isElectron } from "../../env";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { useStableCallback } from "../../hooks/useStableCallback";
 import { resolveShortcutCommand } from "../../keybindings";
-import { confirmTerminalClose } from "../../lib/terminalCloseConfirm";
+import {
+  confirmTerminalClose,
+  isTerminalCloseConfirmPending,
+} from "../../lib/terminalCloseConfirm";
 import { randomUUID } from "../../lib/utils";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { environmentPresentations } from "../../state/presentation";
 import { primaryServerKeybindingsAtom } from "../../state/server";
-import { useEnvironmentScopeDenied } from "../../state/session";
+import { useEnvironmentScope, useEnvironmentScopeDenied } from "../../state/session";
 import { useKnownTerminalSessions } from "../../state/terminalSessions";
 import { textDirection } from "../../textDirection";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
@@ -47,7 +52,10 @@ import {
   WorkspaceBreadcrumbText,
 } from "../WorkspaceBreadcrumb";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
+import { closingTerminalIds } from "./closingTerminals";
 import { useThreadTerminalActions } from "./useThreadTerminalActions";
+
+const NO_SESSIONS: ReadonlyArray<KnownTerminalSession> = [];
 
 /** A machine's terminals, with no thread: `terminalId`, else the shell already running in `folder`. */
 export function MachineTerminalPage(props: {
@@ -70,16 +78,25 @@ export function MachineTerminalPage(props: {
   );
   const threadRef = scopeThreadRef(environmentId, MACHINE_TERMINAL_THREAD_ID);
   const { closeTerminalSession } = useThreadTerminalActions(threadRef);
-  const sessions = useKnownTerminalSessions({
+  const canOperate = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
+  const canRead = useEnvironmentScope(environmentId, AuthTerminalReadScope);
+  const listed = useKnownTerminalSessions({
     environmentId,
     threadId: MACHINE_TERMINAL_THREAD_ID,
   });
+  // Without read access the list never comes, so a new terminal opens without it.
+  const sessions = listed ?? (canOperate && !canRead ? NO_SESSIONS : null);
   const folder = props.folder ?? presentation?.serverConfig?.homeDirectory ?? null;
-  const [uniqueSuffix] = useState(randomUUID);
+  const [uniqueSuffix, setUniqueSuffix] = useState(randomUUID);
   // Chosen once, from the first session list, so the terminal shown stays put as others come and go.
   const [defaultTerminalId, setDefaultTerminalId] = useState<string | null>(null);
-  if (defaultTerminalId === null && sessions !== null && folder !== null) {
-    setDefaultTerminalId(machineTerminalIdForFolder(sessions, folder, uniqueSuffix));
+  if (props.terminalId !== null) {
+    // Opening the page again without a terminal looks at what runs then.
+    if (defaultTerminalId !== null) setDefaultTerminalId(null);
+  } else if (defaultTerminalId === null && sessions !== null && folder !== null) {
+    const closing = closingTerminalIds(threadRef);
+    const open = sessions.filter(({ target }) => !closing.includes(target.terminalId));
+    setDefaultTerminalId(machineTerminalIdForFolder(open, folder, uniqueSuffix));
   }
   const terminalId = props.terminalId ?? defaultTerminalId;
   const running = (sessions ?? []).filter(
@@ -92,13 +109,15 @@ export function MachineTerminalPage(props: {
   const launchFolder =
     terminalId === null || sessions === null ? null : (summaryOf(terminalId)?.cwd ?? folder);
 
-  const select = (id: string) =>
+  const select = (id: string) => {
+    setUniqueSuffix(randomUUID());
     void navigate({
       to: "/terminal/$machineEnvironmentId",
       params: { machineEnvironmentId: environmentId },
       search: { folder: props.folder ?? undefined, terminal: id },
       replace: true,
     });
+  };
   const openNew = () =>
     select(
       nextTerminalId(
@@ -109,15 +128,18 @@ export function MachineTerminalPage(props: {
         randomUUID(),
       ),
     );
-  /** Ends the terminal and shows another running one, or leaves the page. */
-  const end = (id: string) => {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  /** Ends the terminal and, if it is the one shown, shows another running one or leaves the page. */
+  const end = useStableCallback((id: string) => {
     closeTerminalSession(id);
-    const next = running.find((session) => session.target.terminalId !== id);
-    if (next) select(next.target.terminalId);
+    if (viewportRef.current === null || id !== terminalId) return;
+    const closing = closingTerminalIds(threadRef);
+    const next = running.find(({ target }) => !closing.includes(target.terminalId));
+    if (next && next.target.terminalId !== id) select(next.target.terminalId);
     else void navigate({ to: "/", replace: true });
-  };
+  });
   const requestClose = async () => {
-    if (terminalId === null) return;
+    if (terminalId === null || isTerminalCloseConfirmPending(window)) return;
     if (await confirmTerminalClose([labelOf(terminalId)], window)) end(terminalId);
   };
   const cycle = (step: 1 | -1) => {
@@ -126,10 +148,12 @@ export function MachineTerminalPage(props: {
     if (next && next.target.terminalId !== terminalId) select(next.target.terminalId);
   };
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.defaultPrevented) return;
     const command = resolveShortcutCommand(event.nativeEvent, keybindings, {
       context: { terminalFocus: true, terminalOpen: true },
     });
+    // The viewport already prevents the close shortcut's default, which would close the window.
+    if (event.defaultPrevented && command !== "terminal.close") return;
+    if (event.repeat && command === "terminal.close") return;
     if (command === "terminal.new") openNew();
     else if (command === "terminal.close") void requestClose();
     else if (command === "terminal.next") cycle(1);
@@ -212,6 +236,7 @@ export function MachineTerminalPage(props: {
           </Empty>
         ) : (
           <div
+            ref={viewportRef}
             data-terminal-owner="drawer"
             className="min-h-0 min-w-0 flex-1"
             onKeyDown={handleKeyDown}

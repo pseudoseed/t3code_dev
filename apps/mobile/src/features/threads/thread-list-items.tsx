@@ -692,9 +692,7 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
         <View className={cn("h-1.5 w-1.5 rounded-full", FOLDER_DOT_CLASS_NAME[props.dot])} />
       ) : null}
       {props.collapsed && props.hiddenCount > 0 ? (
-        <Text className={cn("shrink-0 text-xs tabular-nums", mutedText)}>
-          {props.hiddenCount}
-        </Text>
+        <Text className={cn("shrink-0 text-xs tabular-nums", mutedText)}>{props.hiddenCount}</Text>
       ) : null}
     </Pressable>
   );

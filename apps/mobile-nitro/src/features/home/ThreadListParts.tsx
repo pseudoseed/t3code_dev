@@ -28,7 +28,6 @@ import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme, type Theme } from "../../ui/theme.ts";
 import { alert } from "../../ui/uikit.ts";
-import { openTabDetail } from "../../navigation/rootNavigation.ts";
 import { useMachineTerminalTargets } from "../terminal/machineTerminals.ts";
 import { ThreadGroupIcon, ThreadGroupTint } from "./ThreadGroupEditSheet.tsx";
 import { runThreadGroupHeadingAction, ungroupThreadGroup } from "./threadGroupActions.ts";
@@ -388,6 +387,7 @@ export function ProjectFolderHeader(props: {
 }) {
   const theme = useTheme();
   const m = useMessages();
+  const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
   const project = props.scope.representative;
   const sidebarPane = props.sidebarPane === true;
   const titleColor = sidebarPane ? theme.drawerForeground : theme.foreground;
@@ -423,7 +423,7 @@ export function ProjectFolderHeader(props: {
   const handleMenuAction = (id: string) => {
     if (id === PROJECT_MENU_ACTION_IDS.newThread) props.onNewThread?.();
     if (id === PROJECT_MENU_ACTION_IDS.terminal && terminalProject !== undefined) {
-      openTabDetail("Chats", "MachineTerminal", {
+      navigation.push("MachineTerminal", {
         environmentId: terminalProject.environmentId,
         folder: terminalProject.workspaceRoot,
       });

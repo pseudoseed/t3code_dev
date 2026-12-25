@@ -4,13 +4,8 @@ import {
   machineTerminalIdForFolder,
 } from "@t3tools/client-runtime/state/machine-terminals";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { useGT } from "gt-react-native";
 import { useState } from "react";
 
-import { LoadingScreen } from "../../components/LoadingScreen";
-import { AppBar } from "../../components/ui/AppBar";
-import { EmptyState } from "../../components/ui/EmptyState";
-import { ScreenContent } from "../../components/ui/ScreenContent";
 import { uuidv4 } from "../../lib/uuid";
 import { useEnvironmentPresentation } from "../../state/presentation";
 import { useKnownTerminalSessions } from "../../state/use-terminal-session";
@@ -39,7 +34,6 @@ function MachineTerminal(props: {
   readonly folder: string;
 }) {
   const { environmentId, folder } = props;
-  const gt = useGT();
   const navigation = useNavigation();
   const access = useTerminalAccess(environmentId);
   const { presentation } = useEnvironmentPresentation(environmentId);
@@ -49,34 +43,18 @@ function MachineTerminal(props: {
   });
   const [uniqueSuffix] = useState(uuidv4);
   // Chosen once, from the first session list, so the terminal shown stays put as others come and go.
-  const [terminalId, setTerminalId] = useState<string | null>(null);
-  if (terminalId === null && knownSessions.sessions !== null) {
-    setTerminalId(machineTerminalIdForFolder(knownSessions.sessions, folder, uniqueSuffix));
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  if (chosenId === null && knownSessions.sessions !== null) {
+    setChosenId(machineTerminalIdForFolder(knownSessions.sessions, folder, uniqueSuffix));
   }
+  // Until the list loads, the terminal shows why it is waiting and attaches to nothing. Without
+  // read access the list never comes, so this new one opens.
+  const terminalId = chosenId ?? machineTerminalIdForFolder([], folder, uniqueSuffix);
   const label = presentation?.entry.target.label ?? null;
   const leave = () => {
     if (navigation.canGoBack()) navigation.goBack();
     else navigation.dispatch(StackActions.replace("Home"));
   };
-
-  if (terminalId === null) {
-    return (
-      <>
-        <AppBar
-          title={gt({ context: "screen title" })`Terminal`}
-          subtitle={label ?? ""}
-          onBack={leave}
-        />
-        <ScreenContent>
-          {knownSessions.error === null ? (
-            <LoadingScreen embedded message={gt`Opening terminal…`} />
-          ) : (
-            <EmptyState title={gt`Could not load terminals`} detail={knownSessions.error} />
-          )}
-        </ScreenContent>
-      </>
-    );
-  }
 
   return (
     <OwnedTerminal
@@ -92,10 +70,10 @@ function MachineTerminal(props: {
         detailWorktreePath: null,
       }}
       terminalId={terminalId}
-      hasExplicitTerminalId
+      hasExplicitTerminalId={access.canOperate}
       access={access}
       knownSessions={knownSessions}
-      pane={{ selectTerminal: setTerminalId, close: leave }}
+      pane={{ selectTerminal: setChosenId, close: leave }}
       onBack={leave}
     />
   );

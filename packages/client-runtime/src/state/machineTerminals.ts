@@ -69,6 +69,22 @@ export function createMachineTerminalTargetsAtom(input: {
   );
 }
 
+/** The folders the palette offers on a machine: the current project's there, then home. */
+export function machineTerminalFolders<
+  Project extends { readonly environmentId: EnvironmentId; readonly workspaceRoot: string },
+>(
+  target: MachineTerminalTarget,
+  currentProject: Project | null | undefined,
+): ReadonlyArray<{ readonly folder: string; readonly project: Project | null }> {
+  const home = { folder: target.homeDirectory, project: null };
+  const folder = currentProject?.workspaceRoot;
+  return currentProject?.environmentId === target.environmentId &&
+    folder &&
+    folder !== target.homeDirectory
+    ? [{ folder, project: currentProject }, home]
+    : [home];
+}
+
 /**
  * The terminal "Open terminal" shows for `folder`: the newest one running there, so any app comes
  * back to the same shell, else a new id. The UUID keeps two apps opening at once apart.

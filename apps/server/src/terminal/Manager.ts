@@ -2044,6 +2044,8 @@ function toSessionKey(threadId: string, terminalId: string): string {
   return `${threadId}\u0000${terminalId}`;
 }
 
+const MACHINE_TERMINAL_KEY_PREFIX = toSessionKey(MACHINE_TERMINAL_OWNER_ID, "");
+
 function shouldExcludeTerminalEnvKey(key: string): boolean {
   const normalizedKey = key.toUpperCase();
   if (normalizedKey.startsWith("T3CODE_")) {
@@ -2766,6 +2768,8 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
 
   const terminalViewers = new Map<string, Map<string, TerminalViewer>>();
   let anonymousViewerCount = 0;
+  /** When the last viewer of a machine terminal left, which starts its idle time over. */
+  const machineTerminalLeftAt = new Map<string, number>();
 
   const retainViewer = (sessionKey: string, viewerId: string, grid: TerminalGrid | null) => {
     let viewers = terminalViewers.get(sessionKey);
@@ -2791,7 +2795,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     viewer.streams -= 1;
     if (viewer.streams > 0) return false;
     viewers.delete(viewerId);
-    if (viewers.size === 0) terminalViewers.delete(sessionKey);
+    if (viewers.size === 0) {
+      terminalViewers.delete(sessionKey);
+      if (sessionKey.startsWith(MACHINE_TERMINAL_KEY_PREFIX)) {
+        machineTerminalLeftAt.set(sessionKey, clock.currentTimeMillisUnsafe());
+      }
+    }
     return true;
   };
 
@@ -5182,21 +5191,21 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   const closeIdle: TerminalManager["Service"]["closeIdle"] = (input) =>
     closeIdleSessions(input, () => true);
 
-  // When a sweep last saw a viewer, so a quiet shell left on screen keeps its full idle time after.
-  const machineTerminalWatchedAt = new WeakMap<TerminalSessionState, number>();
   const sweepMachineTerminals = Effect.fn("terminal.sweepMachineTerminals")(function* () {
     const threadId = MACHINE_TERMINAL_OWNER_ID;
     const now = yield* Clock.currentTimeMillis;
     const idleSince = now - machineTerminalIdleMs;
-    const isWatched = (session: TerminalSessionState) =>
-      terminalViewers.has(toSessionKey(threadId, session.terminalId));
-    for (const session of yield* sessionsForThread(threadId)) {
-      if (isWatched(session)) machineTerminalWatchedAt.set(session, now);
+    for (const [key, leftAt] of machineTerminalLeftAt) {
+      if (leftAt <= idleSince) machineTerminalLeftAt.delete(key);
     }
-    const isIdle = (session: TerminalSessionState) =>
-      !isWatched(session) &&
-      Date.parse(session.updatedAt) <= idleSince &&
-      (machineTerminalWatchedAt.get(session) ?? 0) <= idleSince;
+    const isIdle = (session: TerminalSessionState) => {
+      const key = toSessionKey(threadId, session.terminalId);
+      return (
+        !terminalViewers.has(key) &&
+        !machineTerminalLeftAt.has(key) &&
+        Date.parse(session.updatedAt) <= idleSince
+      );
+    };
     yield* closeIdleSessions({ threadId }, isIdle);
     yield* withThreadLock(
       threadId,
