@@ -242,7 +242,7 @@ export function createTerminalEnvironmentAtoms<R, E>(
     }),
     attach: createEnvironmentSubscriptionAtomFamily(runtime, {
       label: "environment-data:terminal:attach",
-      // The server sizes the PTY to every attached viewer, so a closed view must detach now.
+      // An attached viewer can own the PTY size, so a closed view must detach now.
       idleTtlMs: 0,
       subscribe: (
         input: EnvironmentRpcInput<typeof WS_METHODS.terminalAttach>,
@@ -276,6 +276,7 @@ export function createTerminalEnvironmentAtoms<R, E>(
             ...incrementalCursor(latest),
             maxHistoryBytes: DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
             supportsSnapshotSequenceState: true,
+            fitsLargerGrid: true,
           }),
           (makeInput) =>
             subscribeDynamicWithInput(WS_METHODS.terminalAttach, () =>
@@ -440,8 +441,10 @@ export interface TerminalSession {
    * attach input it is given; a different input needs a new session.
    */
   readonly driver: (mode: TerminalSessionMode | null) => Atom.Atom<void>;
-  /** The surface measured a new grid; the shell is resized while it runs. */
+  /** The surface measured a new grid. It resizes the shell only if this client owns the size. */
   readonly reportGridSize: (size: TerminalGridSize) => void;
+  /** The user acted in this terminal, which takes the shell's size from another client. */
+  readonly claimGridSize: () => void;
 }
 
 /**
@@ -459,6 +462,11 @@ export function createTerminalSession(
   let gridSize = options.gridSize;
   // The seeded grid is a cache or default guess; launch input waits for the surface's own measurement.
   let gridMeasured = false;
+  let sharedGrid: TerminalBufferState["grid"] = null;
+  // Opening a terminal takes its size; a reconnect takes it back only from here.
+  let ownsGrid = true;
+  // One claim per foreign grid: an older client can cap the size below what was asked for.
+  let claimedSharedGrid = false;
   let generation: string | null = null;
   let liveLifecycleVersion: number | null = null;
   let initialInputPending = Boolean(options.initialInput);
@@ -488,12 +496,18 @@ export function createTerminalSession(
     }
   };
 
-  const sendResize = (retry = false) => {
+  const sendResize = (restatesSize: boolean, retry = false) => {
     const registry = commandRegistry;
     if (generation === null || registry === null || !options.canOperate()) return;
     const resized = runAtomCommand(registry, atoms.resize, {
       environmentId,
-      input: { threadId, terminalId, cols: gridSize.cols, rows: gridSize.rows },
+      input: {
+        threadId,
+        terminalId,
+        cols: gridSize.cols,
+        rows: gridSize.rows,
+        ...(restatesSize ? { restatesSize } : {}),
+      },
     });
     shellResized = resized;
     void resized.then((result) => {
@@ -505,9 +519,10 @@ export function createTerminalSession(
         result._tag === "Failure" &&
         !isAtomCommandInterrupted(result)
       ) {
-        sendResize(true);
+        sendResize(restatesSize, true);
         return;
       }
+      if (result._tag === "Failure" && resized === shellResized) claimedSharedGrid = false;
       const data = options.initialInput;
       if (
         result._tag !== "Success" ||
@@ -612,7 +627,14 @@ export function createTerminalSession(
     if (nextGeneration !== generation) {
       generation = nextGeneration;
       shellResized = null;
-      sendResize();
+      claimedSharedGrid = false;
+      sendResize(!ownsGrid);
+    }
+    // After the resend above, which must see who owned the size before the reconnect.
+    if (buffer.grid !== null && buffer.grid !== sharedGrid) {
+      sharedGrid = buffer.grid;
+      claimedSharedGrid = false;
+      ownsGrid = sharedGrid.cols === gridSize.cols && sharedGrid.rows === gridSize.rows;
     }
 
     apply({ type: "status", status, version: buffer.version }, registry, input);
@@ -665,7 +687,14 @@ export function createTerminalSession(
       if (gridMeasured && size.cols === gridSize.cols && size.rows === gridSize.rows) return;
       gridMeasured = true;
       gridSize = size;
-      sendResize();
+      sendResize(!ownsGrid);
+    },
+    claimGridSize: () => {
+      if (!gridMeasured || sharedGrid === null || claimedSharedGrid) return;
+      if (sharedGrid.cols === gridSize.cols && sharedGrid.rows === gridSize.rows) return;
+      claimedSharedGrid = true;
+      ownsGrid = true;
+      sendResize(false);
     },
   };
 }

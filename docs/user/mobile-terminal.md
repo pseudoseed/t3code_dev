@@ -14,6 +14,9 @@ Closing the pane keeps
 its shells running; closing a tab ends that shell. Shells are shared with desktop when both
 clients connect to the same environment and thread.
 
+A shared shell takes the size of the device you are using. On your other devices its text shrinks to
+fit; tap or type in the terminal there to bring it back to that device's size.
+
 On iOS, long-press a word to select it, then drag the handles to change the selection. Tap the
 selection for Copy, Paste and Select All. Selected text stays selected while new output arrives.
 **View as Text** opens the visible text in a sheet where links can be tapped.

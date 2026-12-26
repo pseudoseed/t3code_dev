@@ -146,6 +146,13 @@ internal class TerminalCanvasView(context: Context) : View(context) {
     private set
   private var baselineOffsetPx: Float = 1f
 
+  // Cells at the chosen text size; the drawn ones are smaller when another client's grid must fit.
+  var baseCellWidthPx: Float = 1f
+    private set
+  var baseCellHeightPx: Float = 1f
+    private set
+  private var drawnFontSizeSp = fontSizeSp
+
   init {
     isClickable = true
     isFocusable = true
@@ -264,14 +271,41 @@ internal class TerminalCanvasView(context: Context) : View(context) {
   }
 
   private fun updateCellMetrics() {
-    paint.textSize = fontSizeSp * scaledDensity
+    measureCells(fontSizeSp)
+    baseCellWidthPx = cellWidthPx
+    baseCellHeightPx = cellHeightPx
+    onCellMetricsChanged?.invoke()
+    invalidate()
+  }
+
+  private fun measureCells(sizeSp: Float) {
+    drawnFontSizeSp = sizeSp
+    paint.textSize = sizeSp * scaledDensity
     paint.typeface = typefaces.regular
     cellWidthPx = ceil(paint.measureText("M").toDouble()).toFloat().coerceAtLeast(1f)
     val metrics = paint.fontMetrics
     val glyphHeight = metrics.descent - metrics.ascent
     cellHeightPx = ceil((glyphHeight * 1.12f).toDouble()).toFloat().coerceAtLeast(1f)
     baselineOffsetPx = (cellHeightPx - glyphHeight) / 2f - metrics.ascent
-    onCellMetricsChanged?.invoke()
+  }
+
+  /** Draws at the chosen text size, or the largest smaller one that fits [cols] by [rows]. */
+  fun fitGrid(cols: Int, rows: Int) {
+    val scale = minOf(
+      1f,
+      usableWidth() / (cols * baseCellWidthPx),
+      usableHeight() / (rows * baseCellHeightPx),
+    )
+    var size = (fontSizeSp * scale).coerceAtLeast(1f)
+    measureCells(size)
+    // Cells round up to whole pixels, so the scaled size can still overflow.
+    while (
+      size > 1f &&
+      (cols * cellWidthPx > usableWidth() || rows * cellHeightPx > usableHeight())
+    ) {
+      size = (size - 0.25f).coerceAtLeast(1f)
+      measureCells(size)
+    }
     invalidate()
   }
 
@@ -284,7 +318,7 @@ internal class TerminalCanvasView(context: Context) : View(context) {
       italic -> typefaces.italic
       else -> typefaces.regular
     }
-    paint.textSize = fontSizeSp * scaledDensity
+    paint.textSize = drawnFontSizeSp * scaledDensity
     paint.color = color
     paint.style = Paint.Style.FILL
     paint.isUnderlineText = flags and FLAG_UNDERLINE != 0

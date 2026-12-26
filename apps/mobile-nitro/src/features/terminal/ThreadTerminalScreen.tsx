@@ -526,6 +526,7 @@ function ThreadTerminal(props: {
     }
     // Input from the bar bypasses the native field, so a syllable it holds must not be recomposed.
     surface.current?.resetInput();
+    terminalSessionDriver.claimGridSize();
     if (key === "paste") {
       setPendingModifier(null);
       void pasteText(readClipboard);
@@ -729,10 +730,12 @@ function ThreadTerminal(props: {
         onPaste={(text) => {
           if (!isRunning || !canOperate) return;
           surface.current?.resetInput();
+          terminalSessionDriver.claimGridSize();
           setPendingModifier(null);
           void pasteText(async () => text);
         }}
         onResize={handleResize}
+        onClaimSize={terminalSessionDriver.claimGridSize}
         onCapture={(text) => {
           if (!text.trim()) {
             alert(m(msg("No terminal output")), m(msg("There is no visible output to attach.")));
@@ -786,7 +789,10 @@ function ThreadTerminal(props: {
                 ],
                 onSelect: (id) => {
                   if (id === "maximize") props.inspector?.onMaximize(terminalId);
-                  else setKeyboardFocusRequest((current) => current + 1);
+                  else {
+                    terminalSessionDriver.claimGridSize();
+                    setKeyboardFocusRequest((current) => current + 1);
+                  }
                 },
               },
             }

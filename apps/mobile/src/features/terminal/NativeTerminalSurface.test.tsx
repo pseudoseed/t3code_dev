@@ -97,6 +97,7 @@ function setup(revision: number | null) {
             isRunning
             onInput={() => {}}
             onResize={() => {}}
+            onClaimSize={() => {}}
           />,
         );
       });

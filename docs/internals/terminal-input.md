@@ -5,6 +5,22 @@ provider adapters are not involved. Full-screen and docked mobile terminals use 
 surface. Web and desktop use the same Canvas surface, with desktop additionally exposing Electron
 Edit and context-menu actions. Local, LAN, relay, and tunnel connections use the same input contract.
 
+## Shared size
+
+Every attached client draws the same PTY, so one of them sets its size: the last one the user opened,
+tapped, typed or pasted in. The others draw that grid with smaller text. Sizing to the smallest client
+instead left a tall iPad pane mostly empty behind a short desktop drawer.
+
+- Only user actions may take the size. Emulator query replies, layout changes, remounts and reconnects
+  must not, or idle clients would keep taking it from the one in use. A client that owned the size
+  before a reconnect takes it back.
+- Native mobile replies reach JS as ordinary input, so the native view decides what counts as use. It
+  signals a claim by reporting its unchanged size again.
+- The server's grid lags a local resize. While it still matches a size the client reported earlier, the
+  client keeps its normal text. Otherwise the text would shrink for a round trip whenever the keyboard
+  opens.
+- A client that does not send `fitsLargerGrid` clips a larger grid, so its size still caps the PTY.
+
 ## iOS scrolling and selection
 
 Both iOS clients share `TerminalInteraction.swift`; `apps/mobile-nitro` links to the file in

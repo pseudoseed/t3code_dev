@@ -595,6 +595,40 @@ describe("GhosttyTerminalSurface visibility", () => {
     expect(harness.onData.mock.calls).toEqual([["\x1b[<0;10;1M"], ["\x1b[<0;10;1m"]]);
   });
 
+  it("draws another client's larger grid whole and takes the size only when used", async () => {
+    const harness = createHarness();
+    let connected = false;
+    const onResize = vi.fn((_cols: number, _rows: number, _restatesSize: boolean) => connected);
+    const surface = await harness.create({ onResize });
+    const own = { cols: surface.cols, rows: surface.rows };
+    const larger = { cols: own.cols, rows: own.rows + 1 };
+    const claim = [own.cols, own.rows, false];
+    const resend = () => {
+      onResize.mockClear();
+      surface.resendSize();
+      vi.runOnlyPendingTimers();
+      return onResize.mock.calls;
+    };
+    vi.runOnlyPendingTimers();
+    surface.setSharedGrid(larger);
+
+    // Opening the terminal claims, even when the first report found no shell to resize yet.
+    connected = true;
+    expect(resend()).toEqual([claim]);
+    surface.setSharedGrid(own);
+    expect(resend()).toEqual([claim]);
+
+    surface.setSharedGrid(larger);
+    expect({ cols: surface.cols, rows: surface.rows }).toEqual(larger);
+    expect(resend()).toEqual([[own.cols, own.rows, true]]);
+    expect({ cols: surface.cols, rows: surface.rows }).toEqual(larger);
+
+    onResize.mockClear();
+    paste(surface, "a");
+    paste(surface, "b");
+    expect(onResize.mock.calls).toEqual([claim]);
+  });
+
   it("reports focus transitions only while DEC 1004 is enabled", async () => {
     vi.stubGlobal("navigator", { platform: "Linux x86_64" });
     const harness = createHarness();

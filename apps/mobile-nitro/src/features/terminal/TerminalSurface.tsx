@@ -93,6 +93,8 @@ interface TerminalEvents {
   readonly onResize: (size: { readonly cols: number; readonly rows: number }) => void;
   readonly onCapture: (text: string) => void;
   readonly onAccessoryAction: (key: string) => void;
+  /** The user acted here while the shell has another client's size. */
+  readonly onClaimSize: () => void;
 }
 
 /**
@@ -130,7 +132,16 @@ export function TerminalSurface(
     setView(native);
     native.setOnInput((data) => events.current.onInput(data));
     native.setOnPaste((text) => events.current.onPaste(text));
-    native.setOnResize((cols, rows) => events.current.onResize({ cols, rows }));
+    let measured: TerminalGrid | null = null;
+    native.setOnResize((cols, rows) => {
+      // The view repeats an unchanged size only to claim it.
+      if (measured?.cols === cols && measured.rows === rows) {
+        events.current.onClaimSize();
+        return;
+      }
+      measured = { cols, rows };
+      events.current.onResize(measured);
+    });
     native.setOnCapture((text) => events.current.onCapture(text));
     native.setOnAccessoryAction((key) => events.current.onAccessoryAction(key));
     return () => {

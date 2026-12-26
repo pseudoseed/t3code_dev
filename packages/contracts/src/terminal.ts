@@ -281,6 +281,8 @@ export const TerminalAttachInput = Schema.Struct({
   restartIfNotRunning: Schema.optional(Schema.Boolean),
   // Resubscriptions preserve stopped terminals; unknown IDs recover after a server restart.
   resume: Schema.optional(Schema.Boolean),
+  // This client can draw a grid larger than its own; without it, its size caps the shared PTY.
+  fitsLargerGrid: Schema.optional(Schema.Boolean),
 });
 export type TerminalAttachInput = typeof TerminalAttachInput.Type;
 
@@ -333,6 +335,8 @@ export const TerminalResizeInput = Schema.Struct({
   ...TerminalSessionInput.fields,
   cols: TerminalColsSchema,
   rows: TerminalRowsSchema,
+  // An automatic resend after a reconnect, which must not take the size from the client in use.
+  restatesSize: Schema.optionalKey(Schema.Boolean),
 });
 export type TerminalResizeInput = typeof TerminalResizeInput.Encoded;
 

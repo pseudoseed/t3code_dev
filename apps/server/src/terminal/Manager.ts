@@ -216,8 +216,8 @@ export class TerminalManager extends Context.Service<
     readonly getShell: (input: TerminalObserveInput) => Effect.Effect<string, TerminalError>;
 
     /**
-     * Attached viewers share one PTY sized to the smallest of them, so a narrow client
-     * still sees the whole TUI. Streams and resizes with the same `viewerId` (one client
+     * Attached viewers share one PTY sized to the one that last attached or resized. A viewer
+     * without `fitsLargerGrid` still caps it. Streams and resizes with the same `viewerId` (one client
      * connection) count as one viewer; streams without one are each their own viewer.
      */
     readonly attachStream: (
@@ -400,6 +400,7 @@ interface TerminalGrid {
 interface TerminalViewer {
   streams: number;
   grid: TerminalGrid | null;
+  fitsLargerGrid: boolean;
   answersQueries: boolean;
   /** Output streams that overflowed and have not resumed; such a viewer misses queries. */
   behindStreams: number;
@@ -2750,7 +2751,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   const terminalViewers = new Map<string, Map<string, TerminalViewer>>();
   let anonymousViewerCount = 0;
 
-  const retainViewer = (sessionKey: string, viewerId: string, grid: TerminalGrid | null) => {
+  const retainViewer = (
+    sessionKey: string,
+    viewerId: string,
+    grid: TerminalGrid | null,
+    input: Pick<TerminalAttachInput, "fitsLargerGrid" | "resume">,
+  ) => {
     let viewers = terminalViewers.get(sessionKey);
     if (!viewers) {
       viewers = new Map();
@@ -2762,11 +2768,23 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
       // After a viewer's first size, resizes own it; attach retries resend the original size.
       viewer.grid ??= grid;
     } else {
-      viewers.set(viewerId, { streams: 1, grid, answersQueries: false, behindStreams: 0 });
+      const added: TerminalViewer = {
+        streams: 1,
+        grid,
+        fitsLargerGrid: input.fitsLargerGrid ?? false,
+        answersQueries: false,
+        behindStreams: 0,
+      };
+      // Coming back from a dropped connection is not use, so it ranks below everyone attached.
+      if (input.resume) {
+        terminalViewers.set(sessionKey, new Map([[viewerId, added], ...viewers]));
+      } else {
+        viewers.set(viewerId, added);
+      }
     }
   };
 
-  /** Returns whether the viewer left, which can grow the shared grid. */
+  /** Returns whether the viewer left, which can change the shared grid. */
   const releaseViewer = (sessionKey: string, viewerId: string) => {
     const viewers = terminalViewers.get(sessionKey);
     const viewer = viewers?.get(viewerId);
@@ -2792,19 +2810,36 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     return true;
   };
 
-  // The smallest attached viewer bounds each axis, so every viewer can draw the whole grid.
+  // Viewers are ordered by when they last claimed the size, so the last one with a grid owns it.
+  const setViewerGrid = (
+    sessionKey: string,
+    viewerId: string,
+    grid: TerminalGrid,
+    claims: boolean,
+  ) => {
+    const viewers = terminalViewers.get(sessionKey);
+    const viewer = viewers?.get(viewerId);
+    if (!viewers || !viewer) return false;
+    viewer.grid = grid;
+    if (claims) {
+      viewers.delete(viewerId);
+      viewers.set(viewerId, viewer);
+    }
+    return true;
+  };
+
   const sharedViewerGrid = (sessionKey: string): TerminalGrid | null => {
     let shared: TerminalGrid | null = null;
-    for (const viewer of terminalViewers.get(sessionKey)?.values() ?? []) {
-      if (!viewer.grid) continue;
-      shared = shared
-        ? {
-            cols: Math.min(shared.cols, viewer.grid.cols),
-            rows: Math.min(shared.rows, viewer.grid.rows),
-          }
-        : viewer.grid;
+    let maxCols = Infinity;
+    let maxRows = Infinity;
+    for (const { grid, fitsLargerGrid } of terminalViewers.get(sessionKey)?.values() ?? []) {
+      if (!grid) continue;
+      shared = grid;
+      if (fitsLargerGrid) continue;
+      maxCols = Math.min(maxCols, grid.cols);
+      maxRows = Math.min(maxRows, grid.rows);
     }
-    return shared;
+    return shared && { cols: Math.min(shared.cols, maxCols), rows: Math.min(shared.rows, maxRows) };
   };
 
   /** Attached viewers own the size; a caller's own size only applies when none has reported one. */
@@ -4490,12 +4525,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
 
   /** Retains `viewer` and returns its release, which runs at most once. */
   const retainViewerOnce = (
-    input: TerminalObserveInput,
+    input: TerminalAttachInput,
     viewer: string,
     grid: TerminalGrid | null,
   ) => {
     const sessionKey = toSessionKey(input.threadId, input.terminalId);
-    retainViewer(sessionKey, viewer, grid);
+    retainViewer(sessionKey, viewer, grid, input);
     let retained = true;
     return () => {
       if (!retained) return;
@@ -4984,10 +5019,15 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     viewerId: string | undefined,
   ) {
     const sessionKey = toSessionKey(input.threadId, input.terminalId);
-    const viewer =
-      viewerId === undefined ? undefined : terminalViewers.get(sessionKey)?.get(viewerId);
-    if (viewer) {
-      viewer.grid = { cols: input.cols, rows: input.rows };
+    if (
+      viewerId !== undefined &&
+      setViewerGrid(
+        sessionKey,
+        viewerId,
+        { cols: input.cols, rows: input.rows },
+        !input.restatesSize,
+      )
+    ) {
       return yield* applySharedGrid(input.threadId, input.terminalId);
     }
     // A caller that is not attached cannot override the viewers that are.

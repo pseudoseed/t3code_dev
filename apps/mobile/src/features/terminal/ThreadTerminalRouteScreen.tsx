@@ -867,6 +867,7 @@ function ThreadTerminal(props: {
 
     // Toolbar input bypasses the native field, so a syllable it holds must not be recomposed.
     surfaceRef.current?.resetInput();
+    terminalSessionDriver.claimGridSize();
 
     if (action.kind === "clear") {
       handleClearTerminal();
@@ -879,6 +880,7 @@ function ThreadTerminal(props: {
   const handlePaste = (readText: () => Promise<string>) => {
     // Pasted text bypasses the native field, so a syllable it holds must not be recomposed.
     surfaceRef.current?.resetInput();
+    terminalSessionDriver.claimGridSize();
     setPendingModifier(null);
     void pasteText(readText);
   };
@@ -890,6 +892,7 @@ function ThreadTerminal(props: {
 
   const handleShowKeyboard = () => {
     if (!canOperateTerminal) return;
+    terminalSessionDriver.claimGridSize();
     setAccessory((current) => ({ ...current, dismissed: false }));
     setKeyboardFocusRequest((current) => current + 1);
     surfaceRef.current?.focusKeyboard();
@@ -1090,6 +1093,7 @@ function ThreadTerminal(props: {
                   onInput={handleInput}
                   onPaste={(text) => handlePaste(async () => text)}
                   onResize={handleResize}
+                  onClaimSize={terminalSessionDriver.claimGridSize}
                   style={{ flex: 1 }}
                   terminalKey={terminalKey}
                   theme={terminalTheme}
