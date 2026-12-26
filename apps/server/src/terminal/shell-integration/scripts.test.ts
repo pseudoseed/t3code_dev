@@ -6,7 +6,7 @@ import { ZSH_SCRIPTS } from "./scripts.ts";
 
 function prompt(initial: string, render = false) {
   const result = NodeChildProcess.spawnSync("/bin/zsh", ["-f"], {
-    input: `PS1=$T3CODE_TEST_PROMPT\n${ZSH_SCRIPTS[".zshrc"]}\nrepeat 100 __t3code_mark_prompt\n${render ? 'print -Pn -- "$PS1"' : 'print -rn -- "$PS1"'}`,
+    input: `PS1=$T3CODE_TEST_PROMPT\n${ZSH_SCRIPTS[".zshrc"]}\nrepeat 100 __t3code_mark_prompt\n__t3code_precmd\nprintf '\\0'\n${render ? 'print -Pn -- "$PS1"' : 'print -rn -- "$PS1"'}`,
     env: {
       PATH: "/usr/bin:/bin",
       HOME: "/nonexistent-t3-prompt-test",
@@ -17,21 +17,27 @@ function prompt(initial: string, render = false) {
     encoding: "utf8",
   });
   expect(result.status, result.stderr).toBe(0);
-  return result.stdout.replaceAll("\x1b]133;C\x07", "");
+  const [header, input] = result.stdout.replaceAll("\x1b]133;C\x07", "").split("\0");
+  return { header, input };
 }
 
 describe.skipIf(!NodeFS.existsSync("/bin/zsh"))("zsh prompt integration", () => {
-  it("separates the stock prompt's directory and input with width-aware colors", () => {
-    const value = prompt("%n@%m %1~ %# ");
-    expect(value).toBe("\n%F{cyan}%n@%m%f %F{blue}%B%~%b%f\n%F{blue}%#%f %{\x1b]133;B\x07%}");
+  it("keeps the directory out of the lines zsh erases and redraws on resize", () => {
+    const { header, input } = prompt("%n@%m %1~ %# ");
+    expect(input).toBe("%F{blue}%#%f %{\x1b]133;B\x07%}");
+    expect(header).toContain(process.cwd());
     const rendered = prompt("%m%# ", true);
-    expect(rendered).toContain("\x1b[34m");
-    expect(rendered).toContain("\x1b[36m");
-    expect(rendered).not.toContain("%F{");
+    expect(rendered.header).toContain("\x1b[34m");
+    expect(rendered.header).toContain("\x1b[36m");
+    expect(rendered.input).toContain("\x1b[34m");
+    expect(rendered.input).not.toContain("%F{");
   });
 
   it("preserves custom prompts and adds exactly one invisible input marker", () => {
-    expect(prompt("CUSTOM %~ > ")).toBe("CUSTOM %~ > %{\x1b]133;B\x07%}");
+    expect(prompt("CUSTOM %~ > ")).toEqual({
+      header: "\x1b]133;D;0\x07\x1b]133;A;redraw=last\x07",
+      input: "CUSTOM %~ > %{\x1b]133;B\x07%}",
+    });
   });
 
   // Ghostty clears from the prompt start to the bottom on resize by default, which blanks output
