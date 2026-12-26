@@ -14,6 +14,9 @@ export const DirectPushRegistration = Schema.Struct({
   activityToken: Schema.NullOr(Token),
   notificationsEnabled: Schema.Boolean,
   liveActivitiesEnabled: Schema.Boolean,
+  // Absent from older apps, which only get approval and question alerts.
+  notifyOnCompletion: Schema.optionalKey(Schema.Boolean),
+  notifyOnFailure: Schema.optionalKey(Schema.Boolean),
 });
 export type DirectPushRegistration = typeof DirectPushRegistration.Type;
 
