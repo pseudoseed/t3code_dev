@@ -1,4 +1,8 @@
-import type { TerminalGrid, TerminalOutputState } from "@t3tools/client-runtime/state/terminal";
+import {
+  nativeTerminalGrid,
+  type TerminalGrid,
+  type TerminalOutputState,
+} from "@t3tools/client-runtime/state/terminal";
 import { T3TerminalView } from "app-t3terminal";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { registerView, type SharedViewProps, viewPropsSetters } from "nitro-ui-renderer";
@@ -181,6 +185,7 @@ export function TerminalSurface(
     [view],
   );
 
+  const shared = nativeTerminalGrid(props.grid);
   return (
     <NativeTerminal
       layout={{ flex: 1 }}
@@ -193,8 +198,8 @@ export function TerminalSurface(
       appearanceScheme={props.appearance}
       themeConfig={buildGhosttyThemeConfig(props.theme)}
       terminalBackground={props.theme.background}
-      sharedCols={props.grid?.cols ?? 0}
-      sharedRows={props.grid?.rows ?? 0}
+      sharedCols={shared?.cols ?? 0}
+      sharedRows={shared?.rows ?? 0}
       captureRequest={props.captureRequest}
       accessoryJson={props.accessory.length === 0 ? "" : JSON.stringify(props.accessory)}
       ref={attach}

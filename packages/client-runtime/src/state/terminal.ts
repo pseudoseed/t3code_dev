@@ -634,7 +634,10 @@ export function createTerminalSession(
     if (buffer.grid !== null && buffer.grid !== sharedGrid) {
       sharedGrid = buffer.grid;
       claimedSharedGrid = false;
-      ownsGrid = sharedGrid.cols === gridSize.cols && sharedGrid.rows === gridSize.rows;
+      ownsGrid =
+        sharedGrid.gridRole === undefined
+          ? sharedGrid.cols === gridSize.cols && sharedGrid.rows === gridSize.rows
+          : sharedGrid.gridRole !== "viewer";
     }
 
     apply({ type: "status", status, version: buffer.version }, registry, input);
@@ -687,11 +690,16 @@ export function createTerminalSession(
       if (gridMeasured && size.cols === gridSize.cols && size.rows === gridSize.rows) return;
       gridMeasured = true;
       gridSize = size;
-      sendResize(!ownsGrid);
+      sendResize(sharedGrid?.gridRole !== undefined || !ownsGrid);
     },
     claimGridSize: () => {
       if (!gridMeasured || sharedGrid === null || claimedSharedGrid) return;
-      if (sharedGrid.cols === gridSize.cols && sharedGrid.rows === gridSize.rows) return;
+      if (
+        sharedGrid.gridRole !== "viewer" &&
+        sharedGrid.cols === gridSize.cols &&
+        sharedGrid.rows === gridSize.rows
+      )
+        return;
       claimedSharedGrid = true;
       ownsGrid = true;
       sendResize(false);

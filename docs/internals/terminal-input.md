@@ -16,10 +16,11 @@ instead left a tall iPad pane mostly empty behind a short desktop drawer.
   before a reconnect takes it back.
 - Native mobile replies reach JS as ordinary input, so the native view decides what counts as use. It
   signals a claim by reporting its unchanged size again.
-- The server's grid lags a local resize. While it still matches a size the client reported earlier, the
-  client keeps its normal text. Otherwise the text would shrink for a round trip whenever the keyboard
-  opens.
+- Two clients can have the same size, so dimensions alone cannot tell them who controls the PTY.
+  A snapshot or size event tells each capable viewer its role, even when only ownership changed.
+  The owner fits locally so opening the keyboard does not shrink the text for a round trip.
 - A client that does not send `fitsLargerGrid` clips a larger grid, so its size still caps the PTY.
+  A capped owner draws the server's grid until the limit goes away.
 
 ## iOS scrolling and selection
 

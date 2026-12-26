@@ -625,6 +625,12 @@ export interface GhosttySelectionPosition {
   readonly end: { readonly x: number; readonly y: number };
 }
 
+interface SharedGrid {
+  readonly cols: number;
+  readonly rows: number;
+  readonly gridRole?: "owner" | "capped" | "viewer" | undefined;
+}
+
 export interface GhosttyTerminalSurfaceOptions {
   readonly theme: GhosttyTheme;
   readonly font?: GhosttyTerminalFont;
@@ -670,9 +676,7 @@ export class GhosttyTerminalSurface {
   private readonly view: Window;
   private measuredCols = 1;
   private measuredRows = 1;
-  private sharedGrid: { readonly cols: number; readonly rows: number } | null = null;
-  /** Sizes sent since the shared grid last matched one; the server's grid lags behind them. */
-  private reportedGrids: Array<{ readonly cols: number; readonly rows: number }> = [];
+  private sharedGrid: SharedGrid | null = null;
   private claimedSharedGrid = false;
   private ownsGrid = false;
   /** Opening or using this terminal takes the PTY size; stays set until a report is sent. */
@@ -975,6 +979,11 @@ export class GhosttyTerminalSurface {
     this.forceFullRender = true;
     this.scrollbarDirty = true;
     if (!visible) {
+      if (this.resizeNotifyTimer !== null) {
+        window.clearTimeout(this.resizeNotifyTimer);
+        this.resizeNotifyTimer = null;
+        this.resizeNotified = false;
+      }
       this.cancelPendingPaste();
       if (this.composing) this.input.style.opacity = "0";
       this.linkActivationRequestId += 1;
@@ -1159,35 +1168,34 @@ export class GhosttyTerminalSurface {
   }
 
   /**
-   * Other clients can share this PTY, so the server owns its grid. Drawing that grid
-   * keeps wrapping and cursor positions in step with the PTY. A grid larger than this
-   * surface is drawn with smaller text, except while the server's grid lags a local
-   * resize: then each axis is clamped, so the text does not shrink for a round trip.
+   * The owner fits locally while its resize is in flight. Other viewers draw the full
+   * shared grid so wrapping and cursor positions stay in step with the PTY.
    */
-  setSharedGrid(grid: { readonly cols: number; readonly rows: number } | null): void {
+  setSharedGrid(grid: SharedGrid | null): void {
     if (this.disposed) return;
-    if (this.sharedGrid?.cols === grid?.cols && this.sharedGrid?.rows === grid?.rows) return;
+    if (
+      this.sharedGrid?.cols === grid?.cols &&
+      this.sharedGrid?.rows === grid?.rows &&
+      this.sharedGrid?.gridRole === grid?.gridRole
+    )
+      return;
     this.sharedGrid = grid;
     this.claimedSharedGrid = false;
     if (grid !== null) {
-      this.ownsGrid = this.hasReported(grid);
-      const latest = this.reportedGrids.at(-1);
-      if (latest && (!this.ownsGrid || (latest.cols === grid.cols && latest.rows === grid.rows)))
-        this.reportedGrids = [latest];
+      this.ownsGrid =
+        grid.gridRole === undefined
+          ? grid.cols === this.measuredCols && grid.rows === this.measuredRows
+          : grid.gridRole !== "viewer";
     }
     if (this.hasSize && this.applyGrid()) this.requestRender();
   }
 
-  private hasReported(grid: { readonly cols: number; readonly rows: number }): boolean {
-    return this.reportedGrids.some((own) => own.cols === grid.cols && own.rows === grid.rows);
-  }
-
   private applyGrid(): boolean {
-    const shared = this.sharedGrid ?? { cols: this.measuredCols, rows: this.measuredRows };
-    const fits = shared.cols <= this.measuredCols && shared.rows <= this.measuredRows;
-    const shrink = !fits && !this.hasReported(shared);
-    const cols = shrink ? shared.cols : Math.min(shared.cols, this.measuredCols);
-    const rows = shrink ? shared.rows : Math.min(shared.rows, this.measuredRows);
+    const { cols, rows } =
+      this.sharedGrid && this.sharedGrid.gridRole !== "owner"
+        ? this.sharedGrid
+        : { cols: this.measuredCols, rows: this.measuredRows };
+    const shrink = cols > this.measuredCols || rows > this.measuredRows;
     const fontSize = shrink ? this.fontSizeFitting(cols, rows) : this.fontSize;
     if (cols === this.cols && rows === this.rows && fontSize === this.drawnFontSize) return false;
     this.cols = cols;
@@ -1231,8 +1239,14 @@ export class GhosttyTerminalSurface {
   /** The client in use owns the PTY size, so acting here takes it back from another client. */
   claimGrid(): void {
     const shared = this.sharedGrid;
-    if (this.input.readOnly || !this.hasSize || !shared || this.claimedSharedGrid) return;
-    if (shared.cols === this.measuredCols && shared.rows === this.measuredRows) return;
+    if (!this.visible || this.input.readOnly || !this.hasSize || !shared || this.claimedSharedGrid)
+      return;
+    if (
+      shared.gridRole !== "viewer" &&
+      shared.cols === this.measuredCols &&
+      shared.rows === this.measuredRows
+    )
+      return;
     this.notifyClaims = true;
     this.claimedSharedGrid = this.emitResize();
   }
@@ -1240,13 +1254,11 @@ export class GhosttyTerminalSurface {
   private emitResize(): boolean {
     if (this.resizeNotifyTimer !== null) window.clearTimeout(this.resizeNotifyTimer);
     this.resizeNotifyTimer = null;
-    const claims = this.notifyClaims || this.ownsGrid;
+    const claims = this.notifyClaims;
     if (this.options.onResize(this.measuredCols, this.measuredRows, !claims) === false)
       return false;
     this.notifyClaims = false;
-    this.ownsGrid = claims;
-    this.reportedGrids.push({ cols: this.measuredCols, rows: this.measuredRows });
-    if (this.reportedGrids.length > 8) this.reportedGrids.shift();
+    if (claims) this.ownsGrid = true;
     return true;
   }
 
@@ -1691,7 +1703,7 @@ export class GhosttyTerminalSurface {
   }
 
   private readonly onFocus = () => {
-    this.claimGrid();
+    if (!this.canvasPress) this.claimGrid();
     this.setFocused(true);
     this.cursorOn = true;
     this.requestRender();
@@ -1897,7 +1909,6 @@ export class GhosttyTerminalSurface {
 
   private readonly onPointerDown = (event: PointerEvent) => {
     this.linkActivationRequestId += 1;
-    this.claimGrid();
     if (event.pointerType === "touch") {
       event.preventDefault();
       if (!event.isPrimary || this.touchScroll !== null) return;
@@ -1913,8 +1924,10 @@ export class GhosttyTerminalSurface {
       this.canvas.setPointerCapture(event.pointerId);
       return;
     }
+    const reportMouse = shouldReportTerminalMouse(this.core.isMouseTracking(), event);
+    if (reportMouse || isTerminalPrimaryPress(event)) this.captureCanvasPress(event);
     this.focus();
-    if (shouldReportTerminalMouse(this.core.isMouseTracking(), event)) {
+    if (reportMouse) {
       const button = ghosttyMouseButton(event.button);
       if (button === null) return;
       event.preventDefault();
@@ -1924,7 +1937,6 @@ export class GhosttyTerminalSurface {
       this.mouseReportingButton = button;
       this.sendMouse("press", button, event);
       this.middleClickHandled = event.button === 1;
-      this.captureCanvasPress(event);
       return;
     }
     if (event.button === 1 && isMiddleClickPastePlatform()) {
@@ -1946,12 +1958,10 @@ export class GhosttyTerminalSurface {
         y: event.clientY,
         clickCount,
       };
-      this.captureCanvasPress(event);
       return;
     }
     this.clearHoveredLink();
     this.beginSelection(event, clickCount);
-    this.captureCanvasPress(event);
   };
 
   private captureCanvasPress(event: PointerEvent): void {
@@ -2240,6 +2250,16 @@ export class GhosttyTerminalSurface {
   }
 
   private readonly onPointerUp = (event: PointerEvent) => {
+    // A click must be encoded from press to release against the same PTY grid.
+    const clicked =
+      event.type === "pointerup" &&
+      (this.canvasPress?.pointerId === event.pointerId ||
+        (this.touchScroll?.pointerId === event.pointerId && !this.touchScroll.moved));
+    this.finishPointer(event);
+    if (clicked) this.claimGrid();
+  };
+
+  private finishPointer(event: PointerEvent): void {
     if (event.pointerType === "touch") {
       const touch = this.touchScroll;
       if (touch?.pointerId !== event.pointerId) return;
@@ -2249,7 +2269,6 @@ export class GhosttyTerminalSurface {
         this.canvas.releasePointerCapture(event.pointerId);
       }
       if (event.type === "pointercancel" || touch.moved) return;
-      this.focus();
       if (shouldReportTerminalMouse(this.core.isMouseTracking(), event)) {
         this.sendMouse("press", ghosttyMouseButton(0), event);
         this.sendMouse("release", ghosttyMouseButton(0), event);
@@ -2258,6 +2277,7 @@ export class GhosttyTerminalSurface {
         if (link) this.activateLink(link, event);
         else this.clearSelection();
       }
+      this.focus();
       return;
     }
     this.setSelectionAutoscroll(0);
@@ -2310,7 +2330,7 @@ export class GhosttyTerminalSurface {
       this.clearSelection();
     }
     this.options.onSelectionChange();
-  };
+  }
 
   private readonly onWheel = (event: WheelEvent) => {
     if (event.deltaY === 0) return;

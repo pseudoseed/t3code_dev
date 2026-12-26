@@ -13,6 +13,7 @@ import {
   combineTerminalSessionState,
   EMPTY_TERMINAL_BUFFER_STATE,
   INITIAL_TERMINAL_OUTPUT_CURSOR,
+  nativeTerminalGrid,
   nextTerminalAttachSeedState,
   readTerminalOutputUpdate,
   terminalOutputText,
@@ -503,6 +504,27 @@ describe("terminal session reducers", () => {
     });
     expect(cleared.sessionGeneration).toBeNull();
     expect(cleared.lastSequence).toBeNull();
+  });
+
+  it("lets the native owner fit locally until another viewer takes or caps the same grid", () => {
+    const size = { cols: 51, rows: 56 };
+    let current = applyTerminalAttachStreamEvent(nextTerminalAttachSeedState(), {
+      type: "snapshot",
+      snapshot: { ...BASE_SNAPSHOT, ...size, gridRole: "owner" },
+    });
+    expect(nativeTerminalGrid(current.grid)).toBeNull();
+    for (const gridRole of ["viewer", "capped"] as const) {
+      current = applyTerminalAttachStreamEvent(current, {
+        type: "activity",
+        threadId: TARGET.threadId,
+        terminalId: TARGET.terminalId,
+        hasRunningSubprocess: false,
+        label: "Terminal 1",
+        ...size,
+        gridRole,
+      });
+      expect(nativeTerminalGrid(current.grid)).toEqual({ ...size, gridRole });
+    }
   });
 
   it("does not advance lastSequence on activity, exited, or error events", () => {

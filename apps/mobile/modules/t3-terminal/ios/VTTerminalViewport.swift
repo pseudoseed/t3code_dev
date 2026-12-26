@@ -288,15 +288,12 @@ final class VTTerminalViewport: UIView {
     return font.withSize(1)
   }
 
-  /// Draws the shared PTY grid. One larger than this view is drawn with smaller text, or clamped
-  /// while `clampsToFit`: the server's grid lags a local resize, and the text must not shrink for
-  /// that round trip.
-  func resize(font baseFont: UIFont, scale: CGFloat, sharedGrid: [Int], clampsToFit: Bool) {
+  func resize(font baseFont: UIFont, scale: CGFloat, sharedGrid: [Int]) {
     let previousCellSize = cellSize
     let (cols, rows) = fittedGrid(font: baseFont, scale: scale)
     let hasSharedGrid = sharedGrid.count == 2 && sharedGrid[0] > 0 && sharedGrid[1] > 0
     let shared = hasSharedGrid ? (cols: sharedGrid[0], rows: sharedGrid[1]) : (cols: cols, rows: rows)
-    let shrinks = !clampsToFit && (shared.cols > cols || shared.rows > rows)
+    let shrinks = shared.cols > cols || shared.rows > rows
     let font = shrinks ? shrunkFont(baseFont, cols: shared.cols, rows: shared.rows, scale: scale) : baseFont
     if font != self.font || styledFonts.isEmpty {
       self.font = font
@@ -310,9 +307,7 @@ final class VTTerminalViewport: UIView {
       glyphCache = Array(repeating: [:], count: 4)
     }
     cellSize = Self.cellSize(font: font, scale: scale)
-    let visibleGrid = CGSize(
-      width: shrinks ? shared.cols : min(shared.cols, cols),
-      height: shrinks ? shared.rows : min(shared.rows, rows))
+    let visibleGrid = CGSize(width: shared.cols, height: shared.rows)
     if let terminal, visibleGrid != grid || previousCellSize != cellSize || gridScale != scale {
       // A held frame was laid out for the old grid; the new one draws immediately, as in Ghostty.
       syncTimeout?.cancel()

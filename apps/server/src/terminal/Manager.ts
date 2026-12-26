@@ -378,6 +378,7 @@ interface TerminalSessionState {
   inputCount: number;
   cols: number;
   rows: number;
+  gridOwner: { readonly id: string; readonly capped: boolean } | undefined;
   process: PtyAdapter.PtyProcess | null;
   shell: string | null;
   unsubscribeData: (() => void) | null;
@@ -2828,18 +2829,51 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     return true;
   };
 
-  const sharedViewerGrid = (sessionKey: string): TerminalGrid | null => {
+  const sharedViewerGrid = (sessionKey: string) => {
     let shared: TerminalGrid | null = null;
+    let ownerId: string | undefined;
     let maxCols = Infinity;
     let maxRows = Infinity;
-    for (const { grid, fitsLargerGrid } of terminalViewers.get(sessionKey)?.values() ?? []) {
+    for (const [id, { grid, fitsLargerGrid }] of terminalViewers.get(sessionKey) ?? []) {
       if (!grid) continue;
       shared = grid;
+      ownerId = fitsLargerGrid ? id : undefined;
       if (fitsLargerGrid) continue;
       maxCols = Math.min(maxCols, grid.cols);
       maxRows = Math.min(maxRows, grid.rows);
     }
-    return shared && { cols: Math.min(shared.cols, maxCols), rows: Math.min(shared.rows, maxRows) };
+    return (
+      shared && {
+        owner:
+          ownerId === undefined
+            ? undefined
+            : { id: ownerId, capped: shared.cols > maxCols || shared.rows > maxRows },
+        cols: Math.min(shared.cols, maxCols),
+        rows: Math.min(shared.rows, maxRows),
+      }
+    );
+  };
+
+  const withGridOwnership = (
+    input: TerminalAttachInput,
+    viewerId: string,
+    listener: (event: TerminalAttachStreamEvent) => Effect.Effect<void>,
+  ) => {
+    if (!input.fitsLargerGrid) return listener;
+    const key = toSessionKey(input.threadId, input.terminalId);
+    const role = () => {
+      const owner = sharedViewerGrid(key)?.owner;
+      return owner?.id !== viewerId ? "viewer" : owner.capped ? "capped" : "owner";
+    };
+    return (event: TerminalAttachStreamEvent) => {
+      if ("snapshot" in event) {
+        return listener({ ...event, snapshot: { ...event.snapshot, gridRole: role() } });
+      }
+      if (event.type === "activity" && event.cols !== undefined) {
+        return listener({ ...event, gridRole: role() });
+      }
+      return listener(event);
+    };
   };
 
   /** Attached viewers own the size; a caller's own size only applies when none has reported one. */
@@ -2861,10 +2895,17 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     cols: number,
     rows: number,
   ) {
-    yield* resizePtyProcess(session, process, cols, rows);
-    session.cols = cols;
-    session.rows = rows;
-    session.updatedAt = yield* nowIso;
+    const owner = sharedViewerGrid(toSessionKey(session.threadId, session.terminalId))?.owner;
+    if (cols !== session.cols || rows !== session.rows) {
+      yield* resizePtyProcess(session, process, cols, rows);
+      session.cols = cols;
+      session.rows = rows;
+      session.updatedAt = yield* nowIso;
+    } else if (session.gridOwner?.id === owner?.id && session.gridOwner?.capped === owner?.capped) {
+      return;
+    }
+    // Equal-sized clients can trade ownership without a PTY resize.
+    session.gridOwner = owner;
     const eventStamp = advanceEventSequence(session);
     yield* publishEvent({
       type: "activity",
@@ -2883,14 +2924,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     if (Option.isNone(session)) return;
     const process = session.value.process;
     const shared = sharedViewerGrid(toSessionKey(threadId, terminalId));
-    if (
-      !process ||
-      session.value.status !== "running" ||
-      !shared ||
-      (shared.cols === session.value.cols && shared.rows === session.value.rows)
-    ) {
-      return;
-    }
+    if (!process || session.value.status !== "running" || !shared) return;
     yield* resizeSession(session.value, process, shared.cols, shared.rows);
   });
 
@@ -4191,6 +4225,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
         inputCount: 0,
         cols,
         rows,
+        gridOwner: sharedViewerGrid(sessionKey)?.owner,
         process: null,
         shell: null,
         unsubscribeData: null,
@@ -4366,11 +4401,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
       );
     }
 
-    if (
-      session.process &&
-      session.status === "running" &&
-      (session.cols !== targetCols || session.rows !== targetRows)
-    ) {
+    if (session.process && session.status === "running") {
       yield* resizeSession(session, session.process, targetCols, targetRows);
     }
 
@@ -4562,7 +4593,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     return streamSession(
       input,
       initial,
-      listener,
+      withGridOwnership(input, viewer, listener),
       registerCleanup &&
         ((stop) =>
           registerCleanup(() => {
@@ -4692,7 +4723,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
             (listener, registerCleanup) =>
               Effect.suspend(() => {
                 setBehind(false);
-                return resyncSession(input, listener, stopsBehind(registerCleanup), delivered);
+                return resyncSession(
+                  input,
+                  withGridOwnership(input, viewerId, listener),
+                  stopsBehind(registerCleanup),
+                  delivered,
+                );
               }),
           ).pipe(
             Stream.map((event) => {

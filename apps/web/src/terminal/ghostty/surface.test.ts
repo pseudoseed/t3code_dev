@@ -586,13 +586,31 @@ describe("GhosttyTerminalSurface visibility", () => {
 
   it("keeps mouse clicks in the shared grid when the local pane is wider", async () => {
     const harness = createHarness();
-    const surface = await harness.create();
+    const onResize = vi.fn();
+    const surface = await harness.create({ onResize });
+    vi.runOnlyPendingTimers();
+    onResize.mockClear();
     surface.setSharedGrid({ cols: 10, rows: 4 });
     surface.write("\x1b[?1000h\x1b[?1006h");
     harness.flushFrame();
     harness.pointer("pointerdown", 125, 1);
+    expect(onResize).not.toHaveBeenCalled();
     harness.pointer("pointerup", 125, 0);
     expect(harness.onData.mock.calls).toEqual([["\x1b[<0;10;1M"], ["\x1b[<0;10;1m"]]);
+    expect(onResize).toHaveBeenCalledOnce();
+  });
+
+  it("cancels a queued claim when switching chats and reports on return", async () => {
+    const harness = createHarness();
+    const onResize = vi.fn();
+    const surface = await harness.create({ onResize });
+    surface.setVisible(false);
+    window.dispatchEvent(new Event("pointerup"));
+    vi.runOnlyPendingTimers();
+    expect(onResize).not.toHaveBeenCalled();
+    surface.setVisible(true);
+    vi.runOnlyPendingTimers();
+    expect(onResize.mock.calls).toEqual([[surface.cols, surface.rows, false]]);
   });
 
   it("draws another client's larger grid whole and takes the size only when used", async () => {
@@ -634,6 +652,15 @@ describe("GhosttyTerminalSurface visibility", () => {
     paste(surface, "a");
     paste(surface, "b");
     expect(onResize.mock.calls).toEqual([claim]);
+
+    surface.setSharedGrid({ ...own, gridRole: "owner" });
+    surface.setSharedGrid({ ...own, gridRole: "viewer" });
+    expect(resend()).toEqual([[own.cols, own.rows, true]]);
+    Object.defineProperty(harness.mount, "clientHeight", { value: 60 });
+    surface.fit();
+    vi.runOnlyPendingTimers();
+    expect(onResize.mock.calls.at(-1)?.[2]).toBe(true);
+    expect(surface.rows).toBe(own.rows);
   });
 
   it("reports focus transitions only while DEC 1004 is enabled", async () => {

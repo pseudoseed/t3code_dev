@@ -199,8 +199,6 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
   private var lastViewportSize: CGSize = .zero
   private var lastContentScale: CGFloat = 0
   private var lastReportedGrid: (cols: Int, rows: Int)?
-  /// Sizes sent since the shared grid last matched one; the server's grid lags behind them.
-  private var reportedGrids: [[Int]] = []
   private var lastAppliedBuffer = ""
   private var streamedOutput: TerminalOutputBuffer?
   // The keyboard stops repeating a held delete once nothing precedes the caret, so the field
@@ -269,9 +267,6 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
   var sharedGrid: [Int] = [] {
     didSet {
       guard oldValue != sharedGrid else { return }
-      if let latest = reportedGrids.last, latest == sharedGrid || !reportedGrids.contains(sharedGrid) {
-        reportedGrids = [latest]
-      }
       resizeSurface()
     }
   }
@@ -660,8 +655,7 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
     let scale = max(contentScaleFactor, 1)
     let fitted = terminalViewport.fittedGrid(font: font, scale: scale)
     emitResize(cols: fitted.cols, rows: fitted.rows)
-    terminalViewport.resize(
-      font: font, scale: scale, sharedGrid: sharedGrid, clampsToFit: reportedGrids.contains(sharedGrid))
+    terminalViewport.resize(font: font, scale: scale, sharedGrid: sharedGrid)
   }
 
   private func emitEstimatedResize() {
@@ -681,7 +675,6 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
     }
 
     lastReportedGrid = (cols, rows)
-    reportedGrids = (reportedGrids + [[cols, rows]]).suffix(8)
     onResize([
       "cols": cols,
       "rows": rows,
@@ -691,11 +684,8 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
   /// The client in use owns the PTY size, so acting here takes it back from another client.
   /// Reporting an unchanged size is what tells JS that the user acted.
   private func claimGrid() {
-    guard !readOnly, sharedGrid.count == 2, let own = lastReportedGrid,
-      own.cols != sharedGrid[0] || own.rows != sharedGrid[1]
-    else { return }
-    lastReportedGrid = nil
-    emitResize(cols: own.cols, rows: own.rows)
+    guard !readOnly, !sharedGrid.isEmpty, let own = lastReportedGrid else { return }
+    onResize(["cols": own.cols, "rows": own.rows])
   }
 
   private func updateContentScale() {

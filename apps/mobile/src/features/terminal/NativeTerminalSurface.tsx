@@ -1,4 +1,5 @@
 import {
+  nativeTerminalGrid,
   terminalOutputText,
   type TerminalGrid,
   type TerminalOutputState,
@@ -227,8 +228,9 @@ const ReadyTerminalSurface = memo(function ReadyTerminalSurface({
   const theme = props.theme ?? getMobileTerminalTheme(themeId, themeAppearance);
   const { onInput, onResize, onClaimSize } = props;
   const NativeTerminalSurfaceView = resolveNativeTerminalSurfaceView();
-  const gridCols = grid?.cols;
-  const gridRows = grid?.rows;
+  const shared = nativeTerminalGrid(grid);
+  const gridCols = shared?.cols;
+  const gridRows = shared?.rows;
   const sharedGrid = useMemo(
     () => (gridCols !== undefined && gridRows !== undefined ? [gridCols, gridRows] : []),
     [gridCols, gridRows],

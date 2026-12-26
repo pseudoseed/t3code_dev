@@ -248,6 +248,11 @@ it("takes the shared size only when the user acts or this client already had it"
   emit({ status: "running", version: 4, generation: 3, grid: own });
   session.claimGridSize();
   expect(of("resize")).toHaveLength(4);
+
+  // A second viewer can take over without changing the dimensions.
+  emit({ status: "running", version: 5, generation: 3, grid: { ...own, gridRole: "viewer" } });
+  session.reportGridSize({ ...own, rows: 41 });
+  expect(of("resize").at(-1)).toEqual({ ...restated, rows: 41 });
 });
 
 it("writes the launch's initial input once, after the measured resize lands", async () => {

@@ -781,8 +781,6 @@ it.layer(
     }),
   );
 
-  // Which client owns the shared PTY size is left open by the issue, so this only asserts
-  // that every attached renderer is told the grid the PTY actually has.
   it.effect("tells every attached stream the shared PTY size when attaches disagree", () =>
     Effect.gen(function* () {
       const { manager, ptyAdapter } = yield* createManager();
@@ -862,6 +860,40 @@ it.layer(
       stopNarrow();
       yield* Deferred.await(restored);
       expect(process.resizeCalls.at(-1)).toEqual({ cols: 130, rows: 15 });
+    }),
+  );
+
+  it.effect("tells equal-sized viewers who controls the grid without resizing the PTY", () =>
+    Effect.gen(function* () {
+      const { manager, ptyAdapter } = yield* createManager();
+      const input = { ...openInput({ cols: 82, rows: 60 }), fitsLargerGrid: true };
+      const events: TerminalAttachStreamEvent[] = [];
+      const stop = yield* manager.attachStream(
+        input,
+        (event) =>
+          Effect.sync(() => {
+            events.push(event);
+          }),
+        undefined,
+        "first",
+      );
+      yield* Effect.addFinalizer(() => Effect.sync(stop));
+      const other = yield* manager.attachStream(input, () => Effect.void, undefined, "second");
+      yield* Effect.addFinalizer(() => Effect.sync(other));
+
+      expect(events[0]).toMatchObject({ type: "snapshot", snapshot: { gridRole: "owner" } });
+      expect(events.at(-1)).toMatchObject({ type: "activity", gridRole: "viewer" });
+      yield* manager.resize(
+        {
+          threadId: input.threadId,
+          terminalId: input.terminalId,
+          cols: 82,
+          rows: 60,
+        },
+        "first",
+      );
+      expect(events.at(-1)).toMatchObject({ type: "activity", gridRole: "owner" });
+      expect(ptyAdapter.processes[0]!.resizeCalls).toEqual([]);
     }),
   );
 
