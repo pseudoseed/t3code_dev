@@ -1101,6 +1101,8 @@ export class GhosttyTerminalSurface {
   resendSize(): void {
     this.resizeNotified = false;
     this.claimedSharedGrid = false;
+    // The report is debounced, and the reconnect's own snapshot can clear ownership before then.
+    if (this.ownsGrid) this.notifyClaims = true;
     this.fit();
   }
 

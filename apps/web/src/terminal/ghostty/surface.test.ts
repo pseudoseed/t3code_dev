@@ -616,8 +616,15 @@ describe("GhosttyTerminalSurface visibility", () => {
     connected = true;
     expect(resend()).toEqual([claim]);
     surface.setSharedGrid(own);
-    expect(resend()).toEqual([claim]);
 
+    // A reconnect queues the resend, then delivers the size another client took meanwhile.
+    onResize.mockClear();
+    surface.resendSize();
+    surface.setSharedGrid(larger);
+    vi.runOnlyPendingTimers();
+    expect(onResize.mock.calls).toEqual([claim]);
+
+    surface.setSharedGrid(own);
     surface.setSharedGrid(larger);
     expect({ cols: surface.cols, rows: surface.rows }).toEqual(larger);
     expect(resend()).toEqual([[own.cols, own.rows, true]]);
