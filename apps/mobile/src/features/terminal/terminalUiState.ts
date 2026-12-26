@@ -13,6 +13,21 @@ export interface TerminalUiStateTarget {
 
 const terminalGridSizeCache = new Map<string, TerminalGridSize>();
 
+// The full-screen route must close its suspended pane before popping on the last shell's exit.
+const expandedPanes = new Map<string, () => void>();
+
+export function registerExpandedPane(target: TerminalUiStateTarget, close: () => void) {
+  const key = terminalUiStateKey(target);
+  expandedPanes.set(key, close);
+  return () => {
+    if (expandedPanes.get(key) === close) expandedPanes.delete(key);
+  };
+}
+
+export function closeExpandedPane(target: TerminalUiStateTarget) {
+  expandedPanes.get(terminalUiStateKey(target))?.();
+}
+
 function terminalUiStateKey(target: TerminalUiStateTarget): string {
   return `${target.environmentId}:${target.threadId}:${target.terminalId}`;
 }

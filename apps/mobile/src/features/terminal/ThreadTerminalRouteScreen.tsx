@@ -93,8 +93,14 @@ import {
   resolveTerminalSessionLabel,
   type TerminalMenuSession,
 } from "./terminalMenu";
-import { cacheTerminalGridSize, getCachedTerminalGridSize } from "./terminalUiState";
+import {
+  cacheTerminalGridSize,
+  closeExpandedPane,
+  getCachedTerminalGridSize,
+} from "./terminalUiState";
 import { getKeyboardShowEpoch, subscribeKeyboardShowing } from "./terminalKeyboardShowing";
+
+export const terminalUsesModal = Platform.OS === "ios" && Platform.isPad;
 
 function TerminalHeader(props: {
   readonly subtitle: string;
@@ -106,6 +112,7 @@ function TerminalHeader(props: {
   readonly status: Parameters<typeof getTerminalStatusLabel>[0];
   readonly workspaceRoot: string;
   readonly onBack: (() => void) | undefined;
+  readonly onMaximize: (() => void) | undefined;
   readonly onCloseTerminal: () => void;
   readonly onDecreaseFontSize: () => void;
   readonly onIncreaseFontSize: () => void;
@@ -123,9 +130,11 @@ function TerminalHeader(props: {
     <AppBar
       title={gt({ context: "screen title" })`Terminal`}
       subtitle={props.subtitle}
-      onBack={props.onBack}
+      onClose={terminalUsesModal ? props.onBack : undefined}
+      closeAccessibilityLabel={gt`Exit full screen`}
+      onBack={terminalUsesModal ? undefined : props.onBack}
       backInSplitView={
-        props.onBack
+        !terminalUsesModal && props.onBack
           ? {
               accessibilityLabel: gt`Back to chat`,
               icon: "chevron.left",
@@ -145,7 +154,15 @@ function TerminalHeader(props: {
                 onPress: props.onCloseTerminal,
               },
             ]
-          : undefined
+          : props.onMaximize
+            ? [
+                {
+                  accessibilityLabel: gt`Expand`,
+                  icon: "arrow.up.left.and.arrow.down.right",
+                  onPress: props.onMaximize,
+                },
+              ]
+            : undefined
       }
       menus={
         props.isEnvironmentReady
@@ -374,18 +391,29 @@ export function ThreadTerminalScreen(props: {
   const explicitTerminalId = requestedTerminalId ?? bootstrapTerminalId;
   const terminalId = explicitTerminalId ?? DEFAULT_TERMINAL_ID;
   const gt = useGT();
+  const navigation = useNavigation();
 
   if (!selectedThread) {
-    if (!connectionsReady) {
-      return <LoadingScreen message={gt`Opening terminal…`} />;
-    }
-
     return (
       <View className="flex-1 bg-screen">
-        <EmptyState
-          title={gt`Thread unavailable`}
-          detail={gt`This terminal route needs an active thread and workspace.`}
-        />
+        {terminalUsesModal && !props.pane ? (
+          <AppBar
+            title={gt({ context: "screen title" })`Terminal`}
+            onClose={() => {
+              if (navigation.canGoBack()) navigation.goBack();
+              else navigation.dispatch(StackActions.replace("Home"));
+            }}
+            closeAccessibilityLabel={gt`Exit full screen`}
+          />
+        ) : null}
+        {connectionsReady ? (
+          <EmptyState
+            title={gt`Thread unavailable`}
+            detail={gt`This terminal route needs an active thread and workspace.`}
+          />
+        ) : (
+          <LoadingScreen message={gt`Opening terminal…`} />
+        )}
       </View>
     );
   }
@@ -522,6 +550,12 @@ function ThreadTerminal(props: {
         exitedTerminalId: terminalId,
       }),
     ...(props.pane ? { pane: props.pane } : {}),
+    onLastExit: () =>
+      closeExpandedPane({
+        environmentId: selectedThread.environmentId,
+        threadId: selectedThread.id,
+        terminalId,
+      }),
   });
   const [terminalSessionDriver] = useState(() =>
     terminalEnvironment.createSession({
@@ -975,6 +1009,11 @@ function ThreadTerminal(props: {
         }}
         workspaceRoot={selectedThreadProject.workspaceRoot}
         onBack={props.pane ? undefined : handleBack}
+        onMaximize={
+          props.pane && terminalUsesModal
+            ? () => navigation.navigate("ThreadTerminal", { ...params, terminalId })
+            : undefined
+        }
         onCloseTerminal={handleCloseTerminal}
         onDecreaseFontSize={handleDecreaseFontSize}
         onIncreaseFontSize={handleIncreaseFontSize}
