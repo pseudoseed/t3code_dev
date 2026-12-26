@@ -257,8 +257,44 @@ final class VTTerminalViewport: UIView {
     contentDidChange()
   }
 
-  func resize(font: UIFont, scale: CGFloat, sharedGrid: [Int]) -> (cols: Int, rows: Int) {
+  private static func cellSize(font: UIFont, scale: CGFloat) -> CGSize {
+    CGSize(
+      width: ceil(("M" as NSString).size(withAttributes: [.font: font]).width * scale) / scale,
+      height: ceil(font.lineHeight * scale) / scale)
+  }
+
+  /// The grid that fills this view at `font`, whatever grid is drawn.
+  func fittedGrid(font: UIFont, scale: CGFloat) -> (cols: Int, rows: Int) {
+    let cell = Self.cellSize(font: font, scale: scale)
+    return (
+      max(1, min(400, Int(bounds.width / cell.width))), max(1, min(200, Int(bounds.height / cell.height)))
+    )
+  }
+
+  /// `font`, shrunk until `cols` by `rows` fits this view.
+  private func shrunkFont(_ font: UIFont, cols: Int, rows: Int, scale: CGFloat) -> UIFont {
+    let cell = Self.cellSize(font: font, scale: scale)
+    var size = font.pointSize
+      * min(1, bounds.width / (CGFloat(cols) * cell.width), bounds.height / (CGFloat(rows) * cell.height))
+    // Cells round up to whole pixels, so the scaled size can still overflow.
+    while size > 1 {
+      let candidate = font.withSize(size)
+      let cell = Self.cellSize(font: candidate, scale: scale)
+      if CGFloat(cols) * cell.width <= bounds.width, CGFloat(rows) * cell.height <= bounds.height {
+        return candidate
+      }
+      size -= 0.25
+    }
+    return font.withSize(1)
+  }
+
+  func resize(font baseFont: UIFont, scale: CGFloat, sharedGrid: [Int]) {
     let previousCellSize = cellSize
+    let (cols, rows) = fittedGrid(font: baseFont, scale: scale)
+    let hasSharedGrid = sharedGrid.count == 2 && sharedGrid[0] > 0 && sharedGrid[1] > 0
+    let shared = hasSharedGrid ? (cols: sharedGrid[0], rows: sharedGrid[1]) : (cols: cols, rows: rows)
+    let shrinks = shared.cols > cols || shared.rows > rows
+    let font = shrinks ? shrunkFont(baseFont, cols: shared.cols, rows: shared.rows, scale: scale) : baseFont
     if font != self.font || styledFonts.isEmpty {
       self.font = font
       styledFonts = (0..<4).map { index in
@@ -270,14 +306,8 @@ final class VTTerminalViewport: UIView {
       }
       glyphCache = Array(repeating: [:], count: 4)
     }
-    cellSize = CGSize(
-      width: ceil(("M" as NSString).size(withAttributes: [.font: font]).width * scale) / scale,
-      height: ceil(font.lineHeight * scale) / scale)
-    let cols = max(1, min(400, Int(bounds.width / cellSize.width)))
-    let rows = max(1, min(200, Int(bounds.height / cellSize.height)))
-    let visibleGrid = CGSize(
-      width: sharedGrid.count == 2 && sharedGrid[0] > 0 ? min(sharedGrid[0], cols) : cols,
-      height: sharedGrid.count == 2 && sharedGrid[1] > 0 ? min(sharedGrid[1], rows) : rows)
+    cellSize = Self.cellSize(font: font, scale: scale)
+    let visibleGrid = CGSize(width: shared.cols, height: shared.rows)
     if let terminal, visibleGrid != grid || previousCellSize != cellSize || gridScale != scale {
       // A held frame was laid out for the old grid; the new one draws immediately, as in Ghostty.
       syncTimeout?.cancel()
@@ -290,7 +320,6 @@ final class VTTerminalViewport: UIView {
         UInt32((cellSize.width * scale).rounded()), UInt32((cellSize.height * scale).rounded()))
     }
     contentDidChange()
-    return (cols, rows)
   }
 
   func applyTheme(foreground: String, background: String, config: String) {

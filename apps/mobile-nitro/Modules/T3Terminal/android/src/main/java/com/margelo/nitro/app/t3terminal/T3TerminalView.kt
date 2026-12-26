@@ -59,7 +59,7 @@ class T3TerminalView(context: Context) : LinearLayout(context) {
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? =
       super.onCreateInputConnection(outAttrs)?.let { connection ->
         TerminalInputConnection(connection, sentText, { !readOnly }) { count ->
-          if (!readOnly) onInput?.invoke("\u007F".repeat(count))
+          if (!readOnly) sendInput("\u007F".repeat(count))
         }
       }
 
@@ -102,6 +102,9 @@ class T3TerminalView(context: Context) : LinearLayout(context) {
   private var cellSize = 0 to 0
   private var measuredCols = 0
   private var measuredRows = 0
+
+  // Sizes sent since the shared grid last matched one; the server's grid lags behind them.
+  private var reportedGrids: List<List<Int>> = emptyList()
   private var clearingInput = false
   private var imeBottomInsetPx = 0
 
@@ -150,6 +153,10 @@ class T3TerminalView(context: Context) : LinearLayout(context) {
     set(value) {
       if (field == value) return
       field = value
+      val latest = reportedGrids.lastOrNull()
+      if (latest != null && (latest == value || value !in reportedGrids)) {
+        reportedGrids = listOf(latest)
+      }
       applyGrid()
     }
 
@@ -232,7 +239,10 @@ class T3TerminalView(context: Context) : LinearLayout(context) {
   init {
     orientation = VERTICAL
     terminalCanvas.fontSizeSp = fontSize
-    terminalCanvas.onRequestKeyboard = { requestKeyboardFocus() }
+    terminalCanvas.onRequestKeyboard = {
+      claimGrid()
+      requestKeyboardFocus()
+    }
     terminalCanvas.onPasteText = { text -> if (!readOnly) onPaste?.invoke(text) }
     terminalCanvas.onScrollRows = { delta ->
       if (terminalHandle != 0L) {
@@ -418,10 +428,10 @@ class T3TerminalView(context: Context) : LinearLayout(context) {
     inputView.setPadding(0, 0, 0, 0)
     inputView.setOnEditorActionListener(
       TerminalEnterListener({ readOnly }) {
-        onInput?.invoke("\r")
+        sendInput("\r")
       },
     )
-    val navigationKeys = TerminalNavigationKeyListener { onInput?.invoke(it) }
+    val navigationKeys = TerminalNavigationKeyListener { sendInput(it) }
     inputView.setOnKeyListener { _, keyCode, event ->
       if (readOnly) return@setOnKeyListener true
       if (navigationKeys.onKey(inputView, keyCode, event)) return@setOnKeyListener true
@@ -430,7 +440,7 @@ class T3TerminalView(context: Context) : LinearLayout(context) {
       when {
         keyCode == KeyEvent.KEYCODE_DEL -> {
           sentText.removeCodePoints(1)
-          onInput?.invoke("\u007F")
+          sendInput("\u007F")
           true
         }
         event.hasModifiers(KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON) && keyCode == KeyEvent.KEYCODE_V -> {
@@ -441,16 +451,16 @@ class T3TerminalView(context: Context) : LinearLayout(context) {
           true
         }
         event.isCtrlPressed && keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z -> {
-          onInput?.invoke((keyCode - KeyEvent.KEYCODE_A + 1).toChar().toString())
+          sendInput((keyCode - KeyEvent.KEYCODE_A + 1).toChar().toString())
           true
         }
         ctrlOnly && keyCode == KeyEvent.KEYCODE_SLASH -> {
-          onInput?.invoke("\u001F")
+          sendInput("\u001F")
           true
         }
         ctrlOnly && keyCode in KeyEvent.KEYCODE_2..KeyEvent.KEYCODE_8 -> {
           val controls = "\u0000\u001B\u001C\u001D\u001E\u001F\u007F"
-          onInput?.invoke(controls[keyCode - KeyEvent.KEYCODE_2].toString())
+          sendInput(controls[keyCode - KeyEvent.KEYCODE_2].toString())
           true
         }
         else -> false
@@ -466,7 +476,7 @@ class T3TerminalView(context: Context) : LinearLayout(context) {
           if (start < end) {
             val insertedText = s.subSequence(start, end).toString()
             sentText.append(insertedText)
-            onInput?.invoke(insertedText)
+            sendInput(insertedText)
           }
         }
 
@@ -594,25 +604,31 @@ class T3TerminalView(context: Context) : LinearLayout(context) {
 
   private fun emitResize() {
     if (width <= 0 || height <= 0 || terminalCanvas.width <= 0 || terminalCanvas.height <= 0) return
-    val nextCols = (terminalCanvas.usableWidth() / terminalCanvas.cellWidthPx)
+    val nextCols = (terminalCanvas.usableWidth() / terminalCanvas.baseCellWidthPx)
       .toInt()
       .coerceIn(2, 400)
-    val nextRows = (terminalCanvas.usableHeight() / terminalCanvas.cellHeightPx)
+    val nextRows = (terminalCanvas.usableHeight() / terminalCanvas.baseCellHeightPx)
       .toInt()
       .coerceIn(2, 200)
     if (nextCols != measuredCols || nextRows != measuredRows) {
       measuredCols = nextCols
       measuredRows = nextRows
-      onResize?.invoke(measuredCols, measuredRows)
+      reportSize()
     }
     applyGrid()
   }
 
+  // The server's grid lags a local resize; clamp then, so the text does not shrink meanwhile.
+  private fun drawnGrid(): List<Int> = when {
+    sharedGrid.size != 2 -> listOf(measuredCols, measuredRows)
+    sharedGrid !in reportedGrids -> sharedGrid
+    else -> listOf(minOf(sharedGrid[0], measuredCols), minOf(sharedGrid[1], measuredRows))
+  }
+
   private fun applyGrid() {
     if (measuredCols <= 0 || measuredRows <= 0) return
-    val shared = sharedGrid.takeIf { it.size == 2 && it[0] > 0 && it[1] > 0 }
-    val nextCols = shared?.get(0)?.coerceAtMost(measuredCols) ?: measuredCols
-    val nextRows = shared?.get(1)?.coerceAtMost(measuredRows) ?: measuredRows
+    val (nextCols, nextRows) = drawnGrid()
+    terminalCanvas.fitGrid(nextCols, nextRows)
     val nextCellSize = terminalCanvas.cellWidthPx.toInt() to terminalCanvas.cellHeightPx.toInt()
     if (nextCols == cols && nextRows == rows && nextCellSize == cellSize && terminalHandle != 0L) {
       return
@@ -677,6 +693,23 @@ class T3TerminalView(context: Context) : LinearLayout(context) {
     if (!readOnly && response.isNotEmpty()) {
       onInput?.invoke(String(response, Charsets.UTF_8))
     }
+  }
+
+  // The client in use owns the PTY size, so acting here takes it back from another client.
+  // Reporting an unchanged size is what tells JS that the user acted.
+  private fun claimGrid() {
+    if (readOnly || sharedGrid.size != 2 || measuredCols <= 0) return
+    if (sharedGrid != listOf(measuredCols, measuredRows)) reportSize()
+  }
+
+  private fun reportSize() {
+    reportedGrids = (reportedGrids + listOf(listOf(measuredCols, measuredRows))).takeLast(8)
+    onResize?.invoke(measuredCols, measuredRows)
+  }
+
+  private fun sendInput(data: String) {
+    claimGrid()
+    onInput?.invoke(data)
   }
 
   private fun requestKeyboardFocus() {

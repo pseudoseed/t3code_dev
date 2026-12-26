@@ -32,7 +32,7 @@ class T3TerminalView(context: Context, appContext: AppContext) : ExpoView(contex
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? =
       super.onCreateInputConnection(outAttrs)?.let { connection ->
         TerminalInputConnection(connection, sentText, { !readOnly }) { count ->
-          if (!readOnly) onInput(mapOf("data" to "\u007F".repeat(count)))
+          if (!readOnly) sendInput("\u007F".repeat(count))
         }
       }
   }
@@ -72,6 +72,9 @@ class T3TerminalView(context: Context, appContext: AppContext) : ExpoView(contex
   private var cellSize = 0 to 0
   private var measuredCols = 0
   private var measuredRows = 0
+
+  // Sizes sent since the shared grid last matched one; the server's grid lags behind them.
+  private var reportedGrids: List<List<Int>> = emptyList()
   private var clearingInput = false
   private var isCleanedUp = false
   private var backgroundColorValue = Color.parseColor("#24292E")
@@ -117,13 +120,16 @@ class T3TerminalView(context: Context, appContext: AppContext) : ExpoView(contex
   var appearanceScheme: String = "dark"
 
   // The PTY grid shared by every attached client, or empty before the server reports one.
-  // The terminal draws this grid, clamped to the view's own fit (the server's grid lags a
-  // local resize, and read-only observers never constrain it), so its wrapping and cursor
-  // match the PTY; the view's own fit still goes out through onResize.
+  // The terminal draws this grid, with smaller text when it is larger than the view, so its
+  // wrapping and cursor match the PTY; the view's own fit still goes out through onResize.
   var sharedGrid: List<Int> = emptyList()
     set(value) {
       if (field == value) return
       field = value
+      val latest = reportedGrids.lastOrNull()
+      if (latest != null && (latest == value || value !in reportedGrids)) {
+        reportedGrids = listOf(latest)
+      }
       applyGrid()
     }
 
@@ -186,7 +192,10 @@ class T3TerminalView(context: Context, appContext: AppContext) : ExpoView(contex
 
   init {
     terminalCanvas.fontSizeSp = fontSize
-    terminalCanvas.onRequestKeyboard = { requestKeyboardFocus() }
+    terminalCanvas.onRequestKeyboard = {
+      claimGrid()
+      requestKeyboardFocus()
+    }
     terminalCanvas.onScrollRows = { delta ->
       if (terminalHandle != 0L) {
         GhosttyBridge.nativeScroll(terminalHandle, delta)
@@ -293,10 +302,10 @@ class T3TerminalView(context: Context, appContext: AppContext) : ExpoView(contex
     inputView.setOnEditorActionListener(
       TerminalEnterListener({ readOnly }) {
         // Enter must send CR: raw-mode TUIs treat LF as Ctrl+J (insert newline).
-        onInput(mapOf("data" to "\r"))
+        sendInput("\r")
       },
     )
-    val navigationKeys = TerminalNavigationKeyListener { onInput(mapOf("data" to it)) }
+    val navigationKeys = TerminalNavigationKeyListener { sendInput(it) }
     inputView.setOnKeyListener { _, keyCode, event ->
       if (readOnly) return@setOnKeyListener true
       if (navigationKeys.onKey(inputView, keyCode, event)) return@setOnKeyListener true
@@ -305,22 +314,20 @@ class T3TerminalView(context: Context, appContext: AppContext) : ExpoView(contex
       when {
         keyCode == KeyEvent.KEYCODE_DEL -> {
           sentText.removeCodePoints(1)
-          onInput(mapOf("data" to "\u007F"))
+          sendInput("\u007F")
           true
         }
         event.isCtrlPressed && keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z -> {
-          onInput(
-            mapOf("data" to (keyCode - KeyEvent.KEYCODE_A + 1).toChar().toString()),
-          )
+          sendInput((keyCode - KeyEvent.KEYCODE_A + 1).toChar().toString())
           true
         }
         ctrlOnly && keyCode == KeyEvent.KEYCODE_SLASH -> {
-          onInput(mapOf("data" to "\u001F"))
+          sendInput("\u001F")
           true
         }
         ctrlOnly && keyCode in KeyEvent.KEYCODE_2..KeyEvent.KEYCODE_8 -> {
           val controls = "\u0000\u001B\u001C\u001D\u001E\u001F\u007F"
-          onInput(mapOf("data" to controls[keyCode - KeyEvent.KEYCODE_2].toString()))
+          sendInput(controls[keyCode - KeyEvent.KEYCODE_2].toString())
           true
         }
         else -> false
@@ -337,7 +344,7 @@ class T3TerminalView(context: Context, appContext: AppContext) : ExpoView(contex
           if (start < end) {
             val insertedText = s.subSequence(start, end).toString()
             sentText.append(insertedText)
-            onInput(mapOf("data" to insertedText))
+            sendInput(insertedText)
           }
         }
 
@@ -362,26 +369,32 @@ class T3TerminalView(context: Context, appContext: AppContext) : ExpoView(contex
     ) {
       return
     }
-    val nextCols = (terminalCanvas.usableWidth() / terminalCanvas.cellWidthPx)
+    val nextCols = (terminalCanvas.usableWidth() / terminalCanvas.baseCellWidthPx)
       .toInt()
       .coerceIn(2, 400)
-    val nextRows = (terminalCanvas.usableHeight() / terminalCanvas.cellHeightPx)
+    val nextRows = (terminalCanvas.usableHeight() / terminalCanvas.baseCellHeightPx)
       .toInt()
       .coerceIn(2, 200)
     if (nextCols != measuredCols || nextRows != measuredRows) {
       measuredCols = nextCols
       measuredRows = nextRows
-      onResize(mapOf("cols" to measuredCols, "rows" to measuredRows))
+      reportSize()
     }
     applyGrid()
+  }
+
+  // The server's grid lags a local resize; clamp then, so the text does not shrink meanwhile.
+  private fun drawnGrid(): List<Int> = when {
+    sharedGrid.size != 2 -> listOf(measuredCols, measuredRows)
+    sharedGrid !in reportedGrids -> sharedGrid
+    else -> listOf(minOf(sharedGrid[0], measuredCols), minOf(sharedGrid[1], measuredRows))
   }
 
   @Suppress("ComplexCondition")
   private fun applyGrid() {
     if (measuredCols <= 0 || measuredRows <= 0 || isCleanedUp) return
-    val shared = sharedGrid.takeIf { it.size == 2 && it[0] > 0 && it[1] > 0 }
-    val nextCols = shared?.get(0)?.coerceAtMost(measuredCols) ?: measuredCols
-    val nextRows = shared?.get(1)?.coerceAtMost(measuredRows) ?: measuredRows
+    val (nextCols, nextRows) = drawnGrid()
+    terminalCanvas.fitGrid(nextCols, nextRows)
     val nextCellSize = terminalCanvas.cellWidthPx.toInt() to terminalCanvas.cellHeightPx.toInt()
     if (nextCols == cols && nextRows == rows && nextCellSize == cellSize && terminalHandle != 0L) {
       return
@@ -493,6 +506,23 @@ class T3TerminalView(context: Context, appContext: AppContext) : ExpoView(contex
     if (!readOnly && response.isNotEmpty()) {
       onInput(mapOf("data" to String(response, Charsets.UTF_8)))
     }
+  }
+
+  // The client in use owns the PTY size, so acting here takes it back from another client.
+  // Reporting an unchanged size is what tells JS that the user acted.
+  private fun claimGrid() {
+    if (readOnly || sharedGrid.size != 2 || measuredCols <= 0) return
+    if (sharedGrid != listOf(measuredCols, measuredRows)) reportSize()
+  }
+
+  private fun reportSize() {
+    reportedGrids = (reportedGrids + listOf(listOf(measuredCols, measuredRows))).takeLast(8)
+    onResize(mapOf("cols" to measuredCols, "rows" to measuredRows))
+  }
+
+  private fun sendInput(data: String) {
+    claimGrid()
+    onInput(mapOf("data" to data))
   }
 
   private fun requestKeyboardFocus() {

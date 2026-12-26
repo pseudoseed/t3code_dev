@@ -100,7 +100,7 @@ const createFakeSurface = (options: GhosttyTerminalSurfaceOptions): object =>
       // The real surface re-reports its measured grid.
       resendSize: () => {
         const size = fixture.reportedSize;
-        if (size) fixture.surfaceOptions.at(-1)!.onResize(size.cols, size.rows);
+        if (size) fixture.surfaceOptions.at(-1)!.onResize(size.cols, size.rows, false);
       },
     },
     {

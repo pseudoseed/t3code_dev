@@ -216,8 +216,8 @@ export class TerminalManager extends Context.Service<
     readonly getShell: (input: TerminalObserveInput) => Effect.Effect<string, TerminalError>;
 
     /**
-     * Attached viewers share one PTY sized to the smallest of them, so a narrow client
-     * still sees the whole TUI. Streams and resizes with the same `viewerId` (one client
+     * Attached viewers share one PTY sized to the one that last attached or resized. A viewer
+     * without `fitsLargerGrid` still caps it. Streams and resizes with the same `viewerId` (one client
      * connection) count as one viewer; streams without one are each their own viewer.
      */
     readonly attachStream: (
@@ -378,6 +378,7 @@ interface TerminalSessionState {
   inputCount: number;
   cols: number;
   rows: number;
+  gridOwner: { readonly id: string; readonly capped: boolean } | undefined;
   process: PtyAdapter.PtyProcess | null;
   shell: string | null;
   unsubscribeData: (() => void) | null;
@@ -400,6 +401,7 @@ interface TerminalGrid {
 interface TerminalViewer {
   streams: number;
   grid: TerminalGrid | null;
+  fitsLargerGrid: boolean;
   answersQueries: boolean;
   /** Output streams that overflowed and have not resumed; such a viewer misses queries. */
   behindStreams: number;
@@ -2750,7 +2752,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   const terminalViewers = new Map<string, Map<string, TerminalViewer>>();
   let anonymousViewerCount = 0;
 
-  const retainViewer = (sessionKey: string, viewerId: string, grid: TerminalGrid | null) => {
+  const retainViewer = (
+    sessionKey: string,
+    viewerId: string,
+    grid: TerminalGrid | null,
+    input: Pick<TerminalAttachInput, "fitsLargerGrid" | "resume">,
+  ) => {
     let viewers = terminalViewers.get(sessionKey);
     if (!viewers) {
       viewers = new Map();
@@ -2762,11 +2769,23 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
       // After a viewer's first size, resizes own it; attach retries resend the original size.
       viewer.grid ??= grid;
     } else {
-      viewers.set(viewerId, { streams: 1, grid, answersQueries: false, behindStreams: 0 });
+      const added: TerminalViewer = {
+        streams: 1,
+        grid,
+        fitsLargerGrid: input.fitsLargerGrid ?? false,
+        answersQueries: false,
+        behindStreams: 0,
+      };
+      // Coming back from a dropped connection is not use, so it ranks below everyone attached.
+      if (input.resume) {
+        terminalViewers.set(sessionKey, new Map([[viewerId, added], ...viewers]));
+      } else {
+        viewers.set(viewerId, added);
+      }
     }
   };
 
-  /** Returns whether the viewer left, which can grow the shared grid. */
+  /** Returns whether the viewer left, which can change the shared grid. */
   const releaseViewer = (sessionKey: string, viewerId: string) => {
     const viewers = terminalViewers.get(sessionKey);
     const viewer = viewers?.get(viewerId);
@@ -2792,19 +2811,69 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     return true;
   };
 
-  // The smallest attached viewer bounds each axis, so every viewer can draw the whole grid.
-  const sharedViewerGrid = (sessionKey: string): TerminalGrid | null => {
-    let shared: TerminalGrid | null = null;
-    for (const viewer of terminalViewers.get(sessionKey)?.values() ?? []) {
-      if (!viewer.grid) continue;
-      shared = shared
-        ? {
-            cols: Math.min(shared.cols, viewer.grid.cols),
-            rows: Math.min(shared.rows, viewer.grid.rows),
-          }
-        : viewer.grid;
+  // Viewers are ordered by when they last claimed the size, so the last one with a grid owns it.
+  const setViewerGrid = (
+    sessionKey: string,
+    viewerId: string,
+    grid: TerminalGrid,
+    claims: boolean,
+  ) => {
+    const viewers = terminalViewers.get(sessionKey);
+    const viewer = viewers?.get(viewerId);
+    if (!viewers || !viewer) return false;
+    viewer.grid = grid;
+    if (claims) {
+      viewers.delete(viewerId);
+      viewers.set(viewerId, viewer);
     }
-    return shared;
+    return true;
+  };
+
+  const sharedViewerGrid = (sessionKey: string) => {
+    let shared: TerminalGrid | null = null;
+    let ownerId: string | undefined;
+    let maxCols = Infinity;
+    let maxRows = Infinity;
+    for (const [id, { grid, fitsLargerGrid }] of terminalViewers.get(sessionKey) ?? []) {
+      if (!grid) continue;
+      shared = grid;
+      ownerId = fitsLargerGrid ? id : undefined;
+      if (fitsLargerGrid) continue;
+      maxCols = Math.min(maxCols, grid.cols);
+      maxRows = Math.min(maxRows, grid.rows);
+    }
+    return (
+      shared && {
+        owner:
+          ownerId === undefined
+            ? undefined
+            : { id: ownerId, capped: shared.cols > maxCols || shared.rows > maxRows },
+        cols: Math.min(shared.cols, maxCols),
+        rows: Math.min(shared.rows, maxRows),
+      }
+    );
+  };
+
+  const withGridOwnership = (
+    input: TerminalAttachInput,
+    viewerId: string,
+    listener: (event: TerminalAttachStreamEvent) => Effect.Effect<void>,
+  ) => {
+    if (!input.fitsLargerGrid) return listener;
+    const key = toSessionKey(input.threadId, input.terminalId);
+    const role = () => {
+      const owner = sharedViewerGrid(key)?.owner;
+      return owner?.id !== viewerId ? "viewer" : owner.capped ? "capped" : "owner";
+    };
+    return (event: TerminalAttachStreamEvent) => {
+      if ("snapshot" in event) {
+        return listener({ ...event, snapshot: { ...event.snapshot, gridRole: role() } });
+      }
+      if (event.type === "activity" && event.cols !== undefined) {
+        return listener({ ...event, gridRole: role() });
+      }
+      return listener(event);
+    };
   };
 
   /** Attached viewers own the size; a caller's own size only applies when none has reported one. */
@@ -2826,10 +2895,17 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     cols: number,
     rows: number,
   ) {
-    yield* resizePtyProcess(session, process, cols, rows);
-    session.cols = cols;
-    session.rows = rows;
-    session.updatedAt = yield* nowIso;
+    const owner = sharedViewerGrid(toSessionKey(session.threadId, session.terminalId))?.owner;
+    if (cols !== session.cols || rows !== session.rows) {
+      yield* resizePtyProcess(session, process, cols, rows);
+      session.cols = cols;
+      session.rows = rows;
+      session.updatedAt = yield* nowIso;
+    } else if (session.gridOwner?.id === owner?.id && session.gridOwner?.capped === owner?.capped) {
+      return;
+    }
+    // Equal-sized clients can trade ownership without a PTY resize.
+    session.gridOwner = owner;
     const eventStamp = advanceEventSequence(session);
     yield* publishEvent({
       type: "activity",
@@ -2848,14 +2924,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     if (Option.isNone(session)) return;
     const process = session.value.process;
     const shared = sharedViewerGrid(toSessionKey(threadId, terminalId));
-    if (
-      !process ||
-      session.value.status !== "running" ||
-      !shared ||
-      (shared.cols === session.value.cols && shared.rows === session.value.rows)
-    ) {
-      return;
-    }
+    if (!process || session.value.status !== "running" || !shared) return;
     yield* resizeSession(session.value, process, shared.cols, shared.rows);
   });
 
@@ -4156,6 +4225,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
         inputCount: 0,
         cols,
         rows,
+        gridOwner: sharedViewerGrid(sessionKey)?.owner,
         process: null,
         shell: null,
         unsubscribeData: null,
@@ -4331,11 +4401,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
       );
     }
 
-    if (
-      session.process &&
-      session.status === "running" &&
-      (session.cols !== targetCols || session.rows !== targetRows)
-    ) {
+    if (session.process && session.status === "running") {
       yield* resizeSession(session, session.process, targetCols, targetRows);
     }
 
@@ -4490,12 +4556,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
 
   /** Retains `viewer` and returns its release, which runs at most once. */
   const retainViewerOnce = (
-    input: TerminalObserveInput,
+    input: TerminalAttachInput,
     viewer: string,
     grid: TerminalGrid | null,
   ) => {
     const sessionKey = toSessionKey(input.threadId, input.terminalId);
-    retainViewer(sessionKey, viewer, grid);
+    retainViewer(sessionKey, viewer, grid, input);
     let retained = true;
     return () => {
       if (!retained) return;
@@ -4527,7 +4593,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     return streamSession(
       input,
       initial,
-      listener,
+      withGridOwnership(input, viewer, listener),
       registerCleanup &&
         ((stop) =>
           registerCleanup(() => {
@@ -4657,7 +4723,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
             (listener, registerCleanup) =>
               Effect.suspend(() => {
                 setBehind(false);
-                return resyncSession(input, listener, stopsBehind(registerCleanup), delivered);
+                return resyncSession(
+                  input,
+                  withGridOwnership(input, viewerId, listener),
+                  stopsBehind(registerCleanup),
+                  delivered,
+                );
               }),
           ).pipe(
             Stream.map((event) => {
@@ -4984,10 +5055,15 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     viewerId: string | undefined,
   ) {
     const sessionKey = toSessionKey(input.threadId, input.terminalId);
-    const viewer =
-      viewerId === undefined ? undefined : terminalViewers.get(sessionKey)?.get(viewerId);
-    if (viewer) {
-      viewer.grid = { cols: input.cols, rows: input.rows };
+    if (
+      viewerId !== undefined &&
+      setViewerGrid(
+        sessionKey,
+        viewerId,
+        { cols: input.cols, rows: input.rows },
+        !input.restatesSize,
+      )
+    ) {
       return yield* applySharedGrid(input.threadId, input.terminalId);
     }
     // A caller that is not attached cannot override the viewers that are.

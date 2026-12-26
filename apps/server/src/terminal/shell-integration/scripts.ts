@@ -29,15 +29,15 @@ if [[ -z "\${__t3code_integration_loaded:-}" ]]; then
   __t3code_integration_loaded=1
   builtin autoload -Uz add-zsh-hook
 
+  __t3code_prompt_marker=$'%{\\033]133;B\\007%}'
+
   # Only replace stock zsh/macOS prompts. User themes still own their prompt.
-  # Native zsh color escapes have zero display width, so ZLE wraps correctly.
   case "$PS1" in
     '%n@%m %1~ %# ' | '%m%# ')
-      PS1=$'\\n%F{cyan}%n@%m%f %F{blue}%B%~%b%f\\n%F{blue}%#%f '
+      __t3code_stock_prompt="%F{blue}%#%f $__t3code_prompt_marker"
+      PS1=$__t3code_stock_prompt
       ;;
   esac
-
-  __t3code_prompt_marker=$'%{\\033]133;B\\007%}'
 
   __t3code_mark_prompt() {
     # Prompt frameworks (starship, powerlevel10k) rebuild PS1 on every precmd.
@@ -56,6 +56,11 @@ if [[ -z "\${__t3code_integration_loaded:-}" ]]; then
     fi
     __t3code_mark_prompt
     builtin printf '\\033]133;A;redraw=last\\007'
+    # Ghostty reflows the directory on resize. If ZLE also redraws it using
+    # the old line count, it erases command output when the pane widens.
+    if [[ "$PS1" == "\${__t3code_stock_prompt:-}" ]]; then
+      builtin print -Pr -- $'\\n%F{cyan}%n@%m%f %F{blue}%B%~%b%f'
+    fi
   }
 
   __t3code_preexec() {

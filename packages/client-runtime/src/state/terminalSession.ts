@@ -29,6 +29,12 @@ export { DEFAULT_MAX_TERMINAL_BUFFER_BYTES } from "@t3tools/contracts/terminal";
 export interface TerminalGrid {
   readonly cols: number;
   readonly rows: number;
+  readonly gridRole?: TerminalSessionSnapshot["gridRole"];
+}
+
+/** The owner fits locally as the keyboard moves, without waiting for a server round trip. */
+export function nativeTerminalGrid(grid: TerminalGrid | null | undefined) {
+  return grid?.gridRole === "owner" ? null : grid;
 }
 
 export interface TerminalSessionState {
@@ -156,12 +162,14 @@ function terminalBufferStateFromSnapshot(
 
 function nextGrid(
   current: TerminalGrid | null,
-  source: { readonly cols?: number | undefined; readonly rows?: number | undefined },
+  source: Pick<TerminalSessionSnapshot, "cols" | "rows" | "gridRole">,
 ): TerminalGrid | null {
   if (source.cols === undefined || source.rows === undefined) return current;
-  return current?.cols === source.cols && current.rows === source.rows
+  return current?.cols === source.cols &&
+    current.rows === source.rows &&
+    current.gridRole === source.gridRole
     ? current
-    : { cols: source.cols, rows: source.rows };
+    : { cols: source.cols, rows: source.rows, gridRole: source.gridRole };
 }
 
 function latestTimestamp(left: string | null, right: string | null): string | null {

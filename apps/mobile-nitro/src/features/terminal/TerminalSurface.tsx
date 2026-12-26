@@ -1,4 +1,8 @@
-import type { TerminalGrid, TerminalOutputState } from "@t3tools/client-runtime/state/terminal";
+import {
+  nativeTerminalGrid,
+  type TerminalGrid,
+  type TerminalOutputState,
+} from "@t3tools/client-runtime/state/terminal";
 import { T3TerminalView } from "app-t3terminal";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { registerView, type SharedViewProps, viewPropsSetters } from "nitro-ui-renderer";
@@ -93,6 +97,8 @@ interface TerminalEvents {
   readonly onResize: (size: { readonly cols: number; readonly rows: number }) => void;
   readonly onCapture: (text: string) => void;
   readonly onAccessoryAction: (key: string) => void;
+  /** The user acted here while the shell has another client's size. */
+  readonly onClaimSize: () => void;
 }
 
 /**
@@ -130,7 +136,16 @@ export function TerminalSurface(
     setView(native);
     native.setOnInput((data) => events.current.onInput(data));
     native.setOnPaste((text) => events.current.onPaste(text));
-    native.setOnResize((cols, rows) => events.current.onResize({ cols, rows }));
+    let measured: TerminalGrid | null = null;
+    native.setOnResize((cols, rows) => {
+      // The view repeats an unchanged size only to claim it.
+      if (measured?.cols === cols && measured.rows === rows) {
+        events.current.onClaimSize();
+        return;
+      }
+      measured = { cols, rows };
+      events.current.onResize(measured);
+    });
     native.setOnCapture((text) => events.current.onCapture(text));
     native.setOnAccessoryAction((key) => events.current.onAccessoryAction(key));
     return () => {
@@ -170,6 +185,7 @@ export function TerminalSurface(
     [view],
   );
 
+  const shared = nativeTerminalGrid(props.grid);
   return (
     <NativeTerminal
       layout={{ flex: 1 }}
@@ -182,8 +198,8 @@ export function TerminalSurface(
       appearanceScheme={props.appearance}
       themeConfig={buildGhosttyThemeConfig(props.theme)}
       terminalBackground={props.theme.background}
-      sharedCols={props.grid?.cols ?? 0}
-      sharedRows={props.grid?.rows ?? 0}
+      sharedCols={shared?.cols ?? 0}
+      sharedRows={shared?.rows ?? 0}
       captureRequest={props.captureRequest}
       accessoryJson={props.accessory.length === 0 ? "" : JSON.stringify(props.accessory)}
       ref={attach}

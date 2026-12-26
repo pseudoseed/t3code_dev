@@ -7,12 +7,14 @@ On phones, the terminal opens as its own screen. The terminal menu in the header
 between the thread’s shells, opens another one, and changes the text size. Use the back button
 to return to the chat.
 
-On iPad, open the terminal beside chat or dock it below. Use the tabs to switch shells and the
-plus button to create another. Narrower iPad windows use the bottom dock. You can expand a terminal
-to full screen, then choose **Show terminal with chat** in the terminal menu to restore the split.
-Closing the pane keeps
-its shells running; closing a tab ends that shell. Shells are shared with desktop when both
-clients connect to the same environment and thread.
+On iPad, the terminal opens beside chat when the window is wide enough. Tap **Expand** in the
+terminal header to use the whole window. Tap **Exit full screen** to return to the split.
+Narrow windows open the terminal full screen. The terminal menu switches shells, opens new ones
+and changes the text size. Closing the pane keeps the shell running.
+
+Devices connected to the same environment and thread share the shell. It takes the size of the
+device you are using. On your other devices the text shrinks to fit. Tap or type in the terminal
+there to bring it back to that device's size.
 
 On iOS, long-press a word to select it, then drag the handles to change the selection. Tap the
 selection for Copy, Paste and Select All. Selected text stays selected while new output arrives.

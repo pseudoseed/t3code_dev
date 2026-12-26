@@ -64,10 +64,12 @@ function setup(fallbackTerminalId: string | null) {
     },
   };
   let exitNavigation!: ReturnType<typeof useTerminalExitNavigation>;
+  const onLastExit = vi.fn(() => state.routes.at(-1)?.name);
   function Probe() {
     const value = useTerminalExitNavigation({
       ...thread,
       readFallbackTerminalId: () => fallbackTerminalId,
+      onLastExit,
     });
     useLayoutEffect(() => {
       exitNavigation = value;
@@ -78,6 +80,7 @@ function setup(fallbackTerminalId: string | null) {
   act(() => root.render(<Probe />));
   return {
     exitNavigation,
+    onLastExit,
     routes: () => state.routes.map((route) => [route.name, route.params]),
     openFiles: () => apply(StackActions.push("ThreadFiles", thread)),
     returnToTerminal: () => {
@@ -95,6 +98,7 @@ it("leaves the screen on top alone when a terminal behind it exits, then goes ba
   screen.openFiles();
 
   screen.exitNavigation.exited();
+  expect(screen.onLastExit).not.toHaveBeenCalled();
   expect(screen.routes()).toEqual([
     ["Thread", thread],
     ["ThreadTerminal", { ...thread, terminalId: "second" }],
@@ -102,5 +106,16 @@ it("leaves the screen on top alone when a terminal behind it exits, then goes ba
   ]);
 
   screen.returnToTerminal();
+  expect(screen.onLastExit).toHaveReturnedWith("ThreadTerminal");
   expect(screen.routes()).toEqual([["Thread", thread]]);
+});
+
+it("keeps the pane open when another shell takes over the expanded screen", () => {
+  using screen = setup("first");
+  screen.exitNavigation.exited();
+  expect(screen.onLastExit).not.toHaveBeenCalled();
+  expect(screen.routes()).toEqual([
+    ["Thread", thread],
+    ["ThreadTerminal", { ...thread, terminalId: "first" }],
+  ]);
 });

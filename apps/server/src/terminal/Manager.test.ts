@@ -11,6 +11,7 @@ import {
   TERMINAL_BRACKETED_PASTE_START,
   TERMINAL_BRACKETED_PASTE_END,
   TerminalCwdNotFoundError,
+  TerminalAttachInput,
   TerminalAttachStreamEvent,
   retainedTerminalHistory,
   terminalSequenceEnd,
@@ -780,8 +781,6 @@ it.layer(
     }),
   );
 
-  // Which client owns the shared PTY size is left open by the issue, so this only asserts
-  // that every attached renderer is told the grid the PTY actually has.
   it.effect("tells every attached stream the shared PTY size when attaches disagree", () =>
     Effect.gen(function* () {
       const { manager, ptyAdapter } = yield* createManager();
@@ -861,6 +860,104 @@ it.layer(
       stopNarrow();
       yield* Deferred.await(restored);
       expect(process.resizeCalls.at(-1)).toEqual({ cols: 130, rows: 15 });
+    }),
+  );
+
+  it.effect("tells equal-sized viewers who controls the grid without resizing the PTY", () =>
+    Effect.gen(function* () {
+      const { manager, ptyAdapter } = yield* createManager();
+      const input = { ...openInput({ cols: 82, rows: 60 }), fitsLargerGrid: true };
+      const events: TerminalAttachStreamEvent[] = [];
+      const stop = yield* manager.attachStream(
+        input,
+        (event) =>
+          Effect.sync(() => {
+            events.push(event);
+          }),
+        undefined,
+        "first",
+      );
+      yield* Effect.addFinalizer(() => Effect.sync(stop));
+      const other = yield* manager.attachStream(input, () => Effect.void, undefined, "second");
+      yield* Effect.addFinalizer(() => Effect.sync(other));
+
+      expect(events[0]).toMatchObject({ type: "snapshot", snapshot: { gridRole: "owner" } });
+      expect(events.at(-1)).toMatchObject({ type: "activity", gridRole: "viewer" });
+      yield* manager.resize(
+        {
+          threadId: input.threadId,
+          terminalId: input.terminalId,
+          cols: 82,
+          rows: 60,
+        },
+        "first",
+      );
+      expect(events.at(-1)).toMatchObject({ type: "activity", gridRole: "owner" });
+      expect(ptyAdapter.processes[0]!.resizeCalls).toEqual([]);
+    }),
+  );
+
+  it.effect("sizes the PTY to the viewer in use and hands it back when that viewer leaves", () =>
+    Effect.gen(function* () {
+      const { manager, ptyAdapter } = yield* createManager();
+      const desktopGrid = { cols: 232, rows: 14 };
+      const tabletGrid = { cols: 82, rows: 60 };
+      const restored = yield* Deferred.make<void>();
+      let tabletLeft = false;
+      const attach = (
+        viewerId: string,
+        grid: { readonly cols: number; readonly rows: number },
+        flags: Pick<TerminalAttachInput, "fitsLargerGrid" | "resume">,
+        listener: (event: TerminalAttachStreamEvent) => Effect.Effect<void> = () => Effect.void,
+      ) => manager.attachStream({ ...openInput(grid), ...flags }, listener, undefined, viewerId);
+      const claim = (viewerId: string, grid: { readonly cols: number; readonly rows: number }) =>
+        manager.resize(
+          { threadId: "thread-1", terminalId: DEFAULT_TERMINAL_ID, ...grid },
+          viewerId,
+        );
+
+      const stopDesktop = yield* attach("desktop", desktopGrid, { fitsLargerGrid: true }, (event) =>
+        tabletLeft && event.type === "activity" && event.rows === desktopGrid.rows
+          ? Deferred.succeed(restored, undefined).pipe(Effect.asVoid)
+          : Effect.void,
+      );
+      yield* Effect.addFinalizer(() => Effect.sync(stopDesktop));
+      const stopTablet = yield* attach("tablet", tabletGrid, { fitsLargerGrid: true });
+      const lastSize = () => ptyAdapter.processes[0]!.resizeCalls.at(-1);
+      expect(lastSize()).toEqual(tabletGrid);
+
+      yield* claim("desktop", desktopGrid);
+      expect(lastSize()).toEqual(desktopGrid);
+      yield* claim("tablet", tabletGrid);
+      yield* manager.resize(
+        {
+          threadId: "thread-1",
+          terminalId: DEFAULT_TERMINAL_ID,
+          ...desktopGrid,
+          restatesSize: true,
+        },
+        "desktop",
+      );
+      expect(lastSize()).toEqual(tabletGrid);
+
+      const stopReconnected = yield* attach(
+        "reconnected",
+        { cols: 200, rows: 20 },
+        { fitsLargerGrid: true, resume: true },
+      );
+      expect(lastSize()).toEqual(tabletGrid);
+      stopReconnected();
+
+      // A client that clips a larger grid still bounds it.
+      const stopOlder = yield* attach("older", { cols: 54, rows: 90 }, {});
+      yield* claim("tablet", tabletGrid);
+      expect(lastSize()).toEqual({ cols: 54, rows: 60 });
+      stopOlder();
+
+      tabletLeft = true;
+      stopTablet();
+      yield* Deferred.await(restored);
+      expect(lastSize()).toEqual(desktopGrid);
     }),
   );
 

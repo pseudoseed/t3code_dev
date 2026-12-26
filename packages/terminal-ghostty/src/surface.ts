@@ -625,6 +625,12 @@ export interface GhosttySelectionPosition {
   readonly end: { readonly x: number; readonly y: number };
 }
 
+interface SharedGrid {
+  readonly cols: number;
+  readonly rows: number;
+  readonly gridRole?: "owner" | "capped" | "viewer" | undefined;
+}
+
 export interface GhosttyTerminalSurfaceOptions {
   readonly theme: GhosttyTheme;
   readonly font?: GhosttyTerminalFont;
@@ -635,7 +641,11 @@ export interface GhosttyTerminalSurfaceOptions {
   readonly onBinary: (data: string) => void;
   /** The terminal's own answers to queries from the PTY (DA, DSR, DECRQM), never typed input. */
   readonly onReply: (data: string) => void;
-  readonly onResize: (cols: number, rows: number) => void;
+  /**
+   * `restatesSize` marks a report that must not take the PTY size from another client.
+   * Returns false when the report could not be sent.
+   */
+  readonly onResize: (cols: number, rows: number, restatesSize: boolean) => boolean | void;
   readonly onSelectionChange: () => void;
   readonly beforeKey: (event: KeyboardEvent) => boolean;
   readonly onLinkActivate: (text: string, event: MouseEvent) => void;
@@ -657,7 +667,7 @@ export class GhosttyTerminalSurface {
   readonly canvas: HTMLCanvasElement;
   readonly input: HTMLTextAreaElement;
   readonly scrollbar: HTMLDivElement;
-  /** The drawn grid: the shared PTY grid, clamped per axis to the measured one. */
+  /** The drawn grid: the shared PTY grid, or the measured one until the server reports it. */
   cols = 1;
   rows = 1;
 
@@ -666,14 +676,22 @@ export class GhosttyTerminalSurface {
   private readonly view: Window;
   private measuredCols = 1;
   private measuredRows = 1;
-  private sharedGrid: { readonly cols: number; readonly rows: number } | null = null;
+  private sharedGrid: SharedGrid | null = null;
+  private claimedSharedGrid = false;
+  private ownsGrid = false;
+  /** Opening or using this terminal takes the PTY size; stays set until a report is sent. */
+  private notifyClaims = true;
   private readonly context: CanvasRenderingContext2D;
   private readonly core: GhosttyTerminalCore;
   private readonly options: GhosttyTerminalSurfaceOptions;
   private readonly host: GhosttyHost;
   private visible: boolean;
   private hasSize = false;
+  /** Cells at the chosen font size, which decide the grid this surface asks for. */
+  private baseMetrics: GhosttyCellMetrics;
+  /** Cells as drawn, smaller when another client's grid has to fit. */
   private metrics: GhosttyCellMetrics;
+  private drawnFontSize: number;
   private fontFamily: string;
   private requestedFontFamily: string | undefined;
   private fontSize: number;
@@ -704,6 +722,7 @@ export class GhosttyTerminalSurface {
   private disposed = false;
   private resizeNotifyTimer: number | null = null;
   private originY = CONTENT_PADDING;
+  private mountWidth = 0;
   private mountHeight = 0;
   private selectionEnd: { x: number; y: number } | null = null;
   private selectionPressCell: { x: number; y: number } | null = null;
@@ -817,6 +836,7 @@ export class GhosttyTerminalSurface {
     this.context = context;
     this.core = core;
     this.mouseAnyEventTracking = core.isMouseAnyEventTracking();
+    this.baseMetrics = metrics;
     this.metrics = metrics;
     this.options = options;
     this.host = resolveGhosttyHost(options.host);
@@ -825,6 +845,7 @@ export class GhosttyTerminalSurface {
     this.fontFamily = fontFamily;
     this.requestedFontFamily = options.font?.family;
     this.fontSize = terminalFontSize(options.font?.size);
+    this.drawnFontSize = this.fontSize;
     this.installEvents();
     // The input is mounted before the core loads, so focus can land before the listeners.
     this.focused = input.ownerDocument.activeElement === input;
@@ -958,6 +979,11 @@ export class GhosttyTerminalSurface {
     this.forceFullRender = true;
     this.scrollbarDirty = true;
     if (!visible) {
+      if (this.resizeNotifyTimer !== null) {
+        window.clearTimeout(this.resizeNotifyTimer);
+        this.resizeNotifyTimer = null;
+        this.resizeNotified = false;
+      }
       this.cancelPendingPaste();
       if (this.composing) this.input.style.opacity = "0";
       this.linkActivationRequestId += 1;
@@ -1015,7 +1041,7 @@ export class GhosttyTerminalSurface {
 
   /** Mount height, in CSS pixels, that shows exactly `rows` rows at the current font. */
   heightForRows(rows: number): number {
-    return Math.ceil(rows * this.metrics.height + CONTENT_PADDING * 2);
+    return Math.ceil(rows * this.baseMetrics.height + CONTENT_PADDING * 2);
   }
 
   async setFont(font: GhosttyTerminalFont): Promise<void> {
@@ -1039,7 +1065,9 @@ export class GhosttyTerminalSurface {
   }
 
   private applyFontMetrics(): void {
-    this.metrics = measureGhosttyCell(this.context, this.fontSize, this.fontFamily);
+    this.baseMetrics = measureGhosttyCell(this.context, this.fontSize, this.fontFamily);
+    this.metrics = this.baseMetrics;
+    this.drawnFontSize = this.fontSize;
     if (this.composing) this.sizeComposition();
     this.findCache = null;
     this.core.resize(this.cols, this.rows, this.metrics.width, this.metrics.height);
@@ -1070,9 +1098,9 @@ export class GhosttyTerminalSurface {
     }
     const metrics = measureGhosttyCell(this.context, this.fontSize, this.fontFamily);
     if (
-      metrics.width === this.metrics.width &&
-      metrics.height === this.metrics.height &&
-      metrics.baseline === this.metrics.baseline
+      metrics.width === this.baseMetrics.width &&
+      metrics.height === this.baseMetrics.height &&
+      metrics.baseline === this.baseMetrics.baseline
     ) {
       return;
     }
@@ -1081,6 +1109,9 @@ export class GhosttyTerminalSurface {
 
   resendSize(): void {
     this.resizeNotified = false;
+    this.claimedSharedGrid = false;
+    // The report is debounced, and the reconnect's own snapshot can clear ownership before then.
+    if (this.ownsGrid) this.notifyClaims = true;
     this.fit();
   }
 
@@ -1116,7 +1147,8 @@ export class GhosttyTerminalSurface {
       // A resize can return to the painted size before its queued frame runs.
       this.pendingCanvasConfiguration = null;
     }
-    const grid = terminalGridSize(width, height, this.metrics, CONTENT_PADDING);
+    const grid = terminalGridSize(width, height, this.baseMetrics, CONTENT_PADDING);
+    this.mountWidth = width;
     this.mountHeight = height;
     // onResize is the only PTY resize channel, so the first successful fit must
     // notify even when the measured grid equals the 1x1 construction sentinel.
@@ -1136,29 +1168,103 @@ export class GhosttyTerminalSurface {
   }
 
   /**
-   * Other clients can share this PTY, so the server owns its grid. Drawing that grid
-   * keeps wrapping and cursor positions in step with the PTY. Each axis is clamped to
-   * this surface's own fit: the server's grid lags a local resize, and read-only
-   * observers never constrain it.
+   * The owner fits locally while its resize is in flight. Other viewers draw the full
+   * shared grid so wrapping and cursor positions stay in step with the PTY.
    */
-  setSharedGrid(grid: { readonly cols: number; readonly rows: number } | null): void {
+  setSharedGrid(grid: SharedGrid | null): void {
     if (this.disposed) return;
-    if (this.sharedGrid?.cols === grid?.cols && this.sharedGrid?.rows === grid?.rows) return;
+    if (
+      this.sharedGrid?.cols === grid?.cols &&
+      this.sharedGrid?.rows === grid?.rows &&
+      this.sharedGrid?.gridRole === grid?.gridRole
+    )
+      return;
     this.sharedGrid = grid;
+    this.claimedSharedGrid = false;
+    if (grid !== null) {
+      this.ownsGrid =
+        grid.gridRole === undefined
+          ? grid.cols === this.measuredCols && grid.rows === this.measuredRows
+          : grid.gridRole !== "viewer";
+    }
     if (this.hasSize && this.applyGrid()) this.requestRender();
   }
 
   private applyGrid(): boolean {
-    const cols = Math.min(this.sharedGrid?.cols ?? this.measuredCols, this.measuredCols);
-    const rows = Math.min(this.sharedGrid?.rows ?? this.measuredRows, this.measuredRows);
-    if (cols === this.cols && rows === this.rows) return false;
+    const { cols, rows } =
+      this.sharedGrid && this.sharedGrid.gridRole !== "owner"
+        ? this.sharedGrid
+        : { cols: this.measuredCols, rows: this.measuredRows };
+    const shrink = cols > this.measuredCols || rows > this.measuredRows;
+    const fontSize = shrink ? this.fontSizeFitting(cols, rows) : this.fontSize;
+    if (cols === this.cols && rows === this.rows && fontSize === this.drawnFontSize) return false;
     this.cols = cols;
     this.rows = rows;
+    if (fontSize !== this.drawnFontSize) {
+      this.drawnFontSize = fontSize;
+      this.metrics =
+        fontSize === this.fontSize
+          ? this.baseMetrics
+          : measureGhosttyCell(this.context, fontSize, this.fontFamily);
+      if (this.composing) this.sizeComposition();
+      this.inputLeft = -1;
+      this.inputTop = -1;
+    }
     this.findCache = null;
     this.core.resize(cols, rows, this.metrics.width, this.metrics.height);
     this.forceFullRender = true;
     this.scrollbarDirty = true;
     return true;
+  }
+
+  private fontSizeFitting(cols: number, rows: number): number {
+    const width = this.mountWidth - CONTENT_PADDING * 2;
+    const height = this.mountHeight - CONTENT_PADDING * 2;
+    let size =
+      this.fontSize *
+      Math.min(
+        1,
+        width / (cols * this.baseMetrics.width),
+        height / (rows * this.baseMetrics.height),
+      );
+    // Cell heights round to whole pixels, so the scaled size can still overflow.
+    while (size > 1) {
+      const cell = measureGhosttyCell(this.context, size, this.fontFamily);
+      if (cols * cell.width <= width && rows * cell.height <= height) return size;
+      size -= 0.25;
+    }
+    return 1;
+  }
+
+  /** The client in use owns the PTY size, so acting here takes it back from another client. */
+  claimGrid(): void {
+    const shared = this.sharedGrid;
+    if (!this.visible || this.input.readOnly || !this.hasSize || !shared || this.claimedSharedGrid)
+      return;
+    if (
+      shared.gridRole !== "viewer" &&
+      shared.cols === this.measuredCols &&
+      shared.rows === this.measuredRows
+    )
+      return;
+    this.notifyClaims = true;
+    this.claimedSharedGrid = this.emitResize();
+  }
+
+  private emitResize(): boolean {
+    if (this.resizeNotifyTimer !== null) window.clearTimeout(this.resizeNotifyTimer);
+    this.resizeNotifyTimer = null;
+    const claims = this.notifyClaims;
+    if (this.options.onResize(this.measuredCols, this.measuredRows, !claims) === false)
+      return false;
+    this.notifyClaims = false;
+    if (claims) this.ownsGrid = true;
+    return true;
+  }
+
+  private sendInput(data: string): void {
+    this.claimGrid();
+    this.options.onData(data);
   }
 
   /**
@@ -1171,7 +1277,7 @@ export class GhosttyTerminalSurface {
     if (this.resizeNotifyTimer !== null) window.clearTimeout(this.resizeNotifyTimer);
     this.resizeNotifyTimer = window.setTimeout(() => {
       this.resizeNotifyTimer = null;
-      if (!this.disposed) this.options.onResize(this.measuredCols, this.measuredRows);
+      if (!this.disposed) this.emitResize();
     }, 150);
   }
 
@@ -1179,10 +1285,7 @@ export class GhosttyTerminalSurface {
   private readonly onWindowPointerRelease = () => {
     if (this.disposed || this.resizeNotifyTimer === null) return;
     this.fit();
-    if (this.resizeNotifyTimer === null) return;
-    window.clearTimeout(this.resizeNotifyTimer);
-    this.resizeNotifyTimer = null;
-    this.options.onResize(this.measuredCols, this.measuredRows);
+    if (this.resizeNotifyTimer !== null) this.emitResize();
   };
 
   focus(): void {
@@ -1201,7 +1304,7 @@ export class GhosttyTerminalSurface {
     this.pasteShortcutToken += 1;
     if (text.length === 0) return;
     const encoded = this.core.encodePaste(text);
-    if (encoded.length > 0) this.options.onData(encoded);
+    if (encoded.length > 0) this.sendInput(encoded);
   }
 
   // The terminal selection is the only browser-readable PRIMARY-like buffer.
@@ -1371,11 +1474,7 @@ export class GhosttyTerminalSurface {
     this.dprMedia = null;
     this.reducedMotionMedia?.removeEventListener("change", this.onReducedMotionChange);
     if (this.selectionScrollTimer !== null) window.clearInterval(this.selectionScrollTimer);
-    if (this.resizeNotifyTimer !== null) {
-      window.clearTimeout(this.resizeNotifyTimer);
-      this.resizeNotifyTimer = null;
-      this.options.onResize(this.measuredCols, this.measuredRows);
-    }
+    if (this.resizeNotifyTimer !== null) this.emitResize();
     this.cancelRender();
     if (this.compositionSuppressionTimer !== null) {
       window.clearTimeout(this.compositionSuppressionTimer);
@@ -1516,7 +1615,7 @@ export class GhosttyTerminalSurface {
               this.pasteShortcutToken += 1;
               if (text.length === 0) return;
               if (this.pasteShortcutGesture === gesture) gesture.readText = text;
-              this.options.onData(this.core.encodePaste(text));
+              this.sendInput(this.core.encodePaste(text));
             },
             () => {},
           );
@@ -1558,7 +1657,7 @@ export class GhosttyTerminalSurface {
         snapshot.cursorY,
       ).text.trimEnd();
     }
-    this.options.onData(data);
+    this.sendInput(data);
   };
 
   private readonly onKeyUp = (event: KeyboardEvent) => {
@@ -1604,6 +1703,7 @@ export class GhosttyTerminalSurface {
   }
 
   private readonly onFocus = () => {
+    if (!this.canvasPress) this.claimGrid();
     this.setFocused(true);
     this.cursorOn = true;
     this.requestRender();
@@ -1683,7 +1783,7 @@ export class GhosttyTerminalSurface {
     // The native paste won the race with actual text; a pending clipboard read
     // must not double. An empty native paste leaves the read as the only path.
     this.pasteShortcutToken += 1;
-    this.options.onData(this.core.encodePaste(data));
+    this.sendInput(this.core.encodePaste(data));
   };
 
   // Text is about to land in the textarea; the input handler reads the whole value as typed.
@@ -1751,7 +1851,7 @@ export class GhosttyTerminalSurface {
 
   private sizeComposition(): void {
     const style = this.input.style;
-    style.font = `${this.fontSize}px/${this.metrics.height}px ${this.fontFamily}`;
+    style.font = `${this.drawnFontSize}px/${this.metrics.height}px ${this.fontFamily}`;
     if (style.fieldSizing === "content") {
       style.width = "auto";
       return;
@@ -1772,7 +1872,7 @@ export class GhosttyTerminalSurface {
     this.input.style.width = "1px";
     this.input.style.transform = "";
     const data = this.input.value || event.data;
-    if (data.length > 0) this.options.onData(data);
+    if (data.length > 0) this.sendInput(data);
     this.input.value = "";
     this.compositionInputToSuppress = data;
     this.compositionSuppressionTimer = window.setTimeout(() => {
@@ -1795,7 +1895,7 @@ export class GhosttyTerminalSurface {
       return;
     }
     this.clearCompositionInputSuppression();
-    if (data.length > 0) this.options.onData(data);
+    if (data.length > 0) this.sendInput(data);
     this.input.value = "";
   };
 
@@ -1824,8 +1924,10 @@ export class GhosttyTerminalSurface {
       this.canvas.setPointerCapture(event.pointerId);
       return;
     }
+    const reportMouse = shouldReportTerminalMouse(this.core.isMouseTracking(), event);
+    if (reportMouse || isTerminalPrimaryPress(event)) this.captureCanvasPress(event);
     this.focus();
-    if (shouldReportTerminalMouse(this.core.isMouseTracking(), event)) {
+    if (reportMouse) {
       const button = ghosttyMouseButton(event.button);
       if (button === null) return;
       event.preventDefault();
@@ -1835,7 +1937,6 @@ export class GhosttyTerminalSurface {
       this.mouseReportingButton = button;
       this.sendMouse("press", button, event);
       this.middleClickHandled = event.button === 1;
-      this.captureCanvasPress(event);
       return;
     }
     if (event.button === 1 && isMiddleClickPastePlatform()) {
@@ -1857,12 +1958,10 @@ export class GhosttyTerminalSurface {
         y: event.clientY,
         clickCount,
       };
-      this.captureCanvasPress(event);
       return;
     }
     this.clearHoveredLink();
     this.beginSelection(event, clickCount);
-    this.captureCanvasPress(event);
   };
 
   private captureCanvasPress(event: PointerEvent): void {
@@ -2151,6 +2250,16 @@ export class GhosttyTerminalSurface {
   }
 
   private readonly onPointerUp = (event: PointerEvent) => {
+    // A click must be encoded from press to release against the same PTY grid.
+    const clicked =
+      event.type === "pointerup" &&
+      (this.canvasPress?.pointerId === event.pointerId ||
+        (this.touchScroll?.pointerId === event.pointerId && !this.touchScroll.moved));
+    this.finishPointer(event);
+    if (clicked) this.claimGrid();
+  };
+
+  private finishPointer(event: PointerEvent): void {
     if (event.pointerType === "touch") {
       const touch = this.touchScroll;
       if (touch?.pointerId !== event.pointerId) return;
@@ -2160,7 +2269,6 @@ export class GhosttyTerminalSurface {
         this.canvas.releasePointerCapture(event.pointerId);
       }
       if (event.type === "pointercancel" || touch.moved) return;
-      this.focus();
       if (shouldReportTerminalMouse(this.core.isMouseTracking(), event)) {
         this.sendMouse("press", ghosttyMouseButton(0), event);
         this.sendMouse("release", ghosttyMouseButton(0), event);
@@ -2169,6 +2277,7 @@ export class GhosttyTerminalSurface {
         if (link) this.activateLink(link, event);
         else this.clearSelection();
       }
+      this.focus();
       return;
     }
     this.setSelectionAutoscroll(0);
@@ -2221,7 +2330,7 @@ export class GhosttyTerminalSurface {
       this.clearSelection();
     }
     this.options.onSelectionChange();
-  };
+  }
 
   private readonly onWheel = (event: WheelEvent) => {
     if (event.deltaY === 0) return;
@@ -2591,7 +2700,7 @@ export class GhosttyTerminalSurface {
       context: this.context,
       snapshot: this.snapshot,
       metrics: this.metrics,
-      fontSize: this.fontSize,
+      fontSize: this.drawnFontSize,
       fontFamily: this.fontFamily,
       padding: CONTENT_PADDING,
       originY: this.originY,

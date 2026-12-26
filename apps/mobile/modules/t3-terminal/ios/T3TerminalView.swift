@@ -245,6 +245,7 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
     didSet {
       accessibilityIdentifier = "t3-terminal-\(terminalKey)"
       if oldValue != terminalKey {
+        lastReportedGrid = nil
         resetSurface()
       }
     }
@@ -388,7 +389,10 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
     }
 
     inputField.interaction = interaction
-    interaction.onFocus = { [weak self] in self?.requestKeyboardFocus() }
+    interaction.onFocus = { [weak self] in
+      self?.claimGrid()
+      self?.requestKeyboardFocus()
+    }
     interaction.onProgramScroll = { [weak self] in self?.emitInput($0, fromUser: false) }
     interaction.onViewText = { [weak self] in self?.presentTextSelection($0) }
 
@@ -573,7 +577,6 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
     lastAppliedBuffer = ""
     lastViewportSize = .zero
     lastContentScale = 0
-    lastReportedGrid = nil
     surfaceCreationFailed = false
     setNeedsLayout()
   }
@@ -649,8 +652,10 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
   private func resizeSurface() {
     guard hasSurface else { return }
     let font = terminalMonoFont(family: fontFamily, size: max(fontSize, 1))
-    let fitted = terminalViewport.resize(font: font, scale: max(contentScaleFactor, 1), sharedGrid: sharedGrid)
+    let scale = max(contentScaleFactor, 1)
+    let fitted = terminalViewport.fittedGrid(font: font, scale: scale)
     emitResize(cols: fitted.cols, rows: fitted.rows)
+    terminalViewport.resize(font: font, scale: scale, sharedGrid: sharedGrid)
   }
 
   private func emitEstimatedResize() {
@@ -676,6 +681,13 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
     ])
   }
 
+  /// The client in use owns the PTY size, so acting here takes it back from another client.
+  /// Reporting an unchanged size is what tells JS that the user acted.
+  private func claimGrid() {
+    guard !readOnly, !sharedGrid.isEmpty, let own = lastReportedGrid else { return }
+    onResize(["cols": own.cols, "rows": own.rows])
+  }
+
   private func updateContentScale() {
     // The trait collection follows the scene the view is in, which matters once
     // iPhone apps run resizable and on external displays; UIScreen.main does not.
@@ -695,6 +707,7 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
     // Ghostty's scroll-to-bottom = keystroke. A viewport left in scrollback stays pinned, so a
     // later clear (ED 3) would leave it below the top of the screen.
     if fromUser {
+      claimGrid()
       interaction.clearSelection()
       terminalViewport.scrollToBottom()
     }
@@ -703,6 +716,7 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate {
 
   private func emitPaste() {
     guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
+    claimGrid()
     interaction.clearSelection()
     terminalViewport.scrollToBottom()
     onPaste(["text": text])

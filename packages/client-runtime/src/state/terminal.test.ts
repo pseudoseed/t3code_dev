@@ -225,6 +225,36 @@ it("replays the measured grid on every new attachment generation", () => {
   ]);
 });
 
+it("takes the shared size only when the user acts or this client already had it", () => {
+  const { session, attached, emit, mount, of } = setup();
+  const own = { cols: 82, rows: 60 };
+  const foreign = { cols: 232, rows: 14 };
+  const claim = { threadId, terminalId: "term-1", ...own };
+  const restated = { ...claim, restatesSize: true };
+  session.reportGridSize(own);
+  mount(attached);
+  emit({ status: "running", version: 1, grid: own });
+  emit({ status: "running", version: 2, generation: 2, grid: foreign });
+  expect(of("resize")).toEqual([claim, claim]);
+
+  // Another client has the size: a remounted surface, a reconnect and a layout change leave it.
+  session.reportGridSize(own);
+  emit({ status: "running", version: 3, generation: 3, grid: { ...foreign } });
+  expect(of("resize").slice(2)).toEqual([restated]);
+
+  session.claimGridSize();
+  session.claimGridSize();
+  expect(of("resize").slice(3)).toEqual([claim]);
+  emit({ status: "running", version: 4, generation: 3, grid: own });
+  session.claimGridSize();
+  expect(of("resize")).toHaveLength(4);
+
+  // A second viewer can take over without changing the dimensions.
+  emit({ status: "running", version: 5, generation: 3, grid: { ...own, gridRole: "viewer" } });
+  session.reportGridSize({ ...own, rows: 41 });
+  expect(of("resize").at(-1)).toEqual({ ...restated, rows: 41 });
+});
+
 it("writes the launch's initial input once, after the measured resize lands", async () => {
   const resize = Promise.withResolvers<void>();
   const latestResize = Promise.withResolvers<void>();
@@ -598,6 +628,7 @@ effectIt.effect(
         ...input,
         maxHistoryBytes: DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
         supportsSnapshotSequenceState: true,
+        fitsLargerGrid: true,
       };
       const atom = harness.atoms.attach({ environmentId, input });
 
@@ -846,6 +877,7 @@ effectIt.effect(
         afterSequence: 6,
         maxHistoryBytes: DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
         supportsSnapshotSequenceState: true,
+        fitsLargerGrid: true,
       });
       yield* Queue.offer(harness.events, {
         type: "snapshot",
@@ -916,6 +948,7 @@ effectIt.effect(
         afterSequence: 8,
         maxHistoryBytes: DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
         supportsSnapshotSequenceState: true,
+        fitsLargerGrid: true,
       });
     }),
 );
@@ -1015,6 +1048,7 @@ effectIt.effect(
         afterSequence: 2,
         maxHistoryBytes: DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
         supportsSnapshotSequenceState: true,
+        fitsLargerGrid: true,
       });
 
       yield* Queue.offer(harness.events, {
@@ -1070,6 +1104,7 @@ effectIt.effect(
         ...baseInput,
         maxHistoryBytes: DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
         supportsSnapshotSequenceState: true,
+        fitsLargerGrid: true,
       });
       yield* Queue.offer(harness.events, {
         type: "snapshot",
@@ -1100,6 +1135,7 @@ effectIt.effect(
         ...scriptInput,
         maxHistoryBytes: DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
         supportsSnapshotSequenceState: true,
+        fitsLargerGrid: true,
       };
       const scriptAtom = harness.atoms.attach({ environmentId, input: scriptInput });
 
@@ -1177,6 +1213,7 @@ effectIt.effect(
         afterSequence: 3,
         maxHistoryBytes: DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
         supportsSnapshotSequenceState: true,
+        fitsLargerGrid: true,
       });
     }),
 );
@@ -1197,6 +1234,7 @@ effectIt.effect(
         ...input,
         maxHistoryBytes: DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
         supportsSnapshotSequenceState: true,
+        fitsLargerGrid: true,
       };
       const atom = harness.atoms.attach({ environmentId, input });
 

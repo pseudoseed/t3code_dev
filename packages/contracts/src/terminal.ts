@@ -281,6 +281,8 @@ export const TerminalAttachInput = Schema.Struct({
   restartIfNotRunning: Schema.optional(Schema.Boolean),
   // Resubscriptions preserve stopped terminals; unknown IDs recover after a server restart.
   resume: Schema.optional(Schema.Boolean),
+  // This client can draw a grid larger than its own; without it, its size caps the shared PTY.
+  fitsLargerGrid: Schema.optional(Schema.Boolean),
 });
 export type TerminalAttachInput = typeof TerminalAttachInput.Type;
 
@@ -333,6 +335,8 @@ export const TerminalResizeInput = Schema.Struct({
   ...TerminalSessionInput.fields,
   cols: TerminalColsSchema,
   rows: TerminalRowsSchema,
+  // A measurement that must not take the size from the client in use.
+  restatesSize: Schema.optionalKey(Schema.Boolean),
 });
 export type TerminalResizeInput = typeof TerminalResizeInput.Encoded;
 
@@ -347,6 +351,8 @@ export const TerminalCloseInput = Schema.Struct({
 export type TerminalCloseInput = typeof TerminalCloseInput.Type;
 
 export const TerminalSessionStatus = Schema.Literals(["starting", "running", "exited", "error"]);
+// A capped owner drives the size, but an older viewer limits at least one axis.
+const TerminalGridRole = Schema.Literals(["owner", "capped", "viewer"]);
 export type TerminalSessionStatus = typeof TerminalSessionStatus.Type;
 
 export const TerminalSessionSnapshot = Schema.Struct({
@@ -374,6 +380,7 @@ export const TerminalSessionSnapshot = Schema.Struct({
   // The PTY grid every renderer of this terminal should draw; absent from older servers.
   cols: Schema.optional(TerminalColsSchema),
   rows: Schema.optional(TerminalRowsSchema),
+  gridRole: Schema.optional(TerminalGridRole),
   // Why the shell failed to start, kept so later attachments can show it.
   error: Schema.optional(Schema.String.check(Schema.isNonEmpty())),
 });
@@ -474,6 +481,7 @@ const TerminalActivityEvent = Schema.Struct({
   // Shared PTY grid changes ride on activity because older clients reject unknown event types.
   cols: Schema.optional(TerminalColsSchema),
   rows: Schema.optional(TerminalRowsSchema),
+  gridRole: Schema.optional(TerminalGridRole),
 });
 
 export const TerminalEvent = Schema.Union([

@@ -11,6 +11,7 @@ export function useTerminalExitNavigation(target: {
   readonly environmentId: string;
   readonly threadId: string;
   readonly readFallbackTerminalId: () => string | null;
+  readonly onLastExit?: () => void;
   /** A terminal in a pane beside the chat switches or closes in place instead. */
   readonly pane?: {
     readonly selectTerminal: (terminalId: string) => void;
@@ -37,6 +38,7 @@ export function useTerminalExitNavigation(target: {
       );
       return;
     }
+    target.onLastExit?.();
     if (navigation.canGoBack()) {
       navigation.goBack();
       return;

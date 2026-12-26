@@ -1,4 +1,5 @@
 import {
+  nativeTerminalGrid,
   terminalOutputText,
   type TerminalGrid,
   type TerminalOutputState,
@@ -66,6 +67,8 @@ interface TerminalSurfaceProps extends ViewProps {
   readonly onInput: (data: string) => void;
   readonly onPaste?: (text: string) => void;
   readonly onResize: (size: { readonly cols: number; readonly rows: number }) => void;
+  /** The user acted here while the shell has another client's size. */
+  readonly onClaimSize: () => void;
 }
 
 type ReadyTerminalSurfaceProps = Omit<TerminalSurfaceProps, "buffer"> & {
@@ -223,10 +226,11 @@ const ReadyTerminalSurface = memo(function ReadyTerminalSurface({
   const fontSize = props.fontSize ?? MOBILE_TYPOGRAPHY.label.fontSize;
   const { themeAppearance, themeId, monoFontFamily } = useAppearancePreferences();
   const theme = props.theme ?? getMobileTerminalTheme(themeId, themeAppearance);
-  const { onInput, onResize } = props;
+  const { onInput, onResize, onClaimSize } = props;
   const NativeTerminalSurfaceView = resolveNativeTerminalSurfaceView();
-  const gridCols = grid?.cols;
-  const gridRows = grid?.rows;
+  const shared = nativeTerminalGrid(grid);
+  const gridCols = shared?.cols;
+  const gridRows = shared?.rows;
   const sharedGrid = useMemo(
     () => (gridCols !== undefined && gridRows !== undefined ? [gridCols, gridRows] : []),
     [gridCols, gridRows],
@@ -235,6 +239,7 @@ const ReadyTerminalSurface = memo(function ReadyTerminalSurface({
   const nativeRef = useRef<NativeTerminalSurfaceHandle>(null);
   const writerRef = useRef<ReturnType<typeof createTerminalOutputWriter> | null>(null);
   const [nativeReady, setNativeReady] = useState(false);
+  const measuredRef = useRef<TerminalGrid | null>(null);
 
   // The fallback surface binds the same ref itself.
   useImperativeHandle(NativeTerminalSurfaceView ? ref : undefined, () => ({
@@ -275,10 +280,15 @@ const ReadyTerminalSurface = memo(function ReadyTerminalSurface({
   const handleNativeResize = (event: NativeSyntheticEvent<TerminalResizeEvent>) => {
     // The first grid event comes from the mounted native surface, after registration.
     setNativeReady(true);
-    onResize({
-      cols: event.nativeEvent.cols,
-      rows: event.nativeEvent.rows,
-    });
+    const { cols, rows } = event.nativeEvent;
+    const measured = measuredRef.current;
+    // The view repeats an unchanged size only to claim it.
+    if (measured?.cols === cols && measured.rows === rows) {
+      onClaimSize();
+      return;
+    }
+    measuredRef.current = { cols, rows };
+    onResize({ cols, rows });
   };
 
   if (NativeTerminalSurfaceView) {
