@@ -501,6 +501,10 @@ export const layer: Layer.Layer<
               providerThread,
               target: rollbackTarget,
               providerThreadTurns,
+              modelSelection,
+              ...(context.thread.subagentModelSelection?.instanceId === modelSelection.instanceId
+                ? { subagentModel: context.thread.subagentModelSelection.model }
+                : {}),
             });
       if (restoreFiles) {
         yield* checkpoints.restore({ targets: restoreTargets, scopes: [scope, ...repositories] });
