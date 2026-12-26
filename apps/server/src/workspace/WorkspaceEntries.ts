@@ -29,6 +29,7 @@ import { PATH_QUERY_PREFIX_PATTERN } from "@t3tools/shared/searchRanking";
 
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
+import { forEachIgnoredPath } from "./ignoredPaths.ts";
 import * as WorkspacePaths from "./WorkspacePaths.ts";
 import * as WorkspaceSearchIndex from "./WorkspaceSearchIndex.ts";
 
@@ -801,7 +802,6 @@ export const make = Effect.gen(function* () {
     const query = input.query?.toLowerCase() ?? "";
     let paths: Array<string> = [];
     let truncated = false;
-    let pending = Buffer.alloc(0);
     const keepSmallest = () => {
       paths = paths.toSorted();
       if (paths.length > IGNORED_FILES_LIMIT) {
@@ -809,45 +809,13 @@ export const make = Effect.gen(function* () {
         paths = paths.slice(0, IGNORED_FILES_LIMIT);
       }
     };
-    const onStdoutChunk = (chunk: Uint8Array) => {
-      const buffer = pending.length === 0 ? Buffer.from(chunk) : Buffer.concat([pending, chunk]);
-      let start = 0;
-      for (let end = buffer.indexOf(0); end !== -1; end = buffer.indexOf(0, start)) {
-        const entry = buffer.toString("utf8", start, end);
-        start = end + 1;
-        if (entry.length > 0 && !entry.endsWith("/") && entry.toLowerCase().includes(query)) {
-          paths.push(entry);
-          if (paths.length > IGNORED_FILES_LIMIT * 4) keepSmallest();
-        }
-      }
-      pending = buffer.subarray(start);
-    };
-    // `--directory` reports a folder holding nothing but ignored files as one
-    // `name/` entry, which is how `node_modules` and build output drop out.
-    const result = yield* vcsProcess
-      .run({
-        operation: "WorkspaceEntries.listIgnoredFiles",
-        command: "git",
-        args: [
-          "-c",
-          "core.fsmonitor=false",
-          "ls-files",
-          "--others",
-          "--ignored",
-          "--exclude-standard",
-          "--directory",
-          "--no-empty-directory",
-          "-z",
-        ],
-        cwd: normalizedCwd,
-        allowNonZeroExit: true,
-        timeoutMs: 10_000,
-        maxOutputBytes: 1,
-        outputMode: "truncate",
-        onStdoutChunk,
-      })
-      .pipe(Effect.orElseSucceed(() => undefined));
-    if (!result || result.exitCode !== 0) return { files: [], truncated: false };
+    // Folders ignored as a whole are left out, which is how `node_modules` and build output drop.
+    const listed = yield* forEachIgnoredPath(vcsProcess, normalizedCwd, (entry) => {
+      if (entry.endsWith("/") || !entry.toLowerCase().includes(query)) return;
+      paths.push(entry);
+      if (paths.length > IGNORED_FILES_LIMIT * 4) keepSmallest();
+    });
+    if (!listed) return { files: [], truncated: false };
     keepSmallest();
     const files = yield* Effect.forEach(
       paths,

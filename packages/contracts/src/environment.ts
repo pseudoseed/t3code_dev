@@ -240,6 +240,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   runScopedThreadWait: Schema.optionalKey(Schema.Boolean),
   /** Accepts `t3_thread_import`, for threads handed off here from a linked environment. */
   threadImport: Schema.optionalKey(Schema.Boolean),
+  /** Lists a thread's git-ignored files before a move, and takes them with `t3_thread_import`. */
+  threadHandoffIgnoredFiles: Schema.optionalKey(Schema.Boolean),
   /** Mints pairing codes that approve one agent sign-in at a set level (`AUTO-…`). */
   mcpApprovalCodes: Schema.optionalKey(Schema.Boolean),
   peerLinkPairingCodes: Schema.optionalKey(Schema.Boolean),

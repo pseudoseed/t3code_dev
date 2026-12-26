@@ -320,6 +320,7 @@ import {
   OrchestrationV2ThreadHistoryPage,
   OrchestrationV2ThreadHandoff,
   OrchestrationV2ThreadLaunchError,
+  ThreadHandoffBring,
 } from "./orchestrationV2.ts";
 import {
   ProjectCreateNewInput,
@@ -663,6 +664,7 @@ export const WS_METHODS = {
   peerLinksList: "peerLinks.list",
   peerLinksNames: "peerLinks.names",
   threadHandoffOptions: "threadHandoff.options",
+  threadHandoffIgnoredFiles: "threadHandoff.ignoredFiles",
   threadHandoffStart: "threadHandoff.start",
   threadHandoffCancel: "threadHandoff.cancel",
   threadHandoffAdopt: "threadHandoff.adopt",
@@ -1080,6 +1082,8 @@ const ThreadHandoffOption = Schema.Struct({
   reason: Schema.NullOr(Schema.String),
   projectSelectionRequired: Schema.optionalKey(Schema.Boolean),
   projectChoices: Schema.optionalKey(Schema.Array(ThreadHandoffProjectChoice)),
+  /** The machine can take ignored files. Absent when its version predates that. */
+  ignoredFiles: Schema.optionalKey(Schema.Boolean),
 });
 export type ThreadHandoffOption = typeof ThreadHandoffOption.Type;
 
@@ -1092,6 +1096,41 @@ const WsThreadHandoffOptionsRpc = Rpc.make(WS_METHODS.threadHandoffOptions, {
   error: Schema.Union([ThreadHandoffError, EnvironmentAuthorizationError]),
 });
 
+/** One git-ignored file or folder a move leaves behind unless the user picks it. */
+const ThreadHandoffIgnoredFile = Schema.Struct({
+  /** Relative to `root`, without a trailing slash. */
+  path: Schema.String,
+  kind: Schema.Literals(["file", "directory"]),
+  byteLength: Schema.Number,
+  /** Files inside a folder; 1 for a file. */
+  fileCount: Schema.Number,
+  /** False when counting stopped early: the size is then a minimum. */
+  measured: Schema.Boolean,
+  /** More than one move carries, so it cannot be picked. */
+  tooLarge: Schema.optionalKey(Schema.Literal(true)),
+  /** Looks like credentials: listed on its own, even inside a listed folder. */
+  secret: Schema.optionalKey(Schema.Literal(true)),
+  /** Dependencies, build output or a cache, which the other machine can make again. */
+  generated: Schema.optionalKey(Schema.Literal(true)),
+  /** The project's last move brought it. */
+  remembered: Schema.optionalKey(Schema.Literal(true)),
+});
+export type ThreadHandoffIgnoredFile = typeof ThreadHandoffIgnoredFile.Type;
+
+export const ThreadHandoffIgnoredFiles = Schema.Struct({
+  files: Schema.Array(ThreadHandoffIgnoredFile),
+  /** There are more than `files` lists. */
+  truncated: Schema.Boolean,
+  maxBytes: Schema.Number,
+});
+export type ThreadHandoffIgnoredFiles = typeof ThreadHandoffIgnoredFiles.Type;
+
+const WsThreadHandoffIgnoredFilesRpc = Rpc.make(WS_METHODS.threadHandoffIgnoredFiles, {
+  payload: Schema.Struct({ threadId: ThreadId }),
+  success: ThreadHandoffIgnoredFiles,
+  error: Schema.Union([ThreadHandoffError, EnvironmentAuthorizationError]),
+});
+
 const WsThreadHandoffStartRpc = Rpc.make(WS_METHODS.threadHandoffStart, {
   payload: Schema.Struct({
     threadId: ThreadId,
@@ -1099,6 +1138,8 @@ const WsThreadHandoffStartRpc = Rpc.make(WS_METHODS.threadHandoffStart, {
     projectId: Schema.optional(ProjectId),
     /** The agent's request this accepts, when the move answers one. */
     turnItemId: Schema.optional(TurnItemId),
+    /** The ignored files to bring. Omitted by clients that did not show them. */
+    bring: Schema.optionalKey(ThreadHandoffBring),
   }),
   success: OrchestrationV2ThreadHandoff,
   error: Schema.Union([ThreadHandoffError, EnvironmentAuthorizationError]),
@@ -2822,6 +2863,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsPeerLinksListRpc,
   WsPeerLinksNamesRpc,
   WsThreadHandoffOptionsRpc,
+  WsThreadHandoffIgnoredFilesRpc,
   WsThreadHandoffStartRpc,
   WsThreadHandoffCancelRpc,
   WsThreadHandoffAdoptRpc,

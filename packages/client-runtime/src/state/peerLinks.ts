@@ -214,6 +214,14 @@ export function createThreadHandoffEnvironmentAtoms<R, E>(
       // Each read asks every linked environment for a matching project.
       staleTimeMs: 15_000,
     }),
+    ignoredFiles: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:thread-handoff:ignored-files",
+      tag: WS_METHODS.threadHandoffIgnoredFiles,
+      // Read again each time a move screen opens: files change, and a move that failed remembers
+      // its picks.
+      staleTimeMs: 0,
+      idleTtlMs: 0,
+    }),
     start: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:thread-handoff:start",
       tag: WS_METHODS.threadHandoffStart,

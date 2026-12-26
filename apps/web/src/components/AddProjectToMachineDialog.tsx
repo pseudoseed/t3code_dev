@@ -168,7 +168,9 @@ function AddProjectToMachineDialog({ request }: { request: AddProjectToMachineRe
   const files = ignoredFiles.data?.files ?? [];
   // Keyed by path with the file kept, so picks made under one search survive the next.
   const [selected, setSelected] = useState<ReadonlyMap<string, ProjectIgnoredFile> | null>(null);
-  const selectedFiles = selected ?? defaultSelection(allIgnoredFiles.data?.files ?? []);
+  // Cloning for a move follows its picker, where the user has just chosen what to bring.
+  const selectedFiles =
+    selected ?? (request.onReady ? NO_FILES : defaultSelection(allIgnoredFiles.data?.files ?? []));
   const copyable = files.filter((file) => file.byteLength <= COPYABLE_FILE_MAX_BYTES);
   const allCopyableSelected = copyable.every((file) => selectedFiles.has(file.path));
   const atSelectionLimit = selectedFiles.size >= COPIED_FILES_MAX_COUNT;
@@ -539,6 +541,8 @@ function AddProjectToMachineDialog({ request }: { request: AddProjectToMachineRe
     </Dialog>
   );
 }
+
+const NO_FILES: ReadonlyMap<string, ProjectIgnoredFile> = new Map();
 
 function defaultSelection(
   files: readonly ProjectIgnoredFile[],
