@@ -188,6 +188,7 @@ struct SubscriptionUsageWindow: Codable, Hashable, Sendable, Identifiable {
   var label: String
   var remaining: Int
   var reset: String
+  var resetsAt: Double?
 
   var id: String { "\(kind ?? ""):\(label)" }
 }
@@ -195,6 +196,7 @@ struct SubscriptionUsageWindow: Codable, Hashable, Sendable, Identifiable {
 struct SubscriptionUsageProvider: Codable, Hashable, Sendable, Identifiable {
   var name: String
   var detail: String
+  var stale: Bool?
   var windows: [SubscriptionUsageWindow]
   var expiresAt: Double
   var totalWindows: Int?

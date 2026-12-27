@@ -1,17 +1,26 @@
-import { ProjectIconSync } from "../../widgets/pseudocode/ProjectIconSync";
 import { useAtomValue } from "@effect/atom-react";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
+import { collectLimitAccounts, collectLimitPools } from "@t3tools/shared/usageLimits";
 import * as Atom from "effect/reactivity/Atom";
+import { useLocale } from "gt-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { environmentCatalog } from "../../connection/catalog";
 import { useProjects, useThreadShells } from "../../state/entities";
+import { environmentPresentations } from "../../state/presentation";
 import { environmentShell } from "../../state/shell";
 import { environmentShellSummaryAtom } from "../../state/workspace";
-import { agentWidgetContentKey, buildAgentWidgetSnapshot } from "../../widgets/agentWidgetSnapshot";
-import { supportsAgentAwarenessPush } from "./capabilities";
-import { saveWidgetSnapshot } from "../../widgets/widgetStorage";
+import {
+  agentWidgetContentKey,
+  buildAgentWidgetSnapshot,
+  type AgentWidgetUsageItem,
+} from "../../widgets/agentWidgetSnapshot";
+import { ProjectIconSync } from "../../widgets/pseudocode/ProjectIconSync";
 import { useWidgetMessagePreviews } from "../../widgets/pseudocode/useWidgetMessagePreviews";
+import { saveWidgetSnapshot } from "../../widgets/widgetStorage";
+import { createWidgetTheme } from "../../widgets/widgetTheme";
+import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+import { supportsAgentAwarenessPush } from "./capabilities";
 
 const WIDGET_REFRESH_MS = 10 * 60_000;
 const liveEnvironmentKeyAtom = Atom.make((get) =>
@@ -19,6 +28,26 @@ const liveEnvironmentKeyAtom = Atom.make((get) =>
     .filter((environmentId) => get(environmentShell.statusAtom(environmentId)) === "live")
     .join("\n"),
 );
+
+const compactWidgetUsageAtom = Atom.make((get): readonly AgentWidgetUsageItem[] => {
+  const presentations = get(environmentPresentations.presentationsWithProvidersAtom);
+  const pools = collectLimitPools(collectLimitAccounts(presentations), 0);
+  const items: AgentWidgetUsageItem[] = [];
+  for (const driver of ["claudeAgent", "codex"] as const) {
+    const pool = pools.find((candidate) => candidate.driver === driver);
+    if (!pool || pool.windows.length === 0) continue;
+    const tightest = pool.windows.reduce((best, current) =>
+      current.remainingPercent < best.remainingPercent ? current : best,
+    );
+    items.push({
+      name: driver === "claudeAgent" ? "Claude" : "Codex",
+      label: tightest.label,
+      remaining: Math.round(tightest.remainingPercent),
+      color: driver === "claudeAgent" ? "#d97757" : "#38bdf8",
+    });
+  }
+  return items;
+}).pipe(Atom.withEquality((a, b) => JSON.stringify(a) === JSON.stringify(b)));
 
 // The React Compiler cannot lower `import()`, so it stays outside the component.
 const loadWidgetLayouts = () =>
@@ -30,11 +59,18 @@ const loadWidgetLayouts = () =>
 /** Updates the shared widget snapshot from existing connections, including
  * direct connections without a Cloud Connect account. No transcript subscriptions. */
 function IosAgentWidgetSync() {
+  const locale = useLocale();
+  const {
+    themeMode,
+    themeVariablesByAppearance,
+    isReady: appearanceReady,
+  } = useAppearancePreferences();
   const projects = useProjects();
   const threads = useThreadShells();
   const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
   const shell = useAtomValue(environmentShellSummaryAtom);
   const liveEnvironmentKey = useAtomValue(liveEnvironmentKeyAtom);
+  const usage = useAtomValue(compactWidgetUsageAtom);
   const previousContent = useRef<string | null>(null);
   const lastTick = useRef(0);
   const [icons, setIcons] = useState<Record<string, string>>({});
@@ -54,7 +90,11 @@ function IosAgentWidgetSync() {
     [projects, threads],
   );
   const [refreshTick, setRefreshTick] = useState(0);
-  const messages = useWidgetMessagePreviews(activitySnapshot, liveEnvironmentKey, refreshTick);
+  const fetchedMessages = useWidgetMessagePreviews(
+    activitySnapshot,
+    liveEnvironmentKey,
+    refreshTick,
+  );
   const visibleProjectKeys = new Set(
     [
       ...activitySnapshot.activities,
@@ -62,15 +102,27 @@ function IosAgentWidgetSync() {
       ...(activitySnapshot.work?.review ?? []),
     ].map((row) => `${row.environmentId}:${row.projectId}`),
   );
+  const widgetTheme = useMemo(
+    () => (appearanceReady ? createWidgetTheme(themeMode, themeVariablesByAppearance) : undefined),
+    [appearanceReady, themeMode, themeVariablesByAppearance],
+  );
   const snapshot = useMemo(() => {
     const workProjectKeys = new Set(
       [...(activitySnapshot.work?.recent ?? []), ...(activitySnapshot.work?.review ?? [])].map(
         (row) => `${row.environmentId}:${row.projectId}`,
       ),
     );
+    const mergedMessages = {
+      ...activitySnapshot.work?.messages,
+      ...fetchedMessages,
+    };
     return {
       ...activitySnapshot,
-      ...(activitySnapshot.work ? { work: { ...activitySnapshot.work, messages } } : {}),
+      ...(widgetTheme ? { theme: widgetTheme } : {}),
+      ...(usage.length > 0 ? { usage } : {}),
+      ...(activitySnapshot.work
+        ? { work: { ...activitySnapshot.work, messages: mergedMessages } }
+        : {}),
       projectIcons: Object.fromEntries(
         Object.entries(icons).filter(([key]) => workProjectKeys.has(key)),
       ),
@@ -79,8 +131,8 @@ function IosAgentWidgetSync() {
         return { ...row, ...(projectIcon ? { projectIcon } : {}) };
       }),
     };
-  }, [activitySnapshot, icons, messages]);
-  const contentKey = `${liveEnvironmentKey}:${agentWidgetContentKey(snapshot)}`;
+  }, [activitySnapshot, fetchedMessages, icons, usage, widgetTheme]);
+  const contentKey = `${locale}:${liveEnvironmentKey}:${agentWidgetContentKey(snapshot)}`;
   const canPublish = catalog.isReady && (catalog.entries.size === 0 || shell.hasSnapshot);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- runs the timer that forces a periodic widget write
   useEffect(() => {

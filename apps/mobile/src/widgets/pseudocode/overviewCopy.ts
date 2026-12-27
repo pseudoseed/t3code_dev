@@ -14,9 +14,9 @@ export function overviewCopy(m: MessageResolver) {
     questions: m(msg("Questions")),
     projects: m(msg("Projects")),
     starting: m(msg("Starting")),
-    approval: m(msg("Approval needed")),
-    input: m(msg("Needs your input")),
-    finished: m(msg("Completed")),
+    approval: m(msg("Approval")),
+    input: m(msg("Input")),
+    finished: m(msg("Done")),
     failed: m(msg("Failed")),
     idle: m(msg("Idle")),
     lastKnown: m(msg("Last known")),
@@ -26,6 +26,11 @@ export function overviewCopy(m: MessageResolver) {
     sync: m(msg("Open PseudoCode to refresh")),
     you: m(msg("You")),
     agent: m(msg("Agent")),
+    today: m(msg("today")),
+    prs: m(msg("PRs")),
+    passing: m(msg("passing")),
+    failing: m(msg("failing")),
+    merged: m(msg("Merged")),
   };
 }
 

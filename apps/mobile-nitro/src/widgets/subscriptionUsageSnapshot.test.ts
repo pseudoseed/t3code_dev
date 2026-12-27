@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import {
   buildSubscriptionUsageSnapshot,
   createWidgetRefresher,
+  subscriptionUsageDeadlines,
   WIDGET_REFRESH_INTERVAL,
 } from "./subscriptionUsageSnapshot.ts";
 import {
@@ -69,7 +70,13 @@ describe("subscriptionUsageSnapshot", () => {
     const claude = snapshot.providers[0]!;
     expect(claude.name).toBe("Claude");
     expect(claude.windows[0]?.remaining).toBe(70);
+    expect(claude.windows[0]?.resetsAt).toBe(Date.parse(resetsAt));
     expect(claude.windows[0]?.accounts?.[0]?.name).toBe("AE");
+    expect(snapshot.text?.refresh).toBe("Open PseudoCode to refresh");
+    expect(subscriptionUsageDeadlines(snapshot, Date.parse(checkedAt))).toEqual([
+      Date.parse(checkedAt) + 15 * 60_000,
+      Date.parse(resetsAt),
+    ]);
     expect(JSON.stringify(snapshot)).not.toContain("alice@example.com");
   });
 

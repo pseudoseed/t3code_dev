@@ -56,11 +56,13 @@ export interface SubscriptionUsageSnapshot {
     name: string;
     colors?: { light: string; dark: string };
     detail: string;
+    stale?: boolean;
     windows: Array<{
       kind?: string;
       label: string;
       remaining: number;
       reset: string;
+      resetsAt?: number;
       accounts?: WidgetLimitAccount[];
     }>;
     expiresAt: number;
@@ -172,7 +174,7 @@ function subscriptionUsageText(
   maxHiddenWindows: number,
 ): SubscriptionUsageText {
   return {
-    refresh: resolve(msg`Open ${{ app: "T3" }} to refresh`),
+    refresh: resolve(msg`Open ${{ app: "PseudoCode" }} to refresh`),
     noSessionLimit: resolve(msg("No session limit reported")),
     noWeeklyLimit: resolve(msg("No weekly limit reported")),
     subscriptionRemaining: resolve(msg("Subscription remaining")),
@@ -182,10 +184,10 @@ function subscriptionUsageText(
     ),
     left: resolve(msg({ context: "follows a bold percentage, as in 40% left" })`left`),
     notApplicable: resolve(msg({ context: "no usage limit for the chosen period" })`N/A`),
-    openApp: resolve(msg`Open ${{ app: "T3" }}`),
+    openApp: resolve(msg`Open ${{ app: "PseudoCode" }}`),
     noLimits: resolve(msg("No subscription limits available.")),
     asOf: resolve(msg`As of ${{ time: "{time}" }}`),
-    tapToConnect: resolve(msg`Tap to connect in ${{ app: "T3" }}`),
+    tapToConnect: resolve(msg`Tap to connect in ${{ app: "PseudoCode" }}`),
     providerAccessibility: resolve(
       // oxlint-disable-next-line t3code/no-untranslated-copy -- placeholders the widget fills in
       msg`${{ provider: "{provider}" }}. ${{ detail: "{detail}" }}.`,
@@ -201,8 +203,8 @@ function subscriptionUsageText(
           msg`${plural(
             { count: index + 1 },
             {
-              one: part`${{ count: index + 1 }} more in ${{ app: "T3" }}`,
-              other: part`${{ count: index + 1 }} more in ${{ app: "T3" }}`,
+              one: part`${{ count: index + 1 }} more in ${{ app: "PseudoCode" }}`,
+              other: part`${{ count: index + 1 }} more in ${{ app: "PseudoCode" }}`,
             },
           )}`,
         ),
@@ -268,7 +270,7 @@ function subscriptionUsageProps(
           name,
           colors,
           detail: !fresh
-            ? resolve(msg`Open ${{ app: "T3" }} to refresh`)
+            ? resolve(msg`Open ${{ app: "PseudoCode" }} to refresh`)
             : pool.accounts.length > 1
               ? resolve(
                   msg`${plural(
@@ -283,17 +285,23 @@ function subscriptionUsageProps(
           expiresAt: fresh ? expiresAt : 0,
           totalWindows: fresh ? pool.windows.length : 0,
           windows: fresh
-            ? selectedWindows.map((window) => ({
-                kind: window.kind,
-                label: window.label,
-                remaining: Math.round(window.remainingPercent),
-                reset: window.resets[0]
-                  ? isUpcoming(window.resets[0])
-                    ? resolve(msg`Next reset ${{ time: resetTime(window.resets[0].at) }}`)
-                    : resolve(msg`Reset ${{ time: resetTime(window.resets[0].at) }}`)
-                  : resolve(msg("Reset time unavailable")),
-                accounts: widgetAccounts(window, resolve),
-              }))
+            ? selectedWindows.map((window) => {
+                const nextReset = window.resets[0];
+                const upcomingResetAt =
+                  nextReset && isUpcoming(nextReset) ? nextReset.at : undefined;
+                return {
+                  kind: window.kind,
+                  label: window.label,
+                  remaining: Math.round(window.remainingPercent),
+                  reset: nextReset
+                    ? upcomingResetAt !== undefined
+                      ? resolve(msg`Next reset ${{ time: resetTime(nextReset.at) }}`)
+                      : resolve(msg`Reset ${{ time: resetTime(nextReset.at) }}`)
+                    : resolve(msg("Reset time unavailable")),
+                  ...(upcomingResetAt !== undefined ? { resetsAt: upcomingResetAt } : {}),
+                  accounts: widgetAccounts(window, resolve),
+                };
+              })
             : [],
         };
       }),
@@ -338,23 +346,35 @@ export function buildSubscriptionUsageSnapshot(
 }
 
 export function subscriptionUsageTimeline(snapshot: SubscriptionUsageSnapshot, now: number, m: M) {
-  const deadlines = [...new Set(snapshot.providers.map((p) => p.expiresAt))]
+  const deadlines = [
+    ...new Set(
+      snapshot.providers.flatMap((provider) => [
+        provider.expiresAt,
+        ...provider.windows.flatMap((window) =>
+          window.resetsAt !== undefined ? [window.resetsAt] : [],
+        ),
+      ]),
+    ),
+  ]
     .filter((deadline) => deadline > now)
     .sort((a, b) => a - b);
   return [now, ...deadlines].map((date) => ({
     date: new Date(date),
     props: {
       ...snapshot,
-      providers: snapshot.providers.map((provider) =>
-        provider.windows.length > 0 && provider.expiresAt <= date
-          ? {
-              ...provider,
-              detail: snapshot.text?.refresh ?? m(msg`Open ${{ app: "T3" }} to refresh`),
-              windows: [],
-              totalWindows: 0,
-            }
-          : provider,
-      ),
+      providers: snapshot.providers.map((provider) => {
+        if (provider.windows.length === 0 || provider.expiresAt > date) return provider;
+        const remainingWindows = provider.windows.filter(
+          (window) => window.resetsAt === undefined || window.resetsAt > date,
+        );
+        return {
+          ...provider,
+          stale: true,
+          detail: snapshot.text?.refresh ?? m(msg`Open ${{ app: "PseudoCode" }} to refresh`),
+          windows: remainingWindows,
+          totalWindows: remainingWindows.length,
+        };
+      }),
     },
   }));
 }

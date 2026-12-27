@@ -56,17 +56,29 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
       };
   // English until the app publishes its first snapshot in the UI language.
   const text = props.text ?? {
-    refresh: "Open T3 to refresh",
+    refresh: "Open PseudoCode to refresh",
     left: "left",
     asOf: "As of {time}",
-    tapToConnect: "Tap to connect in T3",
+    tapToConnect: "Tap to connect in PseudoCode",
     moreInApp: {} as Record<string, string>,
   };
   const providers = props.providers ?? [
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
-    { name: "Codex", detail: "Open T3 to connect", windows: [], expiresAt: 0, totalWindows: 0 },
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
-    { name: "Claude", detail: "Open T3 to connect", windows: [], expiresAt: 0, totalWindows: 0 },
+    {
+      name: "Codex",
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
+      detail: "Open PseudoCode to connect",
+      windows: [],
+      expiresAt: 0,
+      totalWindows: 0,
+    },
+    {
+      name: "Claude",
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
+      detail: "Open PseudoCode to connect",
+      windows: [],
+      expiresAt: 0,
+      totalWindows: 0,
+    },
   ];
 
   const pad = 14;
@@ -83,13 +95,19 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
         type: "window";
         provider: string;
         color: string;
+        stale: boolean;
         window: SubscriptionUsageProps["providers"][number]["windows"][number];
       }
     | { type: "note"; provider: string; text: string };
+  let hasStaleWindow = false;
   const lines: Line[] = providers.flatMap((provider): Line[] => {
     const stale =
-      provider.windows.length > 0 && provider.expiresAt > 0 && now >= provider.expiresAt;
-    if (stale || provider.windows.length === 0)
+      Boolean(provider.stale) ||
+      (provider.windows.length > 0 && provider.expiresAt > 0 && now >= provider.expiresAt);
+    const activeWindows = provider.windows.filter(
+      (window) => window.resetsAt === undefined || window.resetsAt > now,
+    );
+    if (activeWindows.length === 0)
       return [
         {
           type: "note",
@@ -97,12 +115,14 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
           text: stale ? text.refresh : provider.detail,
         },
       ];
-    return [...provider.windows]
+    if (stale) hasStaleWindow = true;
+    return [...activeWindows]
       .sort((a, b) => (kindOrder[a.kind ?? ""] ?? 2) - (kindOrder[b.kind ?? ""] ?? 2))
       .map((window) => ({
         type: "window",
         provider: provider.name,
-        color: provider.colors?.[appearance] ?? colors.onSurface,
+        color: stale ? colors.muted : (provider.colors?.[appearance] ?? colors.onSurface),
+        stale,
         window,
       }));
   });
@@ -184,6 +204,7 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
     barHeight: number,
     labels: { name: boolean; percent: boolean; reset: boolean },
     fillWidth: boolean,
+    stale: boolean,
   ) => {
     const safeWidth = Math.max(0, segmentWidth);
     const frameModifiers = fillWidth
@@ -192,22 +213,27 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
     if (account.remaining === undefined)
       return <Spacer key={account.name} modifiers={frameModifiers} />;
     const fill = Math.max(0, Math.min(safeWidth, (safeWidth * account.remaining) / 100));
-    const refill = Math.max(
-      0,
-      Math.min(
-        safeWidth,
-        (safeWidth * Math.min(100 - account.remaining, account.refill ?? 0)) / 100,
-      ),
-    );
-    const left = timeLeft(account);
+    const refill = stale
+      ? 0
+      : Math.max(
+          0,
+          Math.min(
+            safeWidth,
+            (safeWidth * Math.min(100 - account.remaining, account.refill ?? 0)) / 100,
+          ),
+        );
+    const left = stale ? null : timeLeft(account);
     const tick =
       left === null || safeWidth < 5
         ? null
         : Math.max(0, Math.min(safeWidth - 5, safeWidth * left - 2.5));
     const resetPillWidth = account.reset ? account.reset.length * 5.6 + 20 : 0;
-    const showReset = Boolean(labels.reset && account.reset && safeWidth >= resetPillWidth + 24);
+    const showReset = Boolean(
+      !stale && labels.reset && account.reset && safeWidth >= resetPillWidth + 24,
+    );
     const showTick = tick !== null && (!showReset || tick + 5 < safeWidth - resetPillWidth - 4);
     const fullFill = fillWidth && account.remaining >= 100;
+    const fillHex = stale ? `${colors.muted}33` : `${color}59`;
     return (
       <Box
         key={account.name}
@@ -217,7 +243,7 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
           <Box
             modifiers={[
               fullFill ? fillMaxSize() : size(fill, barHeight),
-              background(`${color}59`),
+              background(fillHex),
               cornerRadius(6),
             ]}
           />
@@ -253,12 +279,18 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
         {labels.percent ? (
           <Row verticalAlignment="center" modifiers={[fillMaxSize(), padding(6, 0, 6, 0)]}>
             {labels.name ? (
-              <Text color={colors.onSurface} maxLines={1} style={{ fontSize: 10 }}>
+              <Text
+                color={stale ? colors.muted : colors.onSurface}
+                maxLines={1}
+                style={{ fontSize: 10 }}
+              >
                 {`${account.name} `}
               </Text>
             ) : null}
             <Text
-              color={low(account.remaining) ? colors.error : colors.onSurface}
+              color={
+                stale ? colors.muted : low(account.remaining) ? colors.error : colors.onSurface
+              }
               maxLines={1}
               style={{ fontSize: 10, fontWeight: "bold" }}
             >
@@ -300,7 +332,7 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
       const account = accounts[0] ?? fallback;
       return segment(
         account,
-        account.color ?? line.color,
+        line.stale ? colors.muted : (account.color ?? line.color),
         safeBarWidth,
         barHeight,
         {
@@ -309,6 +341,7 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
           reset: barHeight >= 16,
         },
         fillWidth,
+        line.stale,
       );
     }
     return (
@@ -317,7 +350,7 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
           index > 0 ? <Spacer key={`gap-${account.name}`} modifiers={[width(gap)]} /> : null,
           segment(
             account,
-            account.color ?? line.color,
+            line.stale ? colors.muted : (account.color ?? line.color),
             segmentWidth,
             barHeight,
             {
@@ -326,15 +359,16 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
               reset: false,
             },
             false,
+            line.stale,
           ),
         ])}
       </Row>
     );
   };
 
-  const percentText = (remaining: number, fontSize: number) => (
+  const percentText = (remaining: number, fontSize: number, stale: boolean) => (
     <Text
-      color={low(remaining) ? colors.error : colors.onSurface}
+      color={stale ? colors.muted : low(remaining) ? colors.error : colors.onSurface}
       maxLines={1}
       style={{ fontSize, fontWeight: "bold" }}
     >
@@ -376,13 +410,13 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
           <Spacer modifiers={[width(compactGap)]} />
           {bar(line, contentWidth - compactLabelWidth - compactGap - percentWidth, 6, false)}
           <Box contentAlignment="centerEnd" modifiers={[width(percentWidth)]}>
-            {percentText(line.window.remaining, 10)}
+            {percentText(line.window.remaining, 10, line.stale)}
           </Box>
         </Row>
       );
     }
     if (layout === "stacked") {
-      const arrow = paceArrow(line.window.accounts ?? []);
+      const arrow = line.stale ? "" : paceArrow(line.window.accounts ?? []);
       const suffix = showStackedLeft ? `${text.left}${arrow}` : arrow.trim();
       const metricWidth = `${line.window.remaining}%`.length * 10 + 8 + estimateSuffixWidth(suffix);
       const stackedLabelWidth = Math.max(0, contentWidth - metricWidth - stackedHeaderGap);
@@ -404,7 +438,7 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
             <Spacer modifiers={[width(stackedHeaderGap)]} />
             <Box contentAlignment="centerEnd" modifiers={[fillMaxWidth()]}>
               <Row verticalAlignment="bottom">
-                {percentText(line.window.remaining, 15)}
+                {percentText(line.window.remaining, 15, line.stale)}
                 {suffix ? (
                   <Text
                     color={colors.muted}
@@ -430,14 +464,14 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
             {label}
           </Text>
           <Row verticalAlignment="bottom">
-            {percentText(line.window.remaining, 18)}
+            {percentText(line.window.remaining, 18, line.stale)}
             <Text
               color={colors.muted}
               maxLines={1}
               style={{ fontSize: 10 }}
               modifiers={[padding(3, 0, 0, 3)]}
             >
-              {`${text.left}${paceArrow(line.window.accounts ?? [])}`}
+              {`${text.left}${line.stale ? "" : paceArrow(line.window.accounts ?? [])}`}
             </Text>
           </Row>
         </Column>
@@ -446,6 +480,18 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
       </Row>
     );
   };
+
+  const footerText = props.checkedAt
+    ? `${text.asOf.replace(
+        "{time}",
+        new Date(props.checkedAt).toLocaleString(undefined, {
+          hour: "numeric",
+          minute: "2-digit",
+          month: "short",
+          day: "numeric",
+        }),
+      )}${hasStaleWindow ? ` · ${text.refresh}` : ""}`
+    : text.tapToConnect;
 
   return (
     // Android lacks widgetURL; one card Button routes taps to the app listener opening props.url.
@@ -460,7 +506,7 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
           {hidden > 0 ? (
             <Text color={colors.muted} maxLines={1} style={{ fontSize: 10 }}>
               {/* oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text */}
-              {text.moreInApp[String(hidden)] ?? `${hidden} more in T3`}
+              {text.moreInApp[String(hidden)] ?? `${hidden} more in PseudoCode`}
             </Text>
           ) : null}
         </Column>
@@ -470,17 +516,7 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
           style={{ fontSize: 10 }}
           modifiers={[height(footer)]}
         >
-          {props.checkedAt
-            ? text.asOf.replace(
-                "{time}",
-                new Date(props.checkedAt).toLocaleString(undefined, {
-                  hour: "numeric",
-                  minute: "2-digit",
-                  month: "short",
-                  day: "numeric",
-                }),
-              )
-            : text.tapToConnect}
+          {footerText}
         </Text>
       </Column>
     </Button>

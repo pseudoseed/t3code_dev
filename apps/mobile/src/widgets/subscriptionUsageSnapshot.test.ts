@@ -9,8 +9,12 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts/server";
 import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
+import { mSource } from "gt-react-native";
 import { describe, expect, it } from "vite-plus/test";
-import { buildSubscriptionUsageSnapshot } from "./subscriptionUsageSnapshot";
+import {
+  buildSubscriptionUsageSnapshot,
+  subscriptionUsageTimeline,
+} from "./subscriptionUsageSnapshot";
 
 const checkedAt = "2026-09-05T12:00:00.000Z";
 const now = Date.parse(checkedAt);
@@ -177,5 +181,59 @@ describe("subscription widget snapshots", () => {
       tenMinutesLaterMs + 15 * 60_000,
       tenMinutesLaterMs + 15 * 60_000,
     ]);
+  });
+
+  it("keeps non-reset windows dimmed after 15m expiry and drops them once their reset time passes", () => {
+    const sessionReset = "2026-09-05T13:00:00.000Z";
+    const weeklyReset = "2026-09-10T12:00:00.000Z";
+    const snapshot = buildSubscriptionUsageSnapshot(
+      presentations([
+        provider({
+          usageLimits: {
+            checkedAt,
+            windows: [
+              {
+                id: "session",
+                kind: "session",
+                label: "5 hours",
+                usedPercent: 30,
+                resetsAt: sessionReset,
+              },
+              {
+                id: "weekly",
+                kind: "weekly",
+                label: "Weekly",
+                usedPercent: 50,
+                resetsAt: weeklyReset,
+              },
+            ],
+          },
+        }),
+      ]),
+      deepLink,
+    );
+    expect(snapshot.text?.refresh).toBe("Open PseudoCode to refresh");
+    expect(snapshot.text?.openApp).toBe("Open PseudoCode");
+
+    const timeline = subscriptionUsageTimeline(snapshot, now, mSource);
+    expect(timeline.map((entry) => entry.date.getTime())).toEqual([
+      now,
+      now + 15 * 60_000,
+      Date.parse(sessionReset),
+      Date.parse(weeklyReset),
+    ]);
+    // At 15m stale mark: both windows remain visible with stale=true instead of blanking.
+    expect(timeline[1]?.props.providers[0]).toMatchObject({
+      stale: true,
+      detail: "Open PseudoCode to refresh",
+    });
+    expect(timeline[1]?.props.providers[0]?.windows.map((w) => w.kind)).toEqual([
+      "weekly",
+      "session",
+    ]);
+    // Once session resets, only the weekly window stays visible until its own reset.
+    expect(timeline[2]?.props.providers[0]?.windows.map((w) => w.kind)).toEqual(["weekly"]);
+    // Once weekly resets too, no bogus numbers remain.
+    expect(timeline[3]?.props.providers[0]?.windows).toEqual([]);
   });
 });

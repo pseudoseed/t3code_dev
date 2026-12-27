@@ -10,6 +10,7 @@ import {
   frame,
   layoutPriority,
   lineLimit,
+  opacity,
   progressViewStyle,
   tint,
   widgetURL,
@@ -57,36 +58,39 @@ function SubscriptionUsage(
   const secondary = palette?.secondary ?? "secondary";
   // English until the app publishes its first snapshot in the UI language.
   const text = props.text ?? {
-    refresh: "Open T3 to refresh",
+    refresh: "Open PseudoCode to refresh",
     noSessionLimit: "No session limit reported",
     noWeeklyLimit: "No weekly limit reported",
     subscriptionRemaining: "Subscription remaining",
     percentLeft: "{remaining}% left",
     windowPercentLeft: "{window} · {remaining}% left",
     notApplicable: "N/A",
-    openApp: "Open T3",
+    openApp: "Open PseudoCode",
     noLimits: "No subscription limits available.",
     asOf: "As of {time}",
-    tapToConnect: "Tap to connect in T3",
+    tapToConnect: "Tap to connect in PseudoCode",
     providerAccessibility: "{provider}. {detail}.",
     windowAccessibility: "{provider}, {window}, {remaining} percent remaining. {reset}. {detail}.",
     moreInApp: {} as Record<string, string>,
   };
   const providers = props.providers ?? [
     // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
-    { name: "Codex", detail: "Open T3 to connect", windows: [], expiresAt: 0 },
+    { name: "Codex", detail: "Open PseudoCode to connect", windows: [], expiresAt: 0 },
     // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
-    { name: "Claude", detail: "Open T3 to connect", windows: [], expiresAt: 0 },
+    { name: "Claude", detail: "Open PseudoCode to connect", windows: [], expiresAt: 0 },
   ];
   const columns = providers.map((provider) => {
-    const stale = provider.windows.length > 0 && now >= provider.expiresAt;
+    const stale =
+      Boolean(provider.stale) ||
+      (provider.windows.length > 0 && provider.expiresAt > 0 && now >= provider.expiresAt);
     const period =
       widgetEnvironment.configuration?.[
         provider.name === "Claude" ? "claudePeriod" : "codexPeriod"
       ] ?? "auto";
-    const windows = stale
-      ? []
-      : provider.windows.filter((window) => period === "auto" || window.kind === period);
+    const activeWindows = provider.windows.filter(
+      (window) => window.resetsAt === undefined || window.resetsAt > now,
+    );
+    const windows = activeWindows.filter((window) => period === "auto" || window.kind === period);
     const tightest = windows.reduce<(typeof windows)[number] | undefined>(
       (result, window) => (!result || window.remaining < result.remaining ? window : result),
       undefined,
@@ -110,7 +114,7 @@ function SubscriptionUsage(
             : windows.slice(0, limit);
     const detail = stale
       ? text.refresh
-      : period !== "auto" && windows.length === 0 && provider.windows.length > 0
+      : period !== "auto" && windows.length === 0 && activeWindows.length > 0
         ? period === "session"
           ? text.noSessionLimit
           : text.noWeeklyLimit
@@ -120,7 +124,9 @@ function SubscriptionUsage(
     const barModifiers = [
       progressViewStyle("linear"),
       frame({ height: 4 }),
-      ...(monochrome ? [] : [tint(provider.name === "Claude" ? "#d97757" : "#8e8e93")]),
+      ...(monochrome
+        ? []
+        : [tint(stale ? secondary : provider.name === "Claude" ? "#d97757" : "#8e8e93")]),
     ];
     if (accessory) {
       return (
@@ -137,11 +143,12 @@ function SubscriptionUsage(
                     .replace("{window}", tightest.label)
                     .replace("{remaining}", String(tightest.remaining))
                     .replace("{reset}", tightest.reset)
-                    .replace("{detail}", provider.detail)
+                    .replace("{detail}", detail)
                 : text.providerAccessibility
                     .replace("{provider}", provider.name)
                     .replace("{detail}", detail),
             ),
+            ...(stale && tightest ? [opacity(0.6)] : []),
           ]}
         >
           <HStack spacing={4}>
@@ -149,7 +156,7 @@ function SubscriptionUsage(
               modifiers={[
                 font({ textStyle: "caption", weight: "semibold" }),
                 lineLimit(1),
-                foregroundStyle(primary),
+                foregroundStyle(stale ? secondary : primary),
               ]}
             >
               {provider.name}
@@ -161,12 +168,12 @@ function SubscriptionUsage(
                 font({ textStyle: "caption", weight: "semibold" }),
                 lineLimit(1),
                 layoutPriority(1),
-                foregroundStyle(primary),
+                foregroundStyle(stale ? secondary : primary),
               ]}
             >
               {tightest
                 ? text.percentLeft.replace("{remaining}", String(tightest.remaining))
-                : period !== "auto" && !stale && provider.windows.length > 0
+                : period !== "auto" && !stale && activeWindows.length > 0
                   ? text.notApplicable
                   : text.openApp}
             </Text>
@@ -196,7 +203,7 @@ function SubscriptionUsage(
         >
           {provider.name}
         </Text>
-        {!compact || shown.length === 0 ? (
+        {!compact || shown.length === 0 || stale ? (
           <Text
             modifiers={[font({ textStyle: "caption2" }), foregroundStyle(secondary), lineLimit(1)]}
           >
@@ -216,8 +223,9 @@ function SubscriptionUsage(
                   .replace("{window}", window.label)
                   .replace("{remaining}", String(window.remaining))
                   .replace("{reset}", window.reset)
-                  .replace("{detail}", provider.detail),
+                  .replace("{detail}", detail),
               ),
+              ...(stale ? [opacity(0.6)] : []),
             ]}
           >
             <HStack spacing={4}>
@@ -240,10 +248,12 @@ function SubscriptionUsage(
                   lineLimit(1),
                   layoutPriority(1),
                   foregroundStyle(
-                    window.remaining <= 10 && !monochrome
-                      ? (palette?.danger ??
+                    stale
+                      ? secondary
+                      : window.remaining <= 10 && !monochrome
+                        ? (palette?.danger ??
                           (widgetEnvironment.colorScheme === "light" ? "#dc2626" : "#fca5a5"))
-                      : primary,
+                        : primary,
                   ),
                 ]}
               >
@@ -263,7 +273,7 @@ function SubscriptionUsage(
             modifiers={[font({ textStyle: "caption2" }), foregroundStyle(secondary), lineLimit(1)]}
           >
             {/* oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text */}
-            {text.moreInApp[String(hiddenCount)] ?? `${hiddenCount} more in T3`}
+            {text.moreInApp[String(hiddenCount)] ?? `${hiddenCount} more in PseudoCode`}
           </Text>
         ) : null}
       </VStack>

@@ -2,6 +2,7 @@ import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { isValidElement, type ReactNode } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import type { AgentActivityRowProps } from "../AgentActivity";
+import { AgentWidget } from "../AgentWidget";
 import { OverviewWidget } from "./OverviewWidget";
 import { WorkLiveActivity } from "./WorkLiveActivity";
 
@@ -22,7 +23,11 @@ vi.mock("@expo/ui/swift-ui/modifiers", () => {
     activityBackgroundTint: noop,
     background: noop,
     clipShape: noop,
+    containerBackground: (style: unknown, container: string) => ({
+      containerBackground: [style, container],
+    }),
     contentShape: noop,
+    environment: (key: string, value: unknown) => ({ environment: [key, value] }),
     fixedSize: noop,
     font: noop,
     foregroundStyle: noop,
@@ -30,10 +35,11 @@ vi.mock("@expo/ui/swift-ui/modifiers", () => {
     layoutPriority: noop,
     lineLimit: noop,
     monospacedDigit: noop,
+    opacity: noop,
     padding: noop,
     privacySensitive: noop,
     resizable: noop,
-    shapes: { rectangle: noop, roundedRectangle: noop },
+    shapes: { capsule: noop, rectangle: noop, roundedRectangle: noop },
     widgetAccentedRenderingMode: noop,
     widgetURL: (url: string) => url,
   };
@@ -46,14 +52,21 @@ vi.mock("expo-widgets", () => ({
 function childrenOf(
   node: ReactNode,
   type: string,
-  property: "destination" | "modifiers" | "children",
+  property: "destination" | "modifiers" | "children" | "dateStyle",
 ): unknown[] {
   if (Array.isArray(node))
     return node.flatMap((child: ReactNode) => childrenOf(child, type, property));
-  if (!isValidElement<{ children?: ReactNode; destination?: string; modifiers?: unknown[] }>(node))
+  if (
+    !isValidElement<{
+      children?: ReactNode;
+      destination?: string;
+      modifiers?: unknown[];
+      dateStyle?: string;
+    }>(node)
+  )
     return [];
   return [
-    ...(node.type === type ? [node.props[property]] : []),
+    ...(node.type === type && node.props[property] !== undefined ? [node.props[property]] : []),
     ...childrenOf(node.props.children, type, property),
   ];
 }
@@ -69,15 +82,39 @@ const activeRow = {
   modelTitle: "Model",
 } as const;
 
-it("renders the iPad gallery placeholder before WidgetKit has saved props", () => {
-  const widget = OverviewWidget(undefined, {
+const sampleTheme = {
+  mode: "dark" as const,
+  light: {
+    background: "#ffffff",
+    foreground: "#111111",
+    secondary: "#666666",
+    track: "#eeeeee",
+    danger: "#dc2626",
+  },
+  dark: {
+    background: "#121318",
+    foreground: "#f4f5f7",
+    secondary: "#9ca3af",
+    track: "#1f222a",
+    danger: "#f87171",
+  },
+};
+
+it("renders gallery placeholders safely before WidgetKit saves props", () => {
+  const overview = OverviewWidget(undefined, {
     widgetFamily: "systemExtraLarge",
     configuration: { view: "overview" },
   });
-  expect(childrenOf(widget, "Text", "children")).toContain("Open PseudoCode to refresh");
+  expect(childrenOf(overview, "Text", "children")).toContain("Open PseudoCode to refresh");
+
+  const agent = AgentWidget(undefined, {
+    widgetFamily: "systemMedium",
+    configuration: undefined,
+  });
+  expect(childrenOf(agent, "Text", "children")).toContain("Open PseudoCode to connect.");
 });
 
-it("gives iPad recent rows individual destinations beside active work", () => {
+it("gives iPad recent rows individual destinations beside the hero focus card and applies theme", () => {
   const recent = ["first", "second", "third"].map((threadId) => ({
     ...activeRow,
     threadId: ThreadId.make(threadId),
@@ -86,10 +123,20 @@ it("gives iPad recent rows individual destinations beside active work", () => {
   const widget = OverviewWidget(
     {
       appScheme: "t3code-dev",
+      theme: sampleTheme,
       activeCount: 8,
       attentionCount: 3,
       approvalCount: 2,
+      completedToday: 4,
+      openPrCount: 2,
+      passingPrCount: 2,
+      usage: [{ name: "Claude", label: "5h", remaining: 72 }],
       activities: [{ ...activeRow, headline: "Working" }],
+      activityMeta: {
+        [activeRow.deepLink]: {
+          pr: { number: 142, state: "open", checks: "passing", additions: 120, deletions: 30 },
+        },
+      },
       work: {
         recent,
         review: [],
@@ -112,18 +159,23 @@ it("gives iPad recent rows individual destinations beside active work", () => {
   ]);
   expect(childrenOf(widget, "Text", "children")).toEqual(
     expect.arrayContaining([
-      "5",
-      "Working",
-      "3",
-      "Need you",
-      "Approvals 2 · Questions 1",
+      "3 Need you",
+      "5 Working",
+      "4 today",
+      "#142 ✓ +120/-30",
       "Recent threads",
       "Agent · The build is ready for the next check.",
     ]),
   );
+  expect(childrenOf(widget, "HStack", "modifiers")[0]).toEqual(
+    expect.arrayContaining([
+      { containerBackground: ["#121318", "widget"] },
+      { environment: ["colorScheme", "dark"] },
+    ]),
+  );
 });
 
-it("shows message previews in larger Recent threads widgets", () => {
+it("shows message previews on Medium, Large, ExtraLarge, and Lock Screen Overview widgets", () => {
   const snapshot = {
     work: {
       recent: [{ ...activeRow, phase: "idle" as const }],
@@ -139,24 +191,22 @@ it("shows message previews in larger Recent threads widgets", () => {
       },
     },
   };
-  const widget = (size: "systemMedium" | "systemLarge" | "systemExtraLarge") =>
-    OverviewWidget(snapshot, {
+  for (const size of [
+    "accessoryRectangular",
+    "systemMedium",
+    "systemLarge",
+    "systemExtraLarge",
+  ] as const) {
+    const widget = OverviewWidget(snapshot, {
       widgetFamily: size,
       configuration: { view: "recent" },
     });
-  expect(childrenOf(widget("systemLarge"), "Text", "children")).toContain(
-    "You · Check the staging logs.",
-  );
-  expect(childrenOf(widget("systemExtraLarge"), "Text", "children")).toContain(
-    "You · Check the staging logs.",
-  );
-  expect(childrenOf(widget("systemMedium"), "Text", "children")).not.toContain(
-    "You · Check the staging logs.",
-  );
+    expect(childrenOf(widget, "Text", "children")).toContain("You · Check the staging logs.");
+  }
 });
 
-it("keeps three recent threads available when Overview has no active work", () => {
-  const recent = ["first", "second", "third"].map((threadId) => ({
+it("keeps recent threads available when Overview has no active work and scopes breakdown to Active view", () => {
+  const recent = ["first", "second", "third", "fourth"].map((threadId) => ({
     ...activeRow,
     phase: "idle" as const,
     threadId: ThreadId.make(threadId),
@@ -174,7 +224,6 @@ it("keeps three recent threads available when Overview has no active work", () =
   expect(childrenOf(overview, "Link", "destination")).toEqual(
     recent.map((row) => `t3code://${row.deepLink.slice(1)}`),
   );
-  expect(childrenOf(overview, "Text", "children")).toContain("Recent threads");
   expect(childrenOf(overview, "Text", "children")).not.toContain(
     "Approvals 0 · Questions 0 · Projects 0",
   );
@@ -203,12 +252,48 @@ it("uses pushed statuses in recents and marks omitted working threads as last kn
     { widgetFamily: "systemLarge", configuration: { view: "recent" } },
   );
   const content = childrenOf(widget, "Text", "children");
-  expect(content).toEqual(expect.arrayContaining(["Completed", "Last known"]));
+  expect(content).toEqual(expect.arrayContaining(["Done", "Last known"]));
   expect(content).not.toContain("Working");
-  expect(childrenOf(widget, "VStack", "modifiers")[0]).toContain("t3code://");
+  expect(childrenOf(widget, "VStack", "modifiers")[0]).toContain("t3code://threads/remote/working");
 });
 
-it("leads the Live Activity with attention and removes the active count when stale", () => {
+it("renders AgentWidget Medium rows with individual deep links, PR pills, and theme", () => {
+  const second = {
+    ...activeRow,
+    threadId: ThreadId.make("second"),
+    threadTitle: "Fix push routing",
+    deepLink: "/threads/remote/second",
+    phase: "completed" as const,
+    headline: "Done",
+    summary: "Added trigger payload fallback",
+  };
+  const widget = AgentWidget(
+    {
+      appScheme: "t3code-dev",
+      theme: sampleTheme,
+      activeCount: 1,
+      attentionCount: 0,
+      completedToday: 3,
+      activities: [{ ...activeRow, headline: "Working", summary: "Running iOS checks" }, second],
+      activityMeta: {
+        [second.deepLink]: { pr: { number: 168, state: "open", checks: "passing" } },
+      },
+    },
+    { widgetFamily: "systemMedium", configuration: undefined },
+  );
+  expect(childrenOf(widget, "Link", "destination")).toEqual([
+    "t3code-dev://threads/remote/working",
+    "t3code-dev://threads/remote/second",
+  ]);
+  expect(childrenOf(widget, "Text", "children")).toEqual(
+    expect.arrayContaining(["Running iOS checks", "Added trigger payload fallback", "#168 ✓"]),
+  );
+  expect(childrenOf(widget, "VStack", "modifiers")[0]).toEqual(
+    expect.arrayContaining([{ containerBackground: ["#121318", "widget"] }]),
+  );
+});
+
+it("leads the Live Activity with attention, shows timer and summary when working, and clears when stale", () => {
   const approval: AgentActivityRowProps = {
     ...activeRow,
     threadId: "approval",
@@ -216,6 +301,8 @@ it("leads the Live Activity with attention and removes the active count when sta
     deepLink: "/threads/remote/approval",
     phase: "waiting_for_approval",
     status: "Approval needed",
+    summary: "Run pnpm test in apps/server",
+    pr: { number: 168, state: "open", checks: "passing" },
   };
   const props = {
     appScheme: "t3code-dev",
@@ -231,7 +318,9 @@ it("leads the Live Activity with attention and removes the active count when sta
     colorScheme: "dark",
   } as const;
   const live = WorkLiveActivity(props, environment);
-  expect(childrenOf(live.banner, "Text", "children")).toContain("Needs a decision");
+  expect(childrenOf(live.banner, "Text", "children")).toEqual(
+    expect.arrayContaining(["Needs a decision", "Run pnpm test in apps/server", "#168 ✓"]),
+  );
   expect(childrenOf(live.banner, "Link", "destination")).toEqual([
     "t3code-dev://threads/remote/approval",
   ]);
@@ -240,6 +329,30 @@ it("leads the Live Activity with attention and removes the active count when sta
     "t3code-dev://threads/remote/working",
   ]);
   expect(childrenOf(live.compactTrailing, "Text", "children")).toEqual(["1"]);
+  expect(childrenOf(live.banner, "Text", "dateStyle")).toEqual([]);
+
+  const runningOnly = WorkLiveActivity(
+    {
+      ...props,
+      activeCount: 1,
+      activities: [
+        {
+          ...activeRow,
+          status: "Working",
+          summary: "Refactoring Live Activities",
+          startedAt: "2020-01-01T00:00:00.000Z",
+        },
+      ],
+    },
+    environment,
+  );
+  expect(childrenOf(runningOnly.banner, "Text", "dateStyle")).toEqual(["timer"]);
+  expect(childrenOf(runningOnly.banner, "Text", "children")).toContain(
+    "Refactoring Live Activities",
+  );
+  // Single quiet running thread omits redundant "1" badge in compact trailing.
+  expect(childrenOf(runningOnly.compactTrailing, "Text", "children")).toEqual([]);
+
   const stale = WorkLiveActivity(props, { ...environment, isStale: true });
   expect(childrenOf(stale.banner, "Text", "children")).toEqual(["Agent status out of date"]);
   expect(childrenOf(stale.compactTrailing, "Text", "children")).toEqual([]);
