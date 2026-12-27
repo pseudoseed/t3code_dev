@@ -71,19 +71,28 @@ struct SubscriptionUsageTimelineProvider: AppIntentTimelineProvider {
     }
 
     let deadlines = Array(
-      Set(payload.providers.map(\.expiresAt).filter { $0 > nowMs })
+      Set(
+        payload.providers.flatMap { provider in
+          [provider.expiresAt] + provider.windows.compactMap(\.resetsAt)
+        }.filter { $0 > nowMs }
+      )
     ).sorted()
 
     let dates = [nowMs] + deadlines
-    let refreshLabel = payload.text?.refresh ?? "Open T3 to refresh"
+    let refreshLabel = payload.text?.refresh ?? "Open PseudoCode to refresh"
     let entries = dates.map { timestampMs -> SubscriptionUsageEntry in
       var entryPayload = payload
       entryPayload.providers = payload.providers.map { provider in
         if !provider.windows.isEmpty && provider.expiresAt > 0 && provider.expiresAt <= timestampMs {
+          let remainingWindows = provider.windows.filter { window in
+            guard let resetsAt = window.resetsAt else { return true }
+            return resetsAt > timestampMs
+          }
           var expired = provider
+          expired.stale = true
           expired.detail = refreshLabel
-          expired.windows = []
-          expired.totalWindows = 0
+          expired.windows = remainingWindows
+          expired.totalWindows = remainingWindows.count
           return expired
         }
         return provider
@@ -155,29 +164,29 @@ private struct SubscriptionUsageWidgetView: View {
       ?? Color(hex: appearance == .light ? "#dc2626" : "#fca5a5")
 
     let text = props?.text
-    let refreshText = text?.refresh ?? "Open T3 to refresh"
+    let refreshText = text?.refresh ?? "Open PseudoCode to refresh"
     let noSessionText = text?.noSessionLimit ?? "No session limit reported"
     let noWeeklyText = text?.noWeeklyLimit ?? "No weekly limit reported"
     let subscriptionRemainingText = text?.subscriptionRemaining ?? "Subscription remaining"
     let percentLeftTemplate = text?.percentLeft ?? "{remaining}% left"
     let notApplicableText = text?.notApplicable ?? "N/A"
-    let openAppText = text?.openApp ?? "Open T3"
+    let openAppText = text?.openApp ?? "Open PseudoCode"
     let noLimitsText = text?.noLimits ?? "No subscription limits available."
     let asOfTemplate = text?.asOf ?? "As of {time}"
-    let tapToConnectText = text?.tapToConnect ?? "Tap to connect in T3"
+    let tapToConnectText = text?.tapToConnect ?? "Tap to connect in PseudoCode"
     let moreInApp = text?.moreInApp ?? [:]
 
     let providers = props?.providers ?? [
       SubscriptionUsageProvider(
         name: "Codex",
-        detail: "Open T3 to connect",
+        detail: "Open PseudoCode to connect",
         windows: [],
         expiresAt: 0,
         totalWindows: 0
       ),
       SubscriptionUsageProvider(
         name: "Claude",
-        detail: "Open T3 to connect",
+        detail: "Open PseudoCode to connect",
         windows: [],
         expiresAt: 0,
         totalWindows: 0
@@ -294,13 +303,17 @@ private struct SubscriptionUsageWidgetView: View {
     openAppText: String,
     moreInApp: [String: String]
   ) -> some View {
-    let stale = !provider.windows.isEmpty && provider.expiresAt > 0 && nowMs >= provider.expiresAt
+    let stale =
+      (provider.stale == true) ||
+      (!provider.windows.isEmpty && provider.expiresAt > 0 && nowMs >= provider.expiresAt)
     let period = provider.name == "Claude"
       ? entry.configuration.claudePeriod
       : entry.configuration.codexPeriod
-    let filtered = stale
-      ? []
-      : provider.windows.filter { period == .auto || $0.kind == period.rawValue }
+    let activeWindows = provider.windows.filter { window in
+      guard let resetsAt = window.resetsAt else { return true }
+      return resetsAt > nowMs
+    }
+    let filtered = activeWindows.filter { period == .auto || $0.kind == period.rawValue }
     let tightest = filtered.min(by: { $0.remaining < $1.remaining })
     let compactWindows = [
       filtered.first(where: { $0.kind == "session" }),
@@ -323,7 +336,7 @@ private struct SubscriptionUsageWidgetView: View {
 
     let detail: String = {
       if stale { return refreshText }
-      if period != .auto && filtered.isEmpty && !provider.windows.isEmpty {
+      if period != .auto && filtered.isEmpty && !activeWindows.isEmpty {
         return period == .session ? noSessionText : noWeeklyText
       }
       return provider.detail
@@ -331,7 +344,9 @@ private struct SubscriptionUsageWidgetView: View {
 
     let total = period == .auto ? (provider.totalWindows ?? filtered.count) : filtered.count
     let hiddenCount = total - limit
-    let barTint: Color = provider.name == "Claude" ? Color(hex: "#d97757") : Color(hex: "#8e8e93")
+    let barTint: Color = stale
+      ? secondaryColor
+      : (provider.name == "Claude" ? Color(hex: "#d97757") : Color(hex: "#8e8e93"))
 
     if accessory {
       VStack(alignment: .leading, spacing: 2) {
@@ -339,17 +354,17 @@ private struct SubscriptionUsageWidgetView: View {
           Text(tightest != nil ? "\(provider.name) · \(tightest!.label)" : provider.name)
             .font(.caption.weight(.semibold))
             .lineLimit(1)
-            .foregroundStyle(primaryColor)
+            .foregroundStyle(stale ? secondaryColor : primaryColor)
           Spacer(minLength: 2)
           Text(
             tightest != nil
               ? percentLeftTemplate.replacingOccurrences(of: "{remaining}", with: "\(tightest!.remaining)")
-              : (period != .auto && !stale && !provider.windows.isEmpty ? notApplicableText : openAppText)
+              : (period != .auto && !stale && !activeWindows.isEmpty ? notApplicableText : openAppText)
           )
           .font(.caption.weight(.semibold))
           .lineLimit(1)
           .layoutPriority(1)
-          .foregroundStyle(primaryColor)
+          .foregroundStyle(stale ? secondaryColor : primaryColor)
         }
         if let tightest {
           ProgressView(value: Double(max(0, min(100, tightest.remaining))) / 100.0)
@@ -357,6 +372,7 @@ private struct SubscriptionUsageWidgetView: View {
             .frame(height: 4)
         }
       }
+      .opacity(stale && tightest != nil ? 0.6 : 1.0)
     } else {
       VStack(alignment: .leading, spacing: dense ? 1 : compact ? 2 : 4) {
         Text(provider.name)
@@ -364,7 +380,7 @@ private struct SubscriptionUsageWidgetView: View {
           .lineLimit(1)
           .foregroundStyle(primaryColor)
 
-        if !compact || shown.isEmpty {
+        if !compact || shown.isEmpty || stale {
           Text(detail == subscriptionRemainingText ? " " : detail)
             .font(.caption2)
             .foregroundStyle(secondaryColor)
@@ -388,7 +404,11 @@ private struct SubscriptionUsageWidgetView: View {
               .font((compact || dense ? Font.caption2 : Font.caption).weight(.semibold))
               .lineLimit(1)
               .layoutPriority(1)
-              .foregroundStyle(window.remaining <= 10 && !monochrome ? dangerColor : primaryColor)
+              .foregroundStyle(
+                stale
+                  ? secondaryColor
+                  : (window.remaining <= 10 && !monochrome ? dangerColor : primaryColor)
+              )
             }
             if monochrome {
               ProgressView(value: Double(max(0, min(100, window.remaining))) / 100.0)
@@ -407,10 +427,11 @@ private struct SubscriptionUsageWidgetView: View {
                 .lineLimit(1)
             }
           }
+          .opacity(stale ? 0.6 : 1.0)
         }
 
         if !compact && !stale && hiddenCount > 0 {
-          Text(moreInApp[String(hiddenCount)] ?? "\(hiddenCount) more in T3")
+          Text(moreInApp[String(hiddenCount)] ?? "\(hiddenCount) more in PseudoCode")
             .font(.caption2)
             .foregroundStyle(secondaryColor)
             .lineLimit(1)

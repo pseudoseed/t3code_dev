@@ -1,8 +1,13 @@
 import { mSource } from "gt-react-native";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { type DirectPushStatus } from "@t3tools/contracts/directPush";
 import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+
+class TransientFailure extends Schema.TaggedError<TransientFailure>()("TransientFailure", {
+  message: Schema.String,
+}) {}
 
 const mocks = vi.hoisted(() => ({
   requests: [] as Array<{
@@ -12,6 +17,11 @@ const mocks = vi.hoisted(() => ({
       registration?: {
         activityToken: string | null;
         liveActivitiesEnabled: boolean;
+        liveActivityMode?: string;
+        notifyOnCompletion?: boolean;
+        notifyOnFailure?: boolean;
+        notifyOnPrChecks?: boolean;
+        notifyOnHostPressure?: boolean;
         apsEnvironment: string;
         appScheme: string;
       };
@@ -31,8 +41,13 @@ const mocks = vi.hoisted(() => ({
   >(),
   tokenListeners: new Map<string, (event: { pushToken: string }) => void>(),
   activeCount: 1,
+  runningAgentCount: undefined as number | undefined,
+  runningSubagentCount: undefined as number | undefined,
+  activities: [] as Array<DirectPushStatus["activity"]["activities"][number]>,
   failStart: false,
+  failNextRequest: false,
   starts: [] as string[],
+  dismissed: [] as string[],
   pushEnvironment: "development" as "development" | "production" | null,
   releaseType: 3,
   readReleaseType: vi.fn(),
@@ -41,22 +56,34 @@ vi.mock("@t3tools/client-runtime/state/runtime", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@t3tools/client-runtime/state/runtime")>()),
   createRuntimeCommand: () => ({
     run: (_registry: unknown, input: (typeof mocks.requests)[number]) =>
-      Effect.sync(() => {
+      Effect.suspend(() => {
         mocks.requests.push(input);
-        return input.request.action === "unregister"
-          ? null
-          : ({
-              configured: true,
-              bundleId: "test.app",
-              registered: input.request.action === "register",
-              activity: {
-                title: "Agent activity",
-                subtitle: "Working",
-                activeCount: mocks.activeCount,
-                updatedAt: "2026-09-06T12:00:00Z",
-                activities: [],
-              },
-            } satisfies DirectPushStatus);
+        if (mocks.failNextRequest) {
+          mocks.failNextRequest = false;
+          return Effect.fail(new TransientFailure({ message: "transient failure" }));
+        }
+        return Effect.succeed(
+          input.request.action === "unregister"
+            ? null
+            : ({
+                configured: true,
+                bundleId: "test.app",
+                registered: input.request.action === "register",
+                ...(mocks.runningAgentCount !== undefined
+                  ? { runningAgentCount: mocks.runningAgentCount }
+                  : {}),
+                ...(mocks.runningSubagentCount !== undefined
+                  ? { runningSubagentCount: mocks.runningSubagentCount }
+                  : {}),
+                activity: {
+                  title: "Agent activity",
+                  subtitle: "Working",
+                  activeCount: mocks.activeCount,
+                  updatedAt: "2026-09-06T12:00:00Z",
+                  activities: mocks.activities,
+                },
+              } satisfies DirectPushStatus),
+        );
       }),
   }),
 }));
@@ -89,6 +116,9 @@ vi.mock("react-native", () => ({ AppState: { currentState: "active" } }));
 vi.mock("expo-widgets", () => ({
   createLiveActivity: (name: string) => ({
     getInstances: () => mocks.instances.get(name) ?? [],
+    dismissEnded: () => {
+      mocks.dismissed.push(name);
+    },
     start: () => {
       if (mocks.failStart) throw new Error("Activities disabled in iOS");
       mocks.starts.push(name);
@@ -114,10 +144,15 @@ beforeEach(() => {
   vi.resetModules();
   mocks.requests.length = 0;
   mocks.starts.length = 0;
+  mocks.dismissed.length = 0;
   mocks.instances.clear();
   mocks.tokenListeners.clear();
   mocks.activeCount = 1;
+  mocks.runningAgentCount = undefined;
+  mocks.runningSubagentCount = undefined;
+  mocks.activities = [];
   mocks.failStart = false;
+  mocks.failNextRequest = false;
   mocks.pushEnvironment = "development";
   mocks.releaseType = 3;
   mocks.readReleaseType.mockClear();
@@ -235,4 +270,103 @@ it("describes Apple's answer to the last push", async () => {
       mSource,
     ),
   ).toBe("Last push: no answer from Apple (socket hang up)");
+});
+
+it("dismisses ended cards, skips waiting-only rows in running mode, and cleans disconnected servers", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(Date.parse("2026-09-06T12:00:00.000Z"));
+  try {
+    const { cleanupDirectLiveActivities, syncDirectPush } = await import("./directRegistration");
+    const env = EnvironmentId.make("first");
+    mocks.activities = [
+      {
+        environmentId: env,
+        threadId: ThreadId.make("t1"),
+        projectTitle: "Project",
+        threadTitle: "Waiting prompt",
+        modelTitle: "model",
+        phase: "waiting_for_approval",
+        status: "Approval needed",
+        updatedAt: "2026-09-06T12:00:00.000Z",
+        deepLink: `/threads/${env}/t1`,
+      },
+    ];
+    await syncDirectPush(env, {
+      liveActivityMode: "running",
+      notifyOnCompletion: false,
+      notifyOnFailure: true,
+      notifyOnPrChecks: true,
+    });
+    expect(mocks.starts).toEqual([]);
+    expect(mocks.dismissed).toContain(`DirectAgentActivity:${env}`);
+    expect(mocks.requests.at(-1)?.request.registration).toMatchObject({
+      liveActivityMode: "running",
+      notifyOnCompletion: false,
+      notifyOnFailure: true,
+      notifyOnPrChecks: true,
+      notifyOnHostPressure: true,
+    });
+
+    // Switch to running_and_waiting -> starts card, then disconnecting cleans it up immediately.
+    await syncDirectPush(env, {
+      liveActivityMode: "running_and_waiting",
+      notifyOnCompletion: true,
+      notifyOnFailure: true,
+      notifyOnPrChecks: true,
+    });
+    expect(mocks.starts).toEqual([`DirectAgentActivity:${env}`]);
+    expect(mocks.instances.size).toBe(1);
+    await cleanupDirectLiveActivities({
+      environmentIds: [env],
+      connectedIds: new Set(),
+      liveActivityMode: "running_and_waiting",
+    });
+    expect(mocks.instances.size).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("runs a queued preference sync even when the preceding sync fails", async () => {
+  const { syncDirectPush } = await import("./directRegistration");
+  const env = EnvironmentId.make("retry-env");
+  mocks.failNextRequest = true;
+  const first = syncDirectPush(env, {
+    liveActivityMode: "running",
+    notifyOnCompletion: true,
+    notifyOnFailure: true,
+    notifyOnPrChecks: true,
+  });
+  const second = syncDirectPush(env, {
+    liveActivityMode: "off",
+    notifyOnCompletion: false,
+    notifyOnFailure: true,
+    notifyOnPrChecks: false,
+  });
+  await expect(first).rejects.toThrow("transient failure");
+  const status = await second;
+  expect(status?.registered).toBe(true);
+  expect(mocks.requests.at(-1)?.request.registration).toMatchObject({
+    liveActivityMode: "off",
+    notifyOnCompletion: false,
+    notifyOnPrChecks: false,
+    notifyOnHostPressure: true,
+  });
+});
+
+it("keeps a Live Activity alive while subagents run and forwards notifyOnHostPressure", async () => {
+  const { syncDirectPush } = await import("./directRegistration");
+  const env = EnvironmentId.make("subagent-env");
+  mocks.activeCount = 0;
+  mocks.runningAgentCount = 0;
+  mocks.runningSubagentCount = 2;
+  await syncDirectPush(env, {
+    liveActivityMode: "running",
+    notifyOnCompletion: true,
+    notifyOnFailure: true,
+    notifyOnPrChecks: true,
+    notifyOnHostPressure: false,
+  });
+  expect(mocks.starts).toEqual([`DirectAgentActivity:${env}`]);
+  expect(mocks.requests.at(-1)?.request.registration?.notifyOnHostPressure).toBe(false);
 });

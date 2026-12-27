@@ -14,6 +14,12 @@ import {
 } from "./agentWidgetSnapshot";
 
 let pending: Promise<unknown> = Promise.resolve();
+let localSnapshotPublished = false;
+
+export function hasLocalAgentWidgetSnapshot(): boolean {
+  return localSnapshotPublished;
+}
+
 function write<T>(operation: () => Promise<T>): Promise<T> {
   const result = pending.then(operation);
   pending = result.catch(() => undefined);
@@ -33,6 +39,7 @@ export function saveWidgetSnapshot(
 ) {
   const { work, projectIcons, ...activity } = input;
   return write(async () => {
+    localSnapshotPublished = true;
     const m = await getMessages();
     const copy = {
       caughtUp: m(msg("All caught up. Start a task in PseudoCode.")),
@@ -51,18 +58,23 @@ export function saveWidgetSnapshot(
       moreThreads: m(msg`+${{ value: "{value}" }} more threads`),
       workOverview: m(msg("Your work, at a glance")),
     };
-    const snapshot = { ...activity, copy };
+    const appScheme = widgetAppScheme();
+    const overviewText = overviewCopy(m);
+    const snapshot = { ...activity, appScheme, copy, overviewText };
     const { default: widget } = await import("./AgentWidget");
-    widget.updateSnapshot(propertyListSnapshot(snapshot));
+    const previousAgent = (await widget.getTimeline()).at(-1)?.props;
+    const reconciledAgent = carryProjectIcons(
+      reconcileOverviewSnapshot({ ...snapshot, projectIcons }, previousAgent, liveEnvironments),
+      previousAgent,
+    );
+    const { work: _agentWork, ...agentProps } = reconciledAgent;
+    widget.updateSnapshot(propertyListSnapshot(agentProps));
+
     const { default: overview } = await import("./pseudocode/OverviewWidget");
     const previous = (await overview.getTimeline()).at(0)?.props;
     updateOverview(
       overview,
-      reconcileOverviewSnapshot(
-        { ...snapshot, work, projectIcons, overviewText: overviewCopy(m) },
-        previous,
-        liveEnvironments,
-      ),
+      reconcileOverviewSnapshot({ ...snapshot, work, projectIcons }, previous, liveEnvironments),
       previous,
     );
   });
@@ -81,7 +93,13 @@ export function saveWidgetPush(update: DirectWidgetUpdate): Promise<WidgetPushOu
     const current = timeline.at(-1)?.props;
     const base = current ?? EMPTY_AGENT_WIDGET_SNAPSHOT;
     const next = mergeWidgetUpdate(base, update);
-    if (next !== base) widget.updateSnapshot(propertyListSnapshot(next));
+    if (next !== base) {
+      const { work: _work, ...agentProps } = carryProjectIcons(
+        { ...next, appScheme: next.appScheme ?? widgetAppScheme() },
+        current,
+      );
+      widget.updateSnapshot(propertyListSnapshot(agentProps));
+    }
     const { default: overview } = await import("./pseudocode/OverviewWidget");
     const overviewCurrent = (await overview.getTimeline()).at(0)?.props ?? base;
     const overviewNext = mergeWidgetUpdate(overviewCurrent, update);

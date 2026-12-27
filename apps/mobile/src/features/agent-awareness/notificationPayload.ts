@@ -1,23 +1,33 @@
 import { parseActiveThreadPath } from "../keyboard/hardwareKeyboardCommands";
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
+}
+
+function hasRoutingData(record: Record<string, unknown> | null): boolean {
+  if (!record) return false;
+  return (
+    typeof record.deepLink === "string" ||
+    (typeof record.environmentId === "string" && typeof record.threadId === "string")
+  );
+}
+
 function dataFromNotificationResponse(response: unknown): Record<string, unknown> | null {
-  if (typeof response !== "object" || response === null) {
-    return null;
-  }
-  const notification = (response as { readonly notification?: unknown }).notification;
-  if (typeof notification !== "object" || notification === null) {
-    return null;
-  }
-  const request = (notification as { readonly request?: unknown }).request;
-  if (typeof request !== "object" || request === null) {
-    return null;
-  }
-  const content = (request as { readonly content?: unknown }).content;
-  if (typeof content !== "object" || content === null) {
-    return null;
-  }
-  const data = (content as { readonly data?: unknown }).data;
-  return typeof data === "object" && data !== null ? (data as Record<string, unknown>) : null;
+  const notification = asRecord(asRecord(response)?.notification);
+  const request = asRecord(notification?.request);
+  if (!request) return null;
+
+  const contentData = asRecord(asRecord(request.content)?.data);
+  if (hasRoutingData(contentData)) return contentData;
+
+  // On iOS remote pushes, expo-notifications only fills content.data from userInfo["body"];
+  // top-level APNs keys live on request.trigger.payload (needed for servers without a body dict).
+  const triggerPayload = asRecord(asRecord(request.trigger)?.payload);
+  if (hasRoutingData(triggerPayload)) return triggerPayload;
+  const triggerBody = asRecord(triggerPayload?.body);
+  if (hasRoutingData(triggerBody)) return triggerBody;
+
+  return contentData ?? triggerPayload;
 }
 
 function identifierFromNotificationResponse(response: unknown): string | null {
@@ -51,6 +61,9 @@ function encodeThreadDeepLink(input: {
 }
 
 function normalizeThreadDeepLink(value: string): string | null {
+  if (value === "/") {
+    return "/";
+  }
   if (
     value.trim() !== value ||
     value.startsWith("//") ||

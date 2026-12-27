@@ -62,14 +62,15 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
     }
 
     val textObj = snapshot?.optJSONObject("text")
-    val refreshLabel = textObj?.optString("refresh")?.takeIf { it.isNotBlank() } ?: "Open T3 to refresh"
+    val refreshLabel = textObj?.optString("refresh")?.takeIf { it.isNotBlank() } ?: "Open PseudoCode to refresh"
     val asOfTemplate = textObj?.optString("asOf")?.takeIf { it.isNotBlank() } ?: "As of {time}"
-    val tapToConnect = textObj?.optString("tapToConnect")?.takeIf { it.isNotBlank() } ?: "Tap to connect in T3"
+    val tapToConnect = textObj?.optString("tapToConnect")?.takeIf { it.isNotBlank() } ?: "Tap to connect in PseudoCode"
     val moreInApp = textObj?.optJSONObject("moreInApp")
 
     val providers = snapshot?.optJSONArray("providers") ?: defaultProviders()
     val lines = ArrayList<WidgetLine>()
     var dropped = 0
+    var hasStaleWindow = false
 
     for (i in 0 until providers.length()) {
       val provider = providers.optJSONObject(i) ?: continue
@@ -78,32 +79,46 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
       val expiresAt = provider.optLong("expiresAt", 0L)
       val windows = provider.optJSONArray("windows") ?: JSONArray()
       val totalWindows = provider.optInt("totalWindows", windows.length())
-      val stale = windows.length() > 0 && expiresAt > 0L && now >= expiresAt
+      val stale = provider.optBoolean("stale", false) ||
+        (windows.length() > 0 && expiresAt > 0L && now >= expiresAt)
 
-      if (stale || windows.length() == 0) {
+      val activeWindows = ArrayList<JSONObject>()
+      for (j in 0 until windows.length()) {
+        val w = windows.optJSONObject(j) ?: continue
+        val resetsAt = w.optLong("resetsAt", 0L)
+        if (resetsAt == 0L || resetsAt > now) {
+          activeWindows.add(w)
+        }
+      }
+
+      if (activeWindows.isEmpty()) {
         lines.add(WidgetLine.Note(name, if (stale) refreshLabel else detail))
       } else {
-        val windowList = ArrayList<JSONObject>()
-        for (j in 0 until windows.length()) {
-          windows.optJSONObject(j)?.let { windowList.add(it) }
-        }
-        windowList.sortBy { w ->
+        if (stale) hasStaleWindow = true
+        activeWindows.sortBy { w ->
           when (w.optString("kind")) {
             "session" -> 0
             "weekly" -> 1
             else -> 2
           }
         }
-        dropped += (totalWindows - windowList.size).coerceAtLeast(0)
-        for (w in windowList) {
+        if (!stale) {
+          dropped += (totalWindows - activeWindows.size).coerceAtLeast(0)
+        }
+        for (w in activeWindows) {
           lines.add(
             WidgetLine.Window(
               label = "$name ${w.optString("label", "")}".trim(),
               remaining = w.optInt("remaining", 0).coerceIn(0, 100),
-              tintColor = parseColorOr(
-                provider.optJSONObject("colors")?.optString(appearance),
-                if (name == "Claude") "#D97757" else if (isDark) "#E6E6E6" else "#3C3C43",
-              ),
+              tintColor = if (stale) {
+                secondaryColor
+              } else {
+                parseColorOr(
+                  provider.optJSONObject("colors")?.optString(appearance),
+                  if (name == "Claude") "#D97757" else if (isDark) "#E6E6E6" else "#3C3C43",
+                )
+              },
+              stale = stale,
             ),
           )
         }
@@ -129,7 +144,10 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
           rowView.setTextViewText(R.id.row_label, line.label)
           rowView.setTextColor(R.id.row_label, secondaryColor)
           rowView.setTextViewText(R.id.row_value, "${line.remaining}%")
-          rowView.setTextColor(R.id.row_value, if (line.remaining <= 10) dangerColor else foregroundColor)
+          rowView.setTextColor(
+            R.id.row_value,
+            if (line.stale) secondaryColor else if (line.remaining <= 10) dangerColor else foregroundColor,
+          )
           rowView.setViewVisibility(R.id.row_progress, View.VISIBLE)
           rowView.setProgressBar(R.id.row_progress, 100, line.remaining, false)
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -146,7 +164,7 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
 
     if (hidden > 0) {
       val overflowText = moreInApp?.optString(hidden.toString())?.takeIf { it.isNotBlank() }
-        ?: "$hidden more in T3"
+        ?: "$hidden more in PseudoCode"
       views.setTextViewText(R.id.widget_overflow, overflowText)
       views.setTextColor(R.id.widget_overflow, secondaryColor)
       views.setViewVisibility(R.id.widget_overflow, View.VISIBLE)
@@ -158,7 +176,8 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
     val footer = if (checkedAt > 0L) {
       val formatted = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
         .format(Date(checkedAt))
-      asOfTemplate.replace("{time}", formatted)
+      val base = asOfTemplate.replace("{time}", formatted)
+      if (hasStaleWindow) "$base · $refreshLabel" else base
     } else {
       tapToConnect
     }
@@ -185,12 +204,17 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
 
   private sealed class WidgetLine {
     data class Note(val provider: String, val message: String) : WidgetLine()
-    data class Window(val label: String, val remaining: Int, val tintColor: Int) : WidgetLine()
+    data class Window(
+      val label: String,
+      val remaining: Int,
+      val tintColor: Int,
+      val stale: Boolean = false,
+    ) : WidgetLine()
   }
 
   private fun defaultProviders(): JSONArray = JSONArray().apply {
-    put(JSONObject().put("name", "Codex").put("detail", "Open T3 to connect"))
-    put(JSONObject().put("name", "Claude").put("detail", "Open T3 to connect"))
+    put(JSONObject().put("name", "Codex").put("detail", "Open PseudoCode to connect"))
+    put(JSONObject().put("name", "Claude").put("detail", "Open PseudoCode to connect"))
   }
 
   private fun parseColorOr(hex: String?, fallback: String): Int {

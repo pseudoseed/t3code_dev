@@ -151,7 +151,8 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
       {
         name: "PseudoCodeOverview",
         displayName: "PseudoCode Overview",
-        description: "See active work, recent threads, and results ready to review.",
+        description:
+          "See active agents, machine load, recent threads, and results ready to review.",
         android: null,
         ios: {
           configuration: {
@@ -164,6 +165,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
                 default: "overview",
                 values: [
                   { name: "Overview", value: "overview" },
+                  { name: "Machine health", value: "machines" },
                   { name: "Active now", value: "active" },
                   { name: "Recent threads", value: "recent" },
                   { name: "Ready to review", value: "review" },
@@ -171,7 +173,13 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
               },
             },
           },
-          supportedFamilies: ["systemSmall", "systemMedium", "systemLarge", "systemExtraLarge"],
+          supportedFamilies: [
+            "systemSmall",
+            "systemMedium",
+            "systemLarge",
+            "systemExtraLarge",
+            "accessoryRectangular",
+          ],
           initialLayout: "./src/widgets/pseudocode/OverviewWidget.tsx",
         },
       },
@@ -236,7 +244,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
           supportedFamilies: ["systemSmall", "systemMedium", "accessoryRectangular"],
           // Embeds the layout so the gallery preview and a new widget render
           // before the app has run once; the app replaces it on publish.
-          initialLayout: "./src/widgets/AgentActivityWidget.tsx",
+          initialLayout: "./src/widgets/AgentWidget.tsx",
         },
       },
     ],

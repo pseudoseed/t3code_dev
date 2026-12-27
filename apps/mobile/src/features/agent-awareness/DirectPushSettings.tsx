@@ -3,15 +3,17 @@ import { useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useState } from "react";
 import { Alert, Linking, View } from "react-native";
+import type { DirectLiveActivityMode } from "@t3tools/contracts/directPush";
 import { AppText as Text } from "../../components/ui/AppText";
 import { runtime } from "../../lib/runtime";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useEnvironments } from "../../state/environments";
 import { SettingsSection } from "../settings/components/SettingsSection";
+import { SettingsSelectRow } from "../settings/components/SettingsSelectRow";
 import { SettingsSwitchRow } from "../settings/components/SettingsSwitchRow";
 import { directPushDeliveryAtom, directPushStatusAtom } from "./DirectPushCoordinator";
-import { describeDirectPushDelivery } from "./directRegistration";
+import { describeDirectPushDelivery, resolveDirectLiveActivityMode } from "./directRegistration";
 import { supportsDirectPush } from "./capabilities";
 import { requestAgentNotificationPermission } from "./notificationPermissions";
 
@@ -27,7 +29,18 @@ export function DirectPushSettings() {
   if (!supportsDirectPush()) return null;
   const loaded = AsyncResult.isSuccess(preferences);
   const enabled = loaded && preferences.value.directPushEnabled === true;
-  const liveEnabled = loaded && preferences.value.directLiveActivitiesEnabled !== false;
+  const onlyWhenNeeded = loaded && preferences.value.notificationsOnlyWhenNeeded === true;
+  const notifyOnPrChecks = loaded && preferences.value.directNotifyOnPrChecks !== false;
+  const notifyOnHostPressure = loaded && preferences.value.directNotifyOnHostPressure !== false;
+  const liveActivityMode = loaded ? resolveDirectLiveActivityMode(preferences.value) : "off";
+
+  const liveActivityLabel =
+    liveActivityMode === "off"
+      ? gt`Off`
+      : liveActivityMode === "running_and_waiting"
+        ? gt`Active and waiting`
+        : gt`Active runs`;
+
   return (
     <SettingsSection title={gt`Apple notifications from my servers`}>
       <SettingsSwitchRow
@@ -35,7 +48,7 @@ export function DirectPushSettings() {
         label={gt`Use my servers`}
         value={enabled}
         disabled={!loaded || busy}
-        subtitle={gt`Receive input and approval alerts without a Cloud Connect account. Each server needs Apple notification setup.`}
+        subtitle={gt`Receive completion summaries, PR updates, and attention alerts directly from your servers.`}
         onValueChange={(value) => {
           setBusy(true);
           void (async () => {
@@ -44,7 +57,7 @@ export function DirectPushSettings() {
               if (permission.type === "denied") {
                 Alert.alert(
                   gt`Notification permission needed`,
-                  gt`Allow notifications in iOS Settings to hear input and approval alerts. Live Activities can still be enabled separately.`,
+                  gt`Allow notifications in iOS Settings to hear alerts. Live Activities can still be enabled separately.`,
                   [
                     { text: gt`Cancel`, style: "cancel" },
                     { text: gt`Open Settings`, onPress: () => void Linking.openSettings() },
@@ -66,33 +79,83 @@ export function DirectPushSettings() {
             .finally(() => setBusy(false));
         }}
       />
-      <SettingsSwitchRow
-        icon="bolt.circle"
-        label={gt`Live Activities`}
-        value={enabled && liveEnabled}
-        disabled={!enabled}
-        subtitle={gt`Open the app while work is active to show it on the Lock Screen and Dynamic Island.`}
-        onValueChange={(value) => void save({ directLiveActivitiesEnabled: value })}
-      />
       {enabled ? (
-        <View className="gap-2 px-4 pb-4">
-          {environments.map((environment) => {
-            const delivery = deliveries.get(environment.environmentId);
-            return (
-              <View key={environment.environmentId} className="gap-0.5">
-                <Text className="text-sm text-foreground-muted">
-                  {environment.label}:{" "}
-                  {statuses.get(environment.environmentId) ?? gt`Connect to register this device`}
-                </Text>
-                {delivery ? (
+        <>
+          <SettingsSwitchRow
+            icon="person.badge.clock"
+            label={gt`Only when a thread needs you`}
+            subtitle={gt`Approvals, questions and failures. Finished turns stay quiet.`}
+            value={onlyWhenNeeded}
+            disabled={!loaded}
+            onValueChange={(value) => void save({ notificationsOnlyWhenNeeded: value })}
+          />
+          <SettingsSwitchRow
+            icon="checkmark.circle"
+            label={gt`PR checks & merges`}
+            subtitle={gt`Quiet updates when checks pass or a PR merges, and alerts when checks fail.`}
+            value={notifyOnPrChecks}
+            disabled={!loaded}
+            onValueChange={(value) => void save({ directNotifyOnPrChecks: value })}
+          />
+          <SettingsSwitchRow
+            icon="exclamationmark.triangle"
+            label={gt`Machine overload`}
+            subtitle={gt`Alert when a connected server hits high memory, CPU, or low disk space.`}
+            value={notifyOnHostPressure}
+            disabled={!loaded}
+            onValueChange={(value) => void save({ directNotifyOnHostPressure: value })}
+          />
+          <SettingsSelectRow
+            borderTop
+            icon="bolt.horizontal.circle"
+            label={gt`Live Activities`}
+            value={liveActivityLabel}
+            actions={[
+              {
+                id: "off",
+                title: gt`Off`,
+                state: liveActivityMode === "off" ? "on" : "off",
+              },
+              {
+                id: "running",
+                title: gt`Active runs`,
+                subtitle: gt`Show only while a run is working and dismiss when it ends.`,
+                state: liveActivityMode === "running" ? "on" : "off",
+              },
+              {
+                id: "running_and_waiting",
+                title: gt`Active and waiting`,
+                subtitle: gt`Also keep recent approval and input requests for up to 30 minutes.`,
+                state: liveActivityMode === "running_and_waiting" ? "on" : "off",
+              },
+            ]}
+            onSelect={(id) => {
+              const mode = id as DirectLiveActivityMode;
+              void save({
+                directLiveActivityMode: mode,
+                directLiveActivitiesEnabled: mode !== "off",
+              });
+            }}
+          />
+          <View className="gap-2 border-t border-border-subtle px-4 py-3">
+            {environments.map((environment) => {
+              const delivery = deliveries.get(environment.environmentId);
+              return (
+                <View key={environment.environmentId} className="gap-0.5">
                   <Text className="text-sm text-foreground-muted">
-                    {describeDirectPushDelivery(delivery, messages)}
+                    {environment.label}:{" "}
+                    {statuses.get(environment.environmentId) ?? gt`Connect to register this device`}
                   </Text>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
+                  {delivery ? (
+                    <Text className="text-sm text-foreground-muted">
+                      {describeDirectPushDelivery(delivery, messages)}
+                    </Text>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
+        </>
       ) : null}
     </SettingsSection>
   );

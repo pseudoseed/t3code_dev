@@ -1,3 +1,4 @@
+import { resolveThreadAlertKinds } from "@t3tools/client-runtime/state/thread-alert-kinds";
 import { useGT } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
@@ -12,7 +13,13 @@ import { useThreadShells } from "../../state/entities";
 import { mobilePreferencesAtom } from "../../state/preferences";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { supportsDirectPush } from "./capabilities";
-import { disableDirectPush, rememberDirectPushToken, syncDirectPush } from "./directRegistration";
+import {
+  cleanupDirectLiveActivities,
+  disableDirectPush,
+  rememberDirectPushToken,
+  resolveDirectLiveActivityMode,
+  syncDirectPush,
+} from "./directRegistration";
 import {
   endLocalLiveActivities,
   updateAgentAwarenessRegistrationPreferences,
@@ -42,11 +49,12 @@ function Coordinator() {
   const threads = useThreadShells();
   const preferences = useAtomValue(mobilePreferencesAtom);
   const [refresh, setRefresh] = useState(0);
-  const enabled =
-    AsyncResult.isSuccess(preferences) && preferences.value.directPushEnabled === true;
-  const liveEnabled =
-    AsyncResult.isSuccess(preferences) && preferences.value.directLiveActivitiesEnabled !== false;
   const loaded = AsyncResult.isSuccess(preferences);
+  const enabled = loaded && preferences.value.directPushEnabled === true;
+  const liveActivityMode = loaded ? resolveDirectLiveActivityMode(preferences.value) : "off";
+  const onlyWhenNeeded = loaded && preferences.value.notificationsOnlyWhenNeeded === true;
+  const notifyOnPrChecks = loaded && preferences.value.directNotifyOnPrChecks !== false;
+  const notifyOnHostPressure = loaded && preferences.value.directNotifyOnHostPressure !== false;
   const chosen = loaded && preferences.value.directPushEnabled !== undefined;
   // Work on all environments, without transcript subscriptions or timestamp-only refreshes.
   const connectionKey = JSON.stringify(
@@ -62,6 +70,7 @@ function Coordinator() {
       thread.runtime?.status,
       thread.runtime?.activeRunId,
       thread.latestRun?.status,
+      thread.runningSubagentCount ?? 0,
       thread.title,
     ]),
   );
@@ -79,19 +88,6 @@ function Coordinator() {
       tokens.remove();
     };
   }, []);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- installs the native notification handler while direct push is on
-  useEffect(() => {
-    if (!enabled) return;
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldPlaySound: true,
-        shouldSetBadge: false,
-        shouldShowBanner: true,
-        shouldShowList: true,
-      }),
-    });
-    return () => Notifications.setNotificationHandler(null);
-  }, [enabled]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps native Live Activities and the server's preference in step with the direct push setting
   useEffect(() => {
@@ -105,6 +101,11 @@ function Coordinator() {
   }, [enabled, chosen]);
 
   const disableConnected = useEffectEvent(() => {
+    void cleanupDirectLiveActivities({
+      environmentIds: environments.map((environment) => environment.environmentId),
+      connectedIds: new Set(),
+      liveActivityMode: "off",
+    });
     for (const environment of environments) {
       if (environment.connection.phase === "connected") {
         void disableDirectPush(environment.environmentId)
@@ -125,12 +126,29 @@ function Coordinator() {
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- connection changes and app foregrounding repeat the disable
   }, [connectionKey, chosen, enabled, refresh]);
 
-  const registerConnected = useEffectEvent((isCancelled: () => boolean) => {
+  const registerConnected = useEffectEvent((isCancelled: () => boolean, _trigger: string) => {
+    const connectedIds = new Set(
+      environments
+        .filter((environment) => environment.connection.phase === "connected")
+        .map((environment) => environment.environmentId),
+    );
+    void cleanupDirectLiveActivities({
+      environmentIds: environments.map((environment) => environment.environmentId),
+      connectedIds,
+      liveActivityMode,
+    });
+    const alertKinds = resolveThreadAlertKinds(onlyWhenNeeded);
     for (const environment of environments) {
       if (environment.connection.phase !== "connected") continue;
       const id = environment.environmentId;
       setStatus(id, gt`Registering…`);
-      void syncDirectPush(id, liveEnabled)
+      void syncDirectPush(id, {
+        liveActivityMode,
+        notifyOnCompletion: alertKinds.notifyOnCompletion,
+        notifyOnFailure: alertKinds.notifyOnFailure,
+        notifyOnPrChecks,
+        notifyOnHostPressure,
+      })
         .then((status) => {
           if (isCancelled()) return;
           setDelivery(id, status?.lastDelivery);
@@ -150,17 +168,17 @@ function Coordinator() {
         });
     }
   });
+  const syncTrigger = `${connectionKey}\n${activityKey}\n${liveActivityMode}\n${onlyWhenNeeded}\n${notifyOnPrChecks}\n${notifyOnHostPressure}\n${refresh}`;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers each connected server for direct push, coalescing bursts of shell updates
   useEffect(() => {
     if (!loaded || !enabled) return;
     let cancelled = false;
-    const timer = setTimeout(() => registerConnected(() => cancelled), 500);
+    const timer = setTimeout(() => registerConnected(() => cancelled, syncTrigger), 500);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- connection, thread activity, setting and foreground changes repeat the registration
-  }, [connectionKey, activityKey, enabled, liveEnabled, loaded, refresh]);
+  }, [enabled, loaded, syncTrigger]);
   return null;
 }
 export function DirectPushCoordinator() {

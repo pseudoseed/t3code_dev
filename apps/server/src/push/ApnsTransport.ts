@@ -16,6 +16,8 @@ export interface ApnsRequest {
   readonly kind: "alert" | "liveactivity" | "background";
   readonly payload: unknown;
   readonly collapseId?: string;
+  readonly priority?: "5" | "10";
+  readonly expirationSeconds?: number;
 }
 export interface ApnsResult {
   readonly status: number;
@@ -174,8 +176,8 @@ export function createApnsSender(config: ApnsConfiguration, open = NodeHttp2.con
           "apns-topic":
             config.bundleId + (request.kind === "liveactivity" ? ".push-type.liveactivity" : ""),
           "apns-push-type": request.kind,
-          "apns-priority": request.kind === "alert" ? "10" : "5",
-          "apns-expiration": String(now + 15 * 60),
+          "apns-priority": request.priority ?? (request.kind === "alert" ? "10" : "5"),
+          "apns-expiration": String(now + (request.expirationSeconds ?? 15 * 60)),
           ...(request.collapseId ? { "apns-collapse-id": request.collapseId } : {}),
         });
         let status = 0;

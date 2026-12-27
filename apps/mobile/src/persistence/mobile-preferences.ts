@@ -1,5 +1,6 @@
 import { ThreadSwipePreferences } from "@t3tools/client-runtime/state/thread-list";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { DirectLiveActivityMode } from "@t3tools/contracts/directPush";
 import { IssueInvolvement, IssueListSort, IssueListState } from "@t3tools/contracts/issue";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
@@ -132,6 +133,9 @@ export interface Preferences {
   /** Use APNs credentials configured on paired environments instead of Cloud Connect. */
   readonly directPushEnabled?: boolean;
   readonly directLiveActivitiesEnabled?: boolean;
+  readonly directLiveActivityMode?: DirectLiveActivityMode;
+  readonly directNotifyOnPrChecks?: boolean;
+  readonly directNotifyOnHostPressure?: boolean;
   readonly readAloud?: ReadAloudSettings;
   readonly navigationTabOrder?: readonly string[];
   readonly hiddenNavigationTabs?: readonly string[];
@@ -280,6 +284,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     liveActivitiesEnabled?: boolean;
     directPushEnabled?: boolean;
     directLiveActivitiesEnabled?: boolean;
+    directLiveActivityMode?: DirectLiveActivityMode;
+    directNotifyOnPrChecks?: boolean;
+    directNotifyOnHostPressure?: boolean;
     notificationsOnlyWhenNeeded?: boolean;
     themeId?: MobileThemeId;
     lightThemeId?: MobileThemeId;
@@ -387,6 +394,19 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (typeof parsed.directLiveActivitiesEnabled === "boolean") {
     preferences.directLiveActivitiesEnabled = parsed.directLiveActivitiesEnabled;
+  }
+  if (
+    parsed.directLiveActivityMode === "off" ||
+    parsed.directLiveActivityMode === "running" ||
+    parsed.directLiveActivityMode === "running_and_waiting"
+  ) {
+    preferences.directLiveActivityMode = parsed.directLiveActivityMode;
+  }
+  if (typeof parsed.directNotifyOnPrChecks === "boolean") {
+    preferences.directNotifyOnPrChecks = parsed.directNotifyOnPrChecks;
+  }
+  if (typeof parsed.directNotifyOnHostPressure === "boolean") {
+    preferences.directNotifyOnHostPressure = parsed.directNotifyOnHostPressure;
   }
   if (typeof parsed.notificationsOnlyWhenNeeded === "boolean") {
     preferences.notificationsOnlyWhenNeeded = parsed.notificationsOnlyWhenNeeded;

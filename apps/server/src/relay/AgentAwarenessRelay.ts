@@ -402,8 +402,8 @@ function resolveAgentAwarenessRelayPublishSnapshot(input: {
 }
 
 // Checked at completion time, so a completion processed after the wake stays silent too.
-function snoozedCompletion(
-  thread: AgentAwarenessThread,
+export function snoozedCompletion(
+  thread: Parameters<typeof isSnoozed>[0],
   state: { readonly phase: string } | null,
 ): boolean {
   if (state?.phase !== "completed" || thread.latestRunCompletedAt == null) return false;

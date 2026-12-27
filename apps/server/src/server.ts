@@ -813,9 +813,13 @@ const layerServerRestart = Layer.effect(
 );
 
 const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
-  AgentAwarenessRelay.layer,
-  DirectPush.layer.pipe(Layer.provide(ServerSecretStore.layer), Layer.provide(ApnsTransport.layer)),
-  ActivitySummaries.layer,
+  Layer.mergeAll(
+    AgentAwarenessRelay.layer,
+    DirectPush.layer.pipe(
+      Layer.provide(ServerSecretStore.layer),
+      Layer.provide(ApnsTransport.layer),
+    ),
+  ).pipe(Layer.provideMerge(ActivitySummaries.layer)),
   ProviderHostPathWatcher.layer.pipe(Layer.provide(layerDesktopTelemetryReceiver)),
   // Asks Cloud Connect to deliver webhooks it held while this environment was offline.
   HeldHooksWaker.layer,
