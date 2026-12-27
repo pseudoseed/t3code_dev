@@ -33,6 +33,7 @@ export interface DirectPushSyncOptions {
   readonly notifyOnCompletion: boolean;
   readonly notifyOnFailure: boolean;
   readonly notifyOnPrChecks: boolean;
+  readonly notifyOnHostPressure?: boolean;
 }
 
 const command = createRuntimeCommand(connectionAtomRuntime, {
@@ -71,8 +72,10 @@ function shouldShowDirectLiveActivity(
   mode: DirectLiveActivityMode,
   activities: ReadonlyArray<{ readonly phase: string; readonly updatedAt: string }>,
   nowMs: number,
+  runningSubagentCount = 0,
 ): boolean {
   if (mode === "off") return false;
+  if (runningSubagentCount > 0) return true;
   if (mode === "running") {
     return activities.some((row) => row.phase === "starting" || row.phase === "running");
   }
@@ -194,6 +197,7 @@ function normalizeSyncOptions(input: boolean | DirectPushSyncOptions): DirectPus
       notifyOnCompletion: true,
       notifyOnFailure: true,
       notifyOnPrChecks: true,
+      notifyOnHostPressure: true,
     };
   }
   return input;
@@ -241,6 +245,7 @@ async function runDirectPushSync(
     notifyOnCompletion: options.notifyOnCompletion,
     notifyOnFailure: options.notifyOnFailure,
     notifyOnPrChecks: options.notifyOnPrChecks,
+    notifyOnHostPressure: options.notifyOnHostPressure !== false,
   };
   registrations.set(environmentId, registration);
   let activityFailed = false;
@@ -249,11 +254,18 @@ async function runDirectPushSync(
     dismissEndedSafe(activityFactory);
     const instances = activityFactory.getInstances();
     const nowMs = Date.now();
+    const runningSubagentCount = status.runningSubagentCount ?? 0;
     const shouldShow =
       liveActivitiesEnabled &&
-      (status.activity.activities.length > 0
-        ? shouldShowDirectLiveActivity(options.liveActivityMode, status.activity.activities, nowMs)
-        : status.activity.activeCount > 0);
+      (runningSubagentCount > 0 ||
+        (status.activity.activities.length > 0
+          ? shouldShowDirectLiveActivity(
+              options.liveActivityMode,
+              status.activity.activities,
+              nowMs,
+              runningSubagentCount,
+            )
+          : status.activity.activeCount > 0));
     const visibleActivities = (
       options.liveActivityMode === "running"
         ? status.activity.activities.filter(
@@ -276,6 +288,12 @@ async function runDirectPushSync(
         options.liveActivityMode === "running" && status.activity.activities.length > 0
           ? visibleActivities.length
           : status.activity.activeCount,
+      ...(status.runningAgentCount !== undefined
+        ? { runningAgentCount: status.runningAgentCount }
+        : {}),
+      ...(status.runningSubagentCount !== undefined
+        ? { runningSubagentCount: status.runningSubagentCount }
+        : {}),
       activities: visibleActivities,
       appScheme,
     };

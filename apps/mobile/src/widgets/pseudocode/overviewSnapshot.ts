@@ -1,4 +1,5 @@
-import { selectWidgetActivities } from "@t3tools/shared/agentAwareness";
+import type { DirectHostVitals } from "@t3tools/contracts/directPush";
+import { selectWidgetActivities, sortDirectHostVitals } from "@t3tools/shared/agentAwareness";
 import type { AgentWidgetSnapshot } from "../agentWidgetSnapshot";
 
 /** Bounded by WidgetKit's App Group defaults and extension memory; 5 rows are visible. */
@@ -69,16 +70,39 @@ export function reconcileOverviewSnapshot(
       latest === current && liveEnvironments.includes(current.environmentId)
         ? checkedAt
         : cached?.snapshot.checkedAt;
-    return observedAt
-      ? { ...latest, snapshot: { ...latest.snapshot, checkedAt: observedAt } }
+    const latestHost = current.snapshot.host ?? cached?.snapshot.host;
+    return observedAt || (latestHost && latest.snapshot.host === undefined)
+      ? {
+          ...latest,
+          snapshot: {
+            ...latest.snapshot,
+            ...(observedAt ? { checkedAt: observedAt } : {}),
+            ...(latestHost ? { host: latestHost } : {}),
+          },
+        }
       : latest;
   });
+  const sumOptional = (
+    entries: readonly { readonly snapshot: AgentWidgetSnapshot }[],
+    pick: (entry: AgentWidgetSnapshot) => number | undefined,
+  ) => {
+    const values = entries.map((entry) => pick(entry.snapshot));
+    return values.some((value) => value !== undefined)
+      ? values.reduce<number>((sum, value) => sum + (value ?? 0), 0)
+      : undefined;
+  };
   const merged = environments
     ? {
         ...snapshot,
         environments,
         activeCount: environments.reduce((sum, entry) => sum + entry.snapshot.activeCount, 0),
         attentionCount: environments.reduce((sum, entry) => sum + entry.snapshot.attentionCount, 0),
+        ...(sumOptional(environments, (s) => s.runningAgentCount) !== undefined
+          ? { runningAgentCount: sumOptional(environments, (s) => s.runningAgentCount) }
+          : {}),
+        ...(sumOptional(environments, (s) => s.runningSubagentCount) !== undefined
+          ? { runningSubagentCount: sumOptional(environments, (s) => s.runningSubagentCount) }
+          : {}),
         updatedAt: environments.reduce<string | null>(
           (latest, entry) =>
             entry.snapshot.updatedAt && (!latest || entry.snapshot.updatedAt > latest)
@@ -92,6 +116,23 @@ export function reconcileOverviewSnapshot(
         ).slice(0, 5),
       }
     : snapshot;
+  const reconciledHosts = (() => {
+    if (snapshot.hosts !== undefined) {
+      const liveSet = new Set([
+        ...liveEnvironments,
+        ...snapshot.hosts.map((host) => host.environmentId),
+      ]);
+      const byEnv = new Map<string, DirectHostVitals>();
+      for (const host of previous?.hosts ?? []) {
+        if (liveSet.has(host.environmentId)) byEnv.set(host.environmentId, host);
+      }
+      for (const host of snapshot.hosts) {
+        byEnv.set(host.environmentId, host);
+      }
+      return byEnv.size > 0 ? sortDirectHostVitals([...byEnv.values()]) : undefined;
+    }
+    return previous?.hosts && previous.hosts.length > 0 ? previous.hosts : undefined;
+  })();
   const visibleLinks = new Set([
     ...merged.activities.map((row) => row.deepLink),
     ...(merged.work?.recent.map((row) => row.deepLink) ?? []),
@@ -101,11 +142,12 @@ export function reconcileOverviewSnapshot(
   const scopedMeta = Object.fromEntries(
     Object.entries(combinedMeta).filter(([link]) => visibleLinks.has(link)),
   );
-  const { activityMeta: _droppedMeta, ...mergedBase } = merged;
+  const { activityMeta: _droppedMeta, hosts: _droppedHosts, ...mergedBase } = merged;
   return {
     ...mergedBase,
     ...((merged.theme ?? previous?.theme) ? { theme: merged.theme ?? previous?.theme } : {}),
     ...((merged.usage ?? previous?.usage) ? { usage: merged.usage ?? previous?.usage } : {}),
+    ...(reconciledHosts ? { hosts: reconciledHosts } : {}),
     ...(Object.keys(scopedMeta).length > 0 ? { activityMeta: scopedMeta } : {}),
     ...(merged.work
       ? {
@@ -154,7 +196,7 @@ export function overviewMetrics(snapshot: AgentWidgetSnapshot) {
       ? values.reduce<number>((sum, value) => sum + (value ?? 0), 0)
       : undefined;
   const deadlines = sources.flatMap((source) => {
-    if (source.activeCount === 0) return [];
+    if (source.activeCount === 0 && (source.runningSubagentCount ?? 0) === 0) return [];
     const verified = Math.max(
       Date.parse(source.checkedAt ?? "") || 0,
       Date.parse(source.updatedAt ?? "") || 0,

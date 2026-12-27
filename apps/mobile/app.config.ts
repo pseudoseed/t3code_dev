@@ -151,7 +151,8 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
       {
         name: "PseudoCodeOverview",
         displayName: "PseudoCode Overview",
-        description: "See active work, recent threads, and results ready to review.",
+        description:
+          "See active agents, machine load, recent threads, and results ready to review.",
         android: null,
         ios: {
           configuration: {
@@ -164,6 +165,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
                 default: "overview",
                 values: [
                   { name: "Overview", value: "overview" },
+                  { name: "Machine health", value: "machines" },
                   { name: "Active now", value: "active" },
                   { name: "Recent threads", value: "recent" },
                   { name: "Ready to review", value: "review" },
