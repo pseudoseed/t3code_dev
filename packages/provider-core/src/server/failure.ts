@@ -260,7 +260,7 @@ function curatedCauseMessages(cause: unknown): {
             ) {
               return {
                 known:
-                  "This agent does not accept the MCP servers T3 Code sends, so T3 Code cannot open a session with it. The agent has to add support for them.",
+                  "This agent does not accept the MCP servers PseudoCode sends, so PseudoCode cannot open a session with it. The agent has to add support for them.",
                 category: categoryMessage(),
               };
             }

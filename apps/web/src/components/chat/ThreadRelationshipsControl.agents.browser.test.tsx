@@ -52,16 +52,42 @@ vi.mock(import("@tanstack/react-router"), async (original) => ({
 }));
 vi.mock(import("../../state/entities"), async (original) => {
   const { useSyncExternalStore } = await import("react");
+  const { hasAnyThreadSubagents } = await import("@t3tools/client-runtime/state/thread-subagents");
   return {
     ...(await original()),
     useQuietThreadProjection: ((ref: unknown) => {
       useSyncExternalStore(stateChanges.subscribe, stateChanges.version);
       return ref === null ? null : { projection: state.projection };
     }) as never,
-    useThreadRelationshipShells: ((ref: { readonly environmentId: string }) =>
-      (state.shells as ReadonlyArray<{ readonly environmentId: string; readonly source: unknown }>)
+    useThreadOutline: ((ref: unknown) => {
+      useSyncExternalStore(stateChanges.subscribe, stateChanges.version);
+      return ref === null ? null : { projection: state.projection };
+    }) as never,
+    useThreadRelationshipShells: ((ref: { readonly environmentId: string }) => {
+      useSyncExternalStore(stateChanges.subscribe, stateChanges.version);
+      return (
+        state.shells as ReadonlyArray<{ readonly environmentId: string; readonly source: unknown }>
+      )
         .filter((shell) => shell.environmentId === ref.environmentId)
-        .map((shell) => shell.source)) as never,
+        .map((shell) => shell.source);
+    }) as never,
+    useThreadHasSubagents: ((
+      ref: { readonly environmentId: string; readonly threadId: ThreadId } | null,
+    ) => {
+      useSyncExternalStore(stateChanges.subscribe, stateChanges.version);
+      if (ref === null) return false;
+      const shells = (
+        state.shells as ReadonlyArray<{ readonly environmentId: string; readonly source: unknown }>
+      )
+        .filter((shell) => shell.environmentId === ref.environmentId)
+        .map((shell) => shell.source);
+      return hasAnyThreadSubagents({
+        currentThreadId: ref.threadId,
+        projection: state.projection as never,
+        shells: shells as never,
+        childShellsComplete: false,
+      });
+    }) as never,
     useProjects: (() => state.projects) as never,
   };
 });
