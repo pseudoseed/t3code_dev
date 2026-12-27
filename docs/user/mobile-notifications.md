@@ -17,4 +17,5 @@ Get push alerts, Live Activities, and home-screen widgets on iOS and Android whe
 ## Notes
 
 - Ordinary alerts are muted while the mobile app is in the foreground, though viewing a thread on another device does not silence your phone.
+- **Only when a thread needs you** in **Settings → Notifications** keeps finished turns quiet. Approvals, questions and failures still alert.
 - Force-stopping PseudoCode in Android system Settings pauses push delivery until you reopen the app.

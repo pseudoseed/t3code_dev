@@ -46,6 +46,8 @@ function Coordinator() {
     AsyncResult.isSuccess(preferences) && preferences.value.directPushEnabled === true;
   const liveEnabled =
     AsyncResult.isSuccess(preferences) && preferences.value.directLiveActivitiesEnabled !== false;
+  const onlyWhenNeeded =
+    AsyncResult.isSuccess(preferences) && preferences.value.notificationsOnlyWhenNeeded === true;
   const loaded = AsyncResult.isSuccess(preferences);
   const chosen = loaded && preferences.value.directPushEnabled !== undefined;
   // Work on all environments, without transcript subscriptions or timestamp-only refreshes.
@@ -79,20 +81,6 @@ function Coordinator() {
       tokens.remove();
     };
   }, []);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- installs the native notification handler while direct push is on
-  useEffect(() => {
-    if (!enabled) return;
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldPlaySound: true,
-        shouldSetBadge: false,
-        shouldShowBanner: true,
-        shouldShowList: true,
-      }),
-    });
-    return () => Notifications.setNotificationHandler(null);
-  }, [enabled]);
-
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps native Live Activities and the server's preference in step with the direct push setting
   useEffect(() => {
     if (!chosen) return;
@@ -130,7 +118,7 @@ function Coordinator() {
       if (environment.connection.phase !== "connected") continue;
       const id = environment.environmentId;
       setStatus(id, gt`Registering…`);
-      void syncDirectPush(id, liveEnabled)
+      void syncDirectPush(id, { liveActivitiesEnabled: liveEnabled, onlyWhenNeeded })
         .then((status) => {
           if (isCancelled()) return;
           setDelivery(id, status?.lastDelivery);
@@ -160,7 +148,7 @@ function Coordinator() {
       clearTimeout(timer);
     };
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- connection, thread activity, setting and foreground changes repeat the registration
-  }, [connectionKey, activityKey, enabled, liveEnabled, loaded, refresh]);
+  }, [connectionKey, activityKey, enabled, liveEnabled, onlyWhenNeeded, loaded, refresh]);
   return null;
 }
 export function DirectPushCoordinator() {

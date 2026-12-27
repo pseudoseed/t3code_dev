@@ -12,7 +12,7 @@ the first sync. The displayed update time belongs to the saved activity; opening
 the app and reconnecting refreshes the saved snapshot. iOS controls when the
 widget redraws. With **Apple notifications from my servers** enabled and server
 setup complete, the widget also receives occasional background snapshot updates.
-Input and approval alerts include a fresh snapshot. iOS may delay these updates;
+Alerts include a fresh snapshot. iOS may delay these updates;
 open the app to refresh when needed.
 
 Add **PseudoCode Overview** from the widget gallery. Touch and hold the widget,
