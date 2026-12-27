@@ -227,7 +227,7 @@ export function WrappedScreen() {
                 paddingRight: insets.right + 24,
               }}
             >
-              <Text fontSize={46} fontWeight="bold" color={START.ink} layout={{ maxWidth: 300 }}>
+              <Text fontSize={44} fontWeight="bold" color={START.ink} layout={{ maxWidth: 340 }}>
                 {isTooFew ? m(msg("Not enough prompts.")) : m(msg("Your year in PseudoCode."))}
               </Text>
               <View layout={{ height: 18 }} />

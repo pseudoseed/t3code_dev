@@ -331,10 +331,10 @@ export function WrappedRouteScreen() {
         className="font-t3-bold"
         style={{
           color: START.ink,
-          fontSize: 48,
-          lineHeight: 50,
-          letterSpacing: -2.2,
-          maxWidth: 310,
+          fontSize: 44,
+          lineHeight: 46,
+          letterSpacing: -2,
+          maxWidth: 360,
           paddingHorizontal: 24,
         }}
       >
