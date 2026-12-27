@@ -842,6 +842,11 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
             code: "invalid_request",
             message: "Subagent branches require a Git bundle.",
           });
+        if (input.ignoredFiles !== undefined && input.bundle === undefined)
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: "Ignored files require a Git bundle.",
+          });
         if (input.worktreePath !== undefined && input.bundle !== undefined)
           return yield* new OrchestratorMcpFailure({
             code: "invalid_request",
@@ -889,6 +894,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
                   fenced: linkOrigin !== undefined && linkOriginIsFenced(linkOrigin),
                   bundle,
                   subagentBranches: input.subagentBranches,
+                  ignoredFiles: input.ignoredFiles,
                   uploadOwner,
                 });
         // A moved thread keeps its group only where Thread groups is on.

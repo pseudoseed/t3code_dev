@@ -24,6 +24,7 @@ import * as ManagedProjectFolders from "../../project/ManagedProjectFolders.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { resolveWorktreesDirectory } from "../../worktreesDirectory.ts";
 import * as HandoffGit from "./HandoffGit.ts";
+import * as HandoffIgnored from "./HandoffIgnored.ts";
 import * as HandoffScratch from "./HandoffScratch.ts";
 
 export const UPLOAD_OWNER_REFUSAL = "Only the caller that prepared a pending upload can import it.";
@@ -53,6 +54,7 @@ export class HandoffImport extends Context.Service<
       readonly fenced: boolean;
       readonly bundle: NonNullable<OrchestratorMcpThreadImportInput["bundle"]>;
       readonly subagentBranches?: OrchestratorMcpThreadImportInput["subagentBranches"];
+      readonly ignoredFiles?: OrchestratorMcpThreadImportInput["ignoredFiles"];
     }) => Effect.Effect<ThreadImportService.ImportedWorkspace, OrchestratorMcpFailure>;
   }
 >()("t3/peer/handoff/HandoffImport") {}
@@ -117,7 +119,8 @@ const make = Effect.gen(function* () {
       input.bundle !== undefined ||
       input.worktreePath !== undefined ||
       input.branch !== undefined ||
-      input.subagentBranches !== undefined
+      input.subagentBranches !== undefined ||
+      input.ignoredFiles !== undefined
     ) {
       return yield* new OrchestratorMcpFailure({
         code: "invalid_request",
@@ -158,11 +161,20 @@ const make = Effect.gen(function* () {
   const applyBundle: HandoffImport["Service"]["applyBundle"] = Effect.fn(
     "HandoffImport.applyBundle",
   )(function* (input) {
-    const { bundlePath, cleanupPendingUpload } = yield* pendingUpload(
-      input.bundle.attachmentId,
-      input.uploadOwner,
+    const bundleUpload = yield* pendingUpload(input.bundle.attachmentId, input.uploadOwner);
+    const { bundlePath } = bundleUpload;
+    const uploads = [bundleUpload];
+    const cleanupPendingUpload = Effect.suspend(() =>
+      Effect.forEach(uploads, (upload) => upload.cleanupPendingUpload, { discard: true }),
     );
     return yield* Effect.gen(function* () {
+      const parts: Array<string> = [];
+      // Checked before the checkout is made, so a lost part fails as a lost bundle does.
+      for (const attachmentId of input.ignoredFiles?.parts ?? []) {
+        const part = yield* pendingUpload(attachmentId, input.uploadOwner);
+        uploads.push(part);
+        parts.push(part.bundlePath);
+      }
       const currentSettings = yield* settings.getSettings.pipe(
         Effect.mapError(
           () =>
@@ -224,11 +236,19 @@ const make = Effect.gen(function* () {
               }),
           ),
         );
+      const kept =
+        input.ignoredFiles === undefined
+          ? []
+          : yield* HandoffIgnored.unpack(parts, input.ignoredFiles, worktreePath).pipe(
+              Effect.provideService(Path.Path, path),
+              Effect.onError(() => applied.undo),
+            );
       return {
         worktreePath,
         branch: applied.branch,
         undo: applied.undo,
         commit: cleanupPendingUpload,
+        ...(kept.length === 0 ? {} : { note: HandoffIgnored.keptMessage(kept) }),
       } satisfies ThreadImportService.ImportedWorkspace;
     }).pipe(Effect.tapError(() => cleanupPendingUpload));
   });

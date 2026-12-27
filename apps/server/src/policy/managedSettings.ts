@@ -28,6 +28,7 @@ const UNMANAGEABLE_KEYS: ReadonlySet<string> = new Set([
   "projectAgentBrowserAccessOverrides",
   "projectAutoPullOverrides",
   "projectScriptOverrides",
+  "handoffIgnoredFiles",
 ]);
 
 /**

@@ -20,6 +20,15 @@ export const canMoveThreadsAtom = Atom.family((environmentId: EnvironmentId) =>
   ).pipe(Atom.withLabel(`thread-handoff:available:${environmentId}`)),
 );
 
+/** Whether `environmentId` lists a thread's ignored files for a move, and takes them from one. */
+export const handlesIgnoredFilesAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make(
+    (get) =>
+      get(environmentPresentations.serverConfigsAtom).get(environmentId)?.environment.capabilities
+        .threadHandoffIgnoredFiles === true,
+  ).pipe(Atom.withLabel(`thread-handoff:ignored-files:${environmentId}`)),
+);
+
 export function readCanMoveThreads(environmentId: EnvironmentId): boolean {
   return appAtomRegistry.get(canMoveThreadsAtom(environmentId));
 }

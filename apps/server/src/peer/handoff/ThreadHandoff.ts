@@ -9,6 +9,7 @@ import {
 import {
   isMovedThreadId,
   linkOriginIsFenced,
+  type ThreadHandoffIgnoredArchive,
   ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES,
   type OrchestrationV2AppThread,
   type OrchestrationV2ThreadHandoff,
@@ -20,7 +21,11 @@ import {
 } from "@t3tools/contracts/orchestratorMcp";
 import { ThreadHandoffError } from "@t3tools/contracts/peerLink";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import type { ThreadHandoffOption, ThreadHandoffProjectChoice } from "@t3tools/contracts/rpc";
+import type {
+  ThreadHandoffIgnoredFiles,
+  ThreadHandoffOption,
+  ThreadHandoffProjectChoice,
+} from "@t3tools/contracts/rpc";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -50,11 +55,14 @@ import * as ManagedProjectFolders from "../../project/ManagedProjectFolders.ts";
 import * as ProjectService from "../../project/ProjectService.ts";
 import * as RepositoryIdentityResolver from "../../project/RepositoryIdentityResolver.ts";
 import { forkParked } from "../../serverActivation.ts";
+import * as ServerSettings from "../../serverSettings.ts";
+import * as VcsProcess from "../../vcs/VcsProcess.ts";
 import * as TaskFolders from "../../workspace/TaskFolders.ts";
 import { projectFolders } from "../../workspace/WorkspaceFolders.ts";
 import * as PeerForwarding from "../PeerForwarding.ts";
 import * as PeerLinks from "../PeerLinks.ts";
 import * as HandoffGit from "./HandoffGit.ts";
+import * as HandoffIgnored from "./HandoffIgnored.ts";
 import { UPLOAD_OWNER_REFUSAL } from "./HandoffImport.ts";
 import * as HandoffScratch from "./HandoffScratch.ts";
 
@@ -83,6 +91,10 @@ export class ThreadHandoff extends Context.Service<
       { readonly options: ReadonlyArray<ThreadHandoffOption>; readonly scratch: boolean },
       ThreadHandoffError
     >;
+    /** The git-ignored files a move leaves behind unless `start` names them. */
+    readonly ignoredFiles: (
+      threadId: ThreadId,
+    ) => Effect.Effect<ThreadHandoffIgnoredFiles, ThreadHandoffError>;
     /**
      * Shows a card in the calling agent's thread asking its user to move it. Nothing moves
      * until a client answers with `start`; `environmentId` is a suggestion the user may change.
@@ -108,6 +120,8 @@ export class ThreadHandoff extends Context.Service<
       readonly environmentId: EnvironmentId;
       readonly projectId?: ProjectId | undefined;
       readonly turnItemId?: TurnItemId | undefined;
+      /** The ignored files to bring, from the top of the checkout. Omitted when nobody was asked. */
+      readonly bring?: ReadonlyArray<string> | undefined;
     }) => Effect.Effect<OrchestrationV2ThreadHandoff, ThreadHandoffError>;
     /**
      * Declines the request `turnItemId`, cancels a move still waiting for its turn to end, or
@@ -181,6 +195,9 @@ const isLegacyWorkspaceRefusal = (message: string) =>
     " here has commits the handed-off work lacks. Reconcile the branches, then hand off again.",
   );
 
+const UPDATE_FOR_IGNORED_FILES =
+  "Update PseudoCode on the other machine to bring ignored files, or move the thread without them.";
+
 const fromRemote = (cause: OrchestratorMcpFailure) =>
   new ThreadHandoffError({
     reason: "failed",
@@ -188,7 +205,9 @@ const fromRemote = (cause: OrchestratorMcpFailure) =>
       ? "Update PseudoCode on the other machine before moving a No project thread."
       : refusesArgument(cause, "subagentBranches")
         ? "Update PseudoCode on the other machine before moving a thread with subagent branches."
-        : cause.message,
+        : refusesArgument(cause, "ignoredFiles")
+          ? UPDATE_FOR_IGNORED_FILES
+          : cause.message,
     cause,
   });
 
@@ -241,6 +260,18 @@ const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const random = yield* SecureRandom.SecureRandom;
+  const settings = yield* ServerSettings.ServerSettingsService;
+  const vcs = yield* VcsProcess.VcsProcess;
+  const environment = yield* ServerEnvironment.ServerEnvironment;
+  /** What reading a checkout's files needs. */
+  const withFiles = <A, E>(
+    effect: Effect.Effect<A, E, FileSystem.FileSystem | Path.Path | VcsProcess.VcsProcess>,
+  ) =>
+    effect.pipe(
+      Effect.provideService(FileSystem.FileSystem, fileSystem),
+      Effect.provideService(Path.Path, path),
+      Effect.provideService(VcsProcess.VcsProcess, vcs),
+    );
   const hereId = yield* ServerEnvironment.ServerEnvironment.pipe(
     Effect.flatMap((environment) => environment.getEnvironmentId),
   );
@@ -582,27 +613,29 @@ const make = Effect.gen(function* () {
         ),
       );
 
-  /** Uploads the bundle there through its signed upload route. */
+  interface UploadFile {
+    readonly name: string;
+    readonly mimeType: string;
+    readonly path: string;
+    readonly sizeBytes: number;
+    /** Where the upload starts in the file at `path`. */
+    readonly offset?: number;
+  }
+  /** Uploads a packed file, or a part of one, there through its signed upload route. */
   const upload = Effect.fn("ThreadHandoff.upload")(function* (
     scope: McpInvocationContext.McpThreadInvocationScope,
     environmentId: EnvironmentId,
-    packed: Pick<HandoffGit.HandoffPackage, "bundlePath" | "bundleBytes"> & {
-      readonly snapshot?: string;
-    },
+    file: UploadFile,
     beforeSend?: (attachmentId: string) => Effect.Effect<void, ThreadHandoffError>,
   ) {
-    const mimeType =
-      packed.snapshot === undefined ? "application/x-tar" : "application/x-git-bundle";
+    const { mimeType } = file;
     const prepared = yield* forwarding
       .call(scope, AttachmentToolkit.tools.t3_attachment_prepare_upload, environmentId, {
         upload: {
           type: "file",
-          name:
-            packed.snapshot === undefined
-              ? "scratch.tar"
-              : `${packed.snapshot.slice(0, 12)}.bundle`,
+          name: file.name,
           mimeType,
-          sizeBytes: packed.bundleBytes,
+          sizeBytes: file.sizeBytes,
         },
       })
       .pipe(Effect.mapError(fromRemote));
@@ -613,7 +646,12 @@ const make = Effect.gen(function* () {
           (error) => new ThreadHandoffError({ reason: "failed", message: error.message }),
         ),
       );
-    const bytes = yield* fileSystem.readFile(packed.bundlePath).pipe(
+    const bytes = yield* fileSystem.open(file.path, { flag: "r" }).pipe(
+      Effect.flatMap((handle) =>
+        handle.readAlloc(file.sizeBytes, { position: BigInt(file.offset ?? 0) }),
+      ),
+      Effect.flatMap(Effect.fromOption),
+      Effect.scoped,
       Effect.mapError(
         (cause) =>
           new ThreadHandoffError({
@@ -653,6 +691,47 @@ const make = Effect.gen(function* () {
     return prepared.attachmentId;
   });
 
+  /** Drops uploads no import will claim. In the background: the move does not wait for it. */
+  const discardUploads = (
+    scope: McpInvocationContext.McpThreadInvocationScope,
+    environmentId: EnvironmentId,
+    attachmentIds: ReadonlyArray<string>,
+  ) =>
+    Effect.forEach(
+      attachmentIds,
+      (attachmentId) =>
+        forwarding
+          .call(scope, AttachmentToolkit.tools.t3_attachment_discard, environmentId, {
+            attachmentId,
+          })
+          .pipe(Effect.ignore),
+      { discard: true },
+    ).pipe(Effect.forkIn(handoffs), Effect.asVoid);
+
+  /** Uploads the ignored files' archive in parts, dropping those already sent when one fails. */
+  const uploadIgnored = Effect.fn("ThreadHandoff.uploadIgnored")(function* (
+    scope: McpInvocationContext.McpThreadInvocationScope,
+    environmentId: EnvironmentId,
+    archive: { readonly archivePath: string; readonly sizeBytes: number; readonly sha256: string },
+  ) {
+    const parts: Array<string> = [];
+    yield* Effect.gen(function* () {
+      const partBytes = HandoffIgnored.IGNORED_PART_BYTES;
+      for (let offset = 0; offset < archive.sizeBytes; offset += partBytes) {
+        parts.push(
+          yield* upload(scope, environmentId, {
+            name: `ignored-files-${parts.length + 1}.bin`,
+            mimeType: "application/octet-stream",
+            path: archive.archivePath,
+            sizeBytes: Math.min(partBytes, archive.sizeBytes - offset),
+            offset,
+          }),
+        );
+      }
+    }).pipe(Effect.onError(() => discardUploads(scope, environmentId, parts)));
+    return { parts, sizeBytes: archive.sizeBytes, sha256: archive.sha256 };
+  });
+
   type Departing = Extract<OrchestrationV2ThreadHandoff, { state: "departing" }>;
   // Subagent snapshot commits belong to a particular upload. Repacking can change their ids.
   interface Recovery {
@@ -661,9 +740,31 @@ const make = Effect.gen(function* () {
       readonly bundle: NonNullable<Departing["sentBundle"]>;
       readonly extras: ReadonlyArray<HandoffGit.HandoffExtra>;
       readonly lfs: boolean;
+      readonly ignored?: ThreadHandoffIgnoredArchive;
     };
   }
   const recovering = new Map<ThreadId, Recovery>();
+  /** The message naming the ignored files a move leaves, or undefined when it leaves none. */
+  const describeLeftBehind = Effect.fn("ThreadHandoff.describeLeftBehind")(
+    function* (
+      scratchRoot: string | undefined,
+      cwd: string | undefined,
+      bring: ReadonlyArray<string>,
+    ) {
+      if (cwd === undefined) return undefined;
+      const { label: machine } = yield* environment.getDescriptor;
+      if (scratchRoot === undefined) {
+        return yield* withFiles(HandoffIgnored.describeLeft(cwd, bring, machine));
+      }
+      const { left } = yield* withFiles(HandoffScratch.collect(scratchRoot, cwd));
+      return HandoffIgnored.leftBehindMessage({ machine, folder: cwd, left });
+    },
+    // A retry can outlive the checkout. The move still has to finish.
+    Effect.catch((error) =>
+      Effect.logWarning("thread-handoff.left-behind-unknown", { error }).pipe(Effect.as(undefined)),
+    ),
+  );
+
   /** The move itself, from `departing`: package, send, import, then mark departed. */
   const departOnce = Effect.fn("ThreadHandoff.depart")(function* (
     thread: OrchestrationV2AppThread,
@@ -773,7 +874,12 @@ const make = Effect.gen(function* () {
         return yield* upload(
           scope,
           handoff.environmentId,
-          archive,
+          {
+            name: "scratch.tar",
+            mimeType: "application/x-tar",
+            path: archive.bundlePath,
+            sizeBytes: archive.bundleBytes,
+          },
           scratch === undefined
             ? undefined
             : (sentScratch) =>
@@ -811,11 +917,45 @@ const make = Effect.gen(function* () {
                   (error) => new ThreadHandoffError({ reason: "refused", message: error.message }),
                 ),
               );
-      if (packed !== undefined) {
+      if (packed !== undefined && cwd !== undefined) {
+        const bring = handoff.bring ?? [];
+        if (bring.length > 0) {
+          const there = yield* links
+            .resolve(handoff.environmentId)
+            .pipe(
+              Effect.mapError(
+                (error) => new ThreadHandoffError({ reason: "failed", message: error.message }),
+              ),
+            );
+          if (there.capabilities.threadHandoffIgnoredFiles !== true) {
+            return yield* new ThreadHandoffError({
+              reason: "refused",
+              message: UPDATE_FOR_IGNORED_FILES,
+            });
+          }
+        }
+        const archive =
+          bring.length === 0 ? null : yield* withFiles(HandoffIgnored.pack(cwd, bring, tempDir));
         if (replaceBundle) uncertain = true;
-        const attachmentId = yield* upload(scope, handoff.environmentId, packed);
         const { branch, tip, snapshot, extras, lfs } = packed;
-        recovery.upload = { bundle: { attachmentId, branch, tip, snapshot }, extras, lfs };
+        const attachmentId = yield* upload(scope, handoff.environmentId, {
+          name: `${snapshot.slice(0, 12)}.bundle`,
+          mimeType: "application/x-git-bundle",
+          path: packed.bundlePath,
+          sizeBytes: packed.bundleBytes,
+        });
+        const ignored =
+          archive === null
+            ? undefined
+            : yield* uploadIgnored(scope, handoff.environmentId, archive).pipe(
+                Effect.onError(() => discardUploads(scope, handoff.environmentId, [attachmentId])),
+              );
+        recovery.upload = {
+          bundle: { attachmentId, branch, tip, snapshot },
+          extras,
+          lfs,
+          ...(ignored === undefined ? {} : { ignored }),
+        };
       }
       // Save a reusable replacement before import, even on a retry of a failed state write.
       // Bundles with extra branches still need their in-memory snapshot ids.
@@ -824,16 +964,24 @@ const make = Effect.gen(function* () {
         recovery.upload?.extras.length === 0 &&
         recovery.upload.bundle.attachmentId !== handoff.sentBundle?.attachmentId
       ) {
+        const { sentIgnored: _replaced, ...current } = handoff;
         yield* setHandoff(
           threadId,
           "departing",
-          { ...handoff, sentBundle: recovery.upload.bundle },
+          {
+            ...current,
+            sentBundle: recovery.upload.bundle,
+            ...(recovery.upload.ignored === undefined
+              ? {}
+              : { sentIgnored: recovery.upload.ignored }),
+          },
           `replace-bundle:${recovery.upload.bundle.attachmentId}`,
         ).pipe(Effect.uninterruptible);
       }
       const bundle =
         recovery.upload?.bundle ??
         (confirmOnly ? { ...saved, attachmentId: "confirm-only" } : saved);
+      const ignored = recovery.upload ? recovery.upload.ignored : handoff.sentIgnored;
       const extras = recovery.upload?.extras ?? [];
       const subagentBranches = extras.flatMap(({ branch, commit }) =>
         commit === null ? [] : [{ branch, commit }],
@@ -850,6 +998,11 @@ const make = Effect.gen(function* () {
           : extras.some((extra) => extra.commit !== null && extra.lfs)
             ? ` Some moved subagent branches contain Git LFS pointers. ${LFS_DOWNLOAD_GUIDANCE}`
             : "";
+      const leftBehind = yield* describeLeftBehind(
+        projectId === undefined ? project?.workspaceRoot : undefined,
+        cwd,
+        ignored === undefined ? [] : (handoff.bring ?? []),
+      );
       const importArgs = {
         source: {
           environmentId: hereId,
@@ -861,10 +1014,14 @@ const make = Effect.gen(function* () {
         modelSelection: thread.modelSelection,
         runtimeMode: yield* modeWithinLink(handoff.environmentId, thread.runtimeMode),
         interactionMode: thread.interactionMode,
-        messages: yield* conversation(threadId, subagentReports(subagents, extras)),
+        messages: yield* conversation(threadId, [
+          ...(leftBehind === undefined ? [] : [leftBehind]),
+          ...subagentReports(subagents, extras),
+        ]),
         continuationPrompt: continuation.slice(0, 120_000 - lfsNotice.length) + lfsNotice,
         ...(subagentBranches.length === 0 ? {} : { subagentBranches }),
         ...(bundle === undefined ? {} : { bundle }),
+        ...(ignored === undefined ? {} : { ignoredFiles: ignored }),
       };
       const placement: Pick<OrchestratorMcpThreadImportInput, "group" | "pin"> = {
         ...(thread.group ? { group: thread.group } : {}),
@@ -951,6 +1108,7 @@ const make = Effect.gen(function* () {
             ...handoff,
             confirmingImport: true,
             ...(bundle === undefined ? {} : { sentBundle: bundle }),
+            ...(ignored === undefined ? {} : { sentIgnored: ignored }),
             ...(scratch === undefined ? {} : { sentScratch: scratch }),
           },
           "confirming-import",
@@ -1052,13 +1210,14 @@ const make = Effect.gen(function* () {
     const original = handoff.sentBundle?.attachmentId;
     const rebuilt = recovery.upload?.bundle.attachmentId;
     if (original && rebuilt && original !== rebuilt) {
-      for (const attachmentId of result.success.created ? [original] : [original, rebuilt]) {
-        yield* forwarding
-          .call(scope, AttachmentToolkit.tools.t3_attachment_discard, handoff.environmentId, {
-            attachmentId,
-          })
-          .pipe(Effect.ignore, Effect.forkIn(handoffs));
-      }
+      const originals = [original, ...(handoff.sentIgnored?.parts ?? [])];
+      yield* discardUploads(
+        scope,
+        handoff.environmentId,
+        result.success.created
+          ? originals
+          : [...originals, rebuilt, ...(recovery.upload?.ignored?.parts ?? [])],
+      );
     }
     return departed;
   });
@@ -1153,16 +1312,18 @@ const make = Effect.gen(function* () {
                   "This thread's folder is not a Git repository with a commit, so it cannot move.",
               };
             }
-            return yield* inspectRemoteProject(
+            const found = yield* inspectRemoteProject(
               scopeFor(records.thread),
               link.environmentId,
               records.thread.projectId,
             ).pipe(
-              Effect.map((match) => ({ ...destination, ...match })),
-              Effect.catch((error) =>
-                Effect.succeed({ ...destination, projectId: null, reason: error.message }),
-              ),
+              Effect.catch((error) => Effect.succeed({ projectId: null, reason: error.message })),
             );
+            return {
+              ...destination,
+              ...found,
+              ...(link.takesIgnoredFiles === true ? { ignoredFiles: true } : {}),
+            };
           }),
         { concurrency: 4 },
       );
@@ -1172,6 +1333,49 @@ const make = Effect.gen(function* () {
 
   const notFound = () =>
     new ThreadHandoffError({ reason: "not_found", message: "The thread was not found." });
+
+  /** Where the thread works, when that is a git checkout a move can pack. */
+  const checkoutOf = Effect.fnUntraced(function* (
+    thread: Pick<OrchestrationV2AppThread, "worktreePath" | "projectId">,
+  ) {
+    const cwd =
+      thread.worktreePath ??
+      (yield* projects.getById(thread.projectId).pipe(
+        Effect.map((project) => Option.getOrUndefined(project)?.workspaceRoot),
+        Effect.orElseSucceed(() => undefined),
+      ));
+    return cwd !== undefined && (yield* git.canPack(cwd)) ? cwd : undefined;
+  });
+
+  const ignoredFiles: ThreadHandoff["Service"]["ignoredFiles"] = Effect.fn(
+    "ThreadHandoff.ignoredFiles",
+  )(function* (threadId) {
+    const { thread } = yield* threads
+      .getThreadRecords(threadId, [])
+      .pipe(Effect.mapError(notFound));
+    const cwd = yield* checkoutOf(thread);
+    if (cwd === undefined) {
+      return { files: [], truncated: false, maxBytes: HandoffIgnored.MAX_IGNORED_BYTES };
+    }
+    const remembered = yield* settings.getSettings.pipe(
+      Effect.map((current) => current.handoffIgnoredFiles[thread.projectId] ?? []),
+      Effect.orElseSucceed((): ReadonlyArray<string> => []),
+    );
+    return yield* withFiles(HandoffIgnored.survey(cwd, remembered));
+  });
+
+  /** Keeps what the user brought, to be picked already the next time a thread here moves. */
+  const rememberBring = Effect.fn("ThreadHandoff.rememberBring")(
+    function* (thread: OrchestrationV2AppThread, bring: ReadonlyArray<string>) {
+      const cwd = yield* checkoutOf(thread);
+      if (cwd === undefined) return;
+      const previous = (yield* settings.getSettings).handoffIgnoredFiles[thread.projectId] ?? [];
+      const next = yield* withFiles(HandoffIgnored.remember(cwd, bring, previous));
+      if (next.length === previous.length && next.every((path) => previous.includes(path))) return;
+      yield* settings.updateSettings({ handoffIgnoredFiles: { [thread.projectId]: next } });
+    },
+    Effect.ignoreCause({ log: true }),
+  );
 
   const requestCards = (threadId: ThreadId) =>
     threads
@@ -1379,6 +1583,7 @@ const make = Effect.gen(function* () {
         ...(request?.continuationPrompt === undefined
           ? {}
           : { continuationPrompt: request.continuationPrompt }),
+        ...(input.bring === undefined || input.bring.length === 0 ? {} : { bring: input.bring }),
       };
       // Once the move starts, the server owns it even if the client stops waiting.
       return yield* Effect.gen(function* () {
@@ -1396,6 +1601,7 @@ const make = Effect.gen(function* () {
             acceptedAt: DateTime.formatIso(yield* DateTime.now),
           };
           yield* setHandoff(input.threadId, current, pending, "pending", undefined, request.id);
+          if (input.bring !== undefined) yield* rememberBring(thread, input.bring);
           // The turn may have ended while the other machine was asked about its projects.
           yield* settle(input.threadId);
           const settled = yield* threads
@@ -1417,6 +1623,7 @@ const make = Effect.gen(function* () {
         }
         const moving: OrchestrationV2ThreadHandoff = { state: "departing", ...base };
         yield* setHandoff(input.threadId, current, moving, "departing", undefined, request?.id);
+        if (input.bring !== undefined) yield* rememberBring(thread, input.bring);
         if (request === undefined) {
           yield* closeOpenRequests(input.threadId).pipe(Effect.ignoreCause({ log: true }));
         }
@@ -1524,7 +1731,13 @@ const make = Effect.gen(function* () {
           return;
         }
         if (yield* subagentsStillWork(threadId)) {
-          const { acceptedAt: _a, projectId: _p, continuationPrompt: _c, ...failed } = handoff;
+          const {
+            acceptedAt: _a,
+            projectId: _p,
+            continuationPrompt: _c,
+            bring: _b,
+            ...failed
+          } = handoff;
           yield* failMove(threadId, "pending", {
             ...failed,
             state: "failed",
@@ -1581,7 +1794,7 @@ const make = Effect.gen(function* () {
       }).pipe(Effect.ignoreCause({ log: true })),
     );
 
-  return ThreadHandoff.of({ options, propose, start, cancel, adopt, start_, settle });
+  return ThreadHandoff.of({ options, ignoredFiles, propose, start, cancel, adopt, start_, settle });
 });
 
 export const layer = Layer.effect(ThreadHandoff, make);

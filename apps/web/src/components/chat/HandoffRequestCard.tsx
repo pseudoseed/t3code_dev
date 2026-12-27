@@ -23,11 +23,16 @@ import { mintPairingCodeOn } from "~/state/peerPairingCode";
 import { peerLinkEnvironment, useLinkableMachines } from "~/state/peerLinks";
 import { useEnvironmentQuery } from "~/state/query";
 import { useEnvironmentsWithScope } from "~/state/session";
-import { canMoveThreadsAtom, threadHandoffEnvironment } from "~/state/threadHandoff";
+import {
+  canMoveThreadsAtom,
+  handlesIgnoredFilesAtom,
+  threadHandoffEnvironment,
+} from "~/state/threadHandoff";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { Button } from "../ui/button";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { LinkAccessPicker } from "../settings/LinkAccessPicker";
+import { useHandoffIgnoredFiles } from "./useHandoffIgnoredFiles";
 import { useHandoffProject } from "./useHandoffProject";
 import { WorkLogRow } from "./WorkLog";
 
@@ -117,6 +122,21 @@ function PendingHandoffRequest(props: {
     submitting || !canMove,
     chosen?.projectChoices,
   );
+  // A machine still to be linked has no option here, so its own connection says what it takes.
+  const linkTakesIgnoredFiles = useAtomValue(
+    handlesIgnoredFilesAtom(toLink?.environmentId ?? props.environmentId),
+  );
+  const ignored = useHandoffIgnoredFiles(
+    { environmentId: props.environmentId, threadId: item.threadId },
+    target === undefined
+      ? undefined
+      : {
+          label: target.label,
+          takesIgnoredFiles:
+            toLink === undefined ? chosen?.ignoredFiles === true : linkTakesIgnoredFiles,
+        },
+    submitting || !canMove,
+  );
 
   const answer = async (send: () => ReturnType<typeof start> | ReturnType<typeof cancel>) => {
     if (inFlight.current) return;
@@ -141,6 +161,7 @@ function PendingHandoffRequest(props: {
         environmentId,
         turnItemId: item.id,
         ...(projectId === undefined ? {} : { projectId }),
+        ...(ignored.bring === undefined ? {} : { bring: ignored.bring }),
       },
     });
 
@@ -254,6 +275,7 @@ function PendingHandoffRequest(props: {
             {chosen?.reason ?? gt`No project is available on this machine.`}
           </p>
         ) : null}
+        {ignored.picker === null ? null : <div className="px-1">{ignored.picker}</div>}
         {(error ?? targets.error) !== null ? (
           <p role="alert" className="px-1 text-xs text-destructive">
             {error ?? targets.error}
@@ -269,6 +291,7 @@ function PendingHandoffRequest(props: {
             disabled={
               disabled ||
               target === undefined ||
+              !ignored.ready ||
               (needsProject && !project.projectId && !project.clone)
             }
             onClick={() => {

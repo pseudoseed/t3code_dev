@@ -26,6 +26,8 @@ export function useHandoffProject(
   disabled: boolean,
   projectChoices?: ReadonlyArray<ThreadHandoffProjectChoice>,
   turnItemId?: TurnItemId,
+  /** Ignored files the move brings, for the clone screen to pass on. */
+  bring?: ReadonlyArray<string>,
 ) {
   const gt = useGT();
   const navigation = useNavigation();
@@ -76,7 +78,7 @@ export function useHandoffProject(
                 subdirectory: source
                   ? projectSubdirectory(source.repositoryIdentity?.rootPath, source.workspaceRoot)
                   : "",
-                handoff: { ...threadRef, turnItemId },
+                handoff: { ...threadRef, turnItemId, bring },
               }),
             )
         : undefined,

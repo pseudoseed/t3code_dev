@@ -885,6 +885,106 @@ it.live("moves only this No project folder and resumes once after a lost reply",
   ).pipe(Effect.provide(layerTestHost)),
 );
 
+/** A folder of notes over one upload's size, a secret inside it, and another beside it. */
+const writeIgnoredFiles = Effect.fnUntraced(function* (repo: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const scratch = path.join(repo, ".agent-scratch");
+  yield* fs.makeDirectory(scratch);
+  yield* fs.writeFileString(path.join(repo, ".gitignore"), ".agent-scratch/\n.env\n");
+  yield* fs.writeFileString(path.join(repo, ".env"), "TOKEN=outer");
+  yield* fs.writeFileString(path.join(scratch, ".env"), "TOKEN=inner");
+  yield* fs.writeFileString(path.join(scratch, "notes.md"), "# findings");
+  const log = Buffer.alloc(60 * 1024 * 1024, "one line of a long log\n");
+  yield* fs.writeFile(path.join(scratch, "run.log"), log);
+  return log;
+});
+
+it.live("a move brings the ignored files its user picked and says what stayed", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { root, laptopRepo, boxRepo } = yield* makeRepos;
+      const turns = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const b = yield* serveBox(
+        boxRepo,
+        path.join(root, "box-state"),
+        turns,
+        undefined,
+        descriptorOf(box.environmentId, "Box", { threadHandoffIgnoredFiles: true }),
+      );
+      // Both replies to the import are lost, so the move finishes on a later sweep.
+      const a = yield* makeLaptop(laptopRepo, turns, undefined, yield* Ref.make(2));
+      yield* linkTo(a.links, b, "full-access");
+      yield* seedThread(a, laptopRepo);
+      const log = yield* writeIgnoredFiles(laptopRepo);
+
+      const listed = yield* a.handoff.ignoredFiles(threadId);
+      expect(listed.files.map(({ path, secret }) => [path, secret === true])).toEqual([
+        [".agent-scratch", false],
+        [".agent-scratch/.env", true],
+        [".env", true],
+      ]);
+      expect(listed.files[0]).toMatchObject({ fileCount: 2, byteLength: log.byteLength + 10 });
+      expect((yield* a.handoff.options(threadId)).options[0]).toMatchObject({ ignoredFiles: true });
+
+      yield* Effect.flip(
+        a.handoff.start({
+          threadId,
+          environmentId: box.environmentId,
+          bring: [".agent-scratch"],
+        }),
+      );
+      yield* a.handoff.settle(threadId);
+      const moved = (yield* a.orchestrator.getThreadProjection(threadId)).thread.handoff;
+      if (moved?.state !== "departed") return yield* Effect.die("the thread did not move");
+      const there = yield* idle(b.orchestrator, moved.threadId);
+      const scratch = path.join(there.thread.worktreePath!, ".agent-scratch");
+      expect((yield* fs.readDirectory(scratch)).toSorted()).toEqual(["notes.md", "run.log"]);
+      expect(log.equals(yield* fs.readFile(path.join(scratch, "run.log")))).toBe(true);
+      expect(yield* fs.exists(path.join(there.thread.worktreePath!, ".env"))).toBe(false);
+      const history = there.messages.map((message) => message.text).join("\n");
+      expect(history).toContain("They are still on Laptop, in ");
+      expect(history).toContain("- .env\n- .agent-scratch/.env");
+      expect(history).not.toContain("TOKEN=");
+
+      const again = yield* a.handoff.ignoredFiles(threadId);
+      expect(again.files.filter((file) => file.remembered).map((file) => file.path)).toEqual([
+        ".agent-scratch",
+      ]);
+    }),
+  ).pipe(Effect.provide(layerTestHost)),
+);
+
+it.live("a machine that cannot take ignored files still takes the thread without them", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { root, laptopRepo, boxRepo } = yield* makeRepos;
+      const turns = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const b = yield* serveBox(boxRepo, path.join(root, "box-state"), turns);
+      const a = yield* makeLaptop(laptopRepo, turns);
+      yield* linkTo(a.links, b, "full-access");
+      yield* seedThread(a, laptopRepo);
+      yield* writeIgnoredFiles(laptopRepo);
+      expect((yield* a.handoff.options(threadId)).options[0]?.ignoredFiles).toBeUndefined();
+
+      const input = { threadId, environmentId: box.environmentId };
+      const refused = yield* Effect.flip(a.handoff.start({ ...input, bring: [".agent-scratch"] }));
+      expect(refused.message).toContain("Update PseudoCode on the other machine");
+      const moved = yield* a.handoff.start(input);
+      if (moved.state !== "departed") return yield* Effect.die("the thread did not move");
+      const there = yield* idle(b.orchestrator, moved.threadId);
+      expect(yield* fs.exists(path.join(there.thread.worktreePath!, ".agent-scratch"))).toBe(false);
+      expect(there.messages.map((message) => message.text).join("\n")).toContain(
+        "- .agent-scratch/\n- .env",
+      );
+    }),
+  ).pipe(Effect.provide(layerTestHost)),
+);
+
 it.live("a thread outside git does not arrive without its files", () =>
   Effect.scoped(
     Effect.gen(function* () {

@@ -195,6 +195,22 @@ const OrchestrationV2ThreadHandoffBundle = Schema.Struct({
   snapshot: TrimmedNonEmptyString.check(Schema.isMaxLength(64)),
 });
 
+/** Git-ignored files and folders a move brings, relative to the top of the thread's checkout. */
+export const ThreadHandoffBring = Schema.Array(
+  TrimmedNonEmptyString.check(Schema.isMaxLength(1_024)),
+).check(Schema.isMaxLength(200));
+
+/** Ignored files on their way to a linked environment: one tar, cut into pending uploads. */
+export const ThreadHandoffIgnoredArchive = Schema.Struct({
+  parts: Schema.Array(TrimmedNonEmptyString.check(Schema.isMaxLength(256))).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(64),
+  ),
+  sizeBytes: NonNegativeInt,
+  sha256: Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)),
+});
+export type ThreadHandoffIgnoredArchive = typeof ThreadHandoffIgnoredArchive.Type;
+
 /**
  * A thread moving to a linked environment. `pending` waits for the thread's turn to end;
  * `departing` takes no new runs; `departed` continues there as `threadId` and only reads here.
@@ -207,6 +223,7 @@ export const OrchestrationV2ThreadHandoff = Schema.Union([
     label: Schema.String,
     projectId: Schema.optional(ProjectId),
     continuationPrompt: Schema.optional(Schema.String),
+    bring: Schema.optionalKey(ThreadHandoffBring),
     /** When the user accepted, as ISO text; a message after it keeps the thread here. */
     acceptedAt: Schema.optional(Schema.String),
   }),
@@ -217,8 +234,11 @@ export const OrchestrationV2ThreadHandoff = Schema.Union([
     label: Schema.String,
     projectId: Schema.optional(ProjectId),
     continuationPrompt: Schema.optional(Schema.String),
+    bring: Schema.optionalKey(ThreadHandoffBring),
     confirmingImport: Schema.optionalKey(Schema.Literal(true)),
     sentBundle: Schema.optionalKey(OrchestrationV2ThreadHandoffBundle),
+    /** Sent with `sentBundle` and replaced with it. */
+    sentIgnored: Schema.optionalKey(ThreadHandoffIgnoredArchive),
     sentScratch: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(256))),
   }),
   Schema.Struct({
