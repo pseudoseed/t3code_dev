@@ -171,6 +171,7 @@ export interface Preferences {
   readonly hostPressureDismissals?: HostPressureDismissals;
   /** The store release whose update notice was swiped away. */
   readonly dismissedStoreUpdate?: string;
+  readonly openedWrapped2026?: boolean;
   readonly reviewPrompt?: ReviewPromptHistory;
   /** Hardware-keyboard Return behavior in the composer. */
   readonly composerEnterBehavior?: ComposerEnterBehavior;
@@ -201,6 +202,7 @@ export interface Preferences {
   readonly workingShelfEnabled?: boolean;
   readonly threadListPullRequestBadgesEnabled?: boolean;
   readonly boringSidebarEnabled?: boolean;
+  readonly foldBackgroundUpdates?: boolean;
   /** Set once the Labs page's experimental-features notice is dismissed. */
   readonly labsWarningAccepted?: boolean;
   /** The kind of question the Workflows tab's Needs you list was last narrowed to. */
@@ -305,6 +307,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     connectDevicesSeenThrough?: Readonly<Record<string, number>>;
     hostPressureDismissals?: HostPressureDismissals;
     dismissedStoreUpdate?: string;
+    openedWrapped2026?: boolean;
     reviewPrompt?: ReviewPromptHistory;
     composerEnterBehavior?: ComposerEnterBehavior;
     followUpBehavior?: FollowUpBehavior;
@@ -327,6 +330,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     workingShelfEnabled?: boolean;
     threadListPullRequestBadgesEnabled?: boolean;
     boringSidebarEnabled?: boolean;
+    foldBackgroundUpdates?: boolean;
     labsWarningAccepted?: boolean;
     workflowQuestionKind?: string;
     useLastProjectForNewThreads?: boolean;
@@ -481,6 +485,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (typeof parsed.dismissedStoreUpdate === "string") {
     preferences.dismissedStoreUpdate = parsed.dismissedStoreUpdate;
   }
+  if (typeof parsed.openedWrapped2026 === "boolean") {
+    preferences.openedWrapped2026 = parsed.openedWrapped2026;
+  }
   if (isReviewPromptHistory(parsed.reviewPrompt)) {
     preferences.reviewPrompt = parsed.reviewPrompt;
   }
@@ -567,6 +574,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
       .threadListProjectFoldersEnabled;
   if (typeof boringSidebarEnabled === "boolean") {
     preferences.boringSidebarEnabled = boringSidebarEnabled;
+  }
+  if (typeof parsed.foldBackgroundUpdates === "boolean") {
+    preferences.foldBackgroundUpdates = parsed.foldBackgroundUpdates;
   }
   if (typeof parsed.labsWarningAccepted === "boolean") {
     preferences.labsWarningAccepted = parsed.labsWarningAccepted;

@@ -46,6 +46,7 @@ import * as ThreadSearch from "../../../orchestration-v2/ThreadSearch.ts";
 import * as PreviewManager from "../../../preview/Manager.ts";
 import * as SourceControlRepositoryService from "../../../sourceControl/SourceControlRepositoryService.ts";
 import * as GitVcsDriver from "../../../vcs/GitVcsDriver.ts";
+import * as LaunchNotices from "../../LaunchNotices.ts";
 import * as McpHttpServer from "../../McpHttpServer.ts";
 import * as McpSessionRegistry from "../../McpSessionRegistry.ts";
 import * as PreviewAutomationBroker from "../../PreviewAutomationBroker.ts";
@@ -112,6 +113,7 @@ const layerStubServices = Layer.mergeAll(
   Layer.mock(Workflows.Workflows)({}),
   Layer.mock(HomeWidgets.HomeWidgetService)({}),
   Layer.mock(PullRequestSyncReactor.PullRequestSyncReactor)({}),
+  Layer.mock(LaunchNotices.LaunchNotices)({}),
 );
 
 const ToolsListPayload = Schema.fromJsonString(
