@@ -260,7 +260,7 @@ echo 'v1.2.4-nightly.20261226.1'
       // Answers the latest stable release lookup; the output file is curl's last argument.
       await NodeFSP.writeFile(
         NodePath.join(tools, "curl"),
-        `#!/bin/sh\nfor out; do :; done\necho '{"tag_name": "v1.2.3"}' > "$out"\nprintf 200\n`,
+        `#!/bin/sh\nfor out; do :; done\necho '{"tag_name": "pseudocode-v1.2.3"}' > "$out"\nprintf 200\n`,
         { mode: 0o755 },
       );
 
