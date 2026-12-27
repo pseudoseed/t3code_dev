@@ -1,3 +1,5 @@
+import { parseActiveThreadPath } from "../keyboard/hardwareKeyboardCommands";
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
 }
@@ -59,6 +61,9 @@ function encodeThreadDeepLink(input: {
 }
 
 function normalizeThreadDeepLink(value: string): string | null {
+  if (value === "/") {
+    return "/";
+  }
   if (
     value.trim() !== value ||
     value.startsWith("//") ||
@@ -83,12 +88,10 @@ function normalizeThreadDeepLink(value: string): string | null {
   }
 }
 
+/** Encoded like the links in alerts; navigation paths leave characters such as `:` plain. */
 export function threadDeepLinkOnScreen(pathname: string): string | null {
-  const match = /^\/threads\/([^/]+)\/([^/]+)(?:\/|$)/.exec(pathname);
-  if (!match?.[1] || !match[2]) {
-    return null;
-  }
-  return `/threads/${match[1]}/${match[2]}`;
+  const thread = parseActiveThreadPath(pathname);
+  return thread && encodeThreadDeepLink(thread);
 }
 
 export function extractAgentNotificationDeepLink(response: unknown): string | null {

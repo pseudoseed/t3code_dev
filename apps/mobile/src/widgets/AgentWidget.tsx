@@ -1,4 +1,4 @@
-import { HStack, Image, Link, Spacer, Text, VStack } from "@expo/ui/swift-ui";
+import { HStack, Image, Link, ProgressView, Spacer, Text, VStack } from "@expo/ui/swift-ui";
 import {
   accessibilityHidden,
   accessibilityLabel,
@@ -15,8 +15,10 @@ import {
   monospacedDigit,
   padding,
   privacySensitive,
+  progressViewStyle,
   resizable,
   shapes,
+  tint,
   widgetAccentedRenderingMode,
   widgetURL,
 } from "@expo/ui/swift-ui/modifiers";
@@ -54,6 +56,20 @@ export function AgentWidget(
     finished: "Done",
     failed: "Failed",
     lastKnown: "Last known",
+    agentSingle: "agent",
+    agents: "agents",
+    subagentSingle: "subagent",
+    subagents: "subagents",
+    cpu: "CPU",
+    ram: "RAM",
+    disk: "Disk",
+    free: "free",
+    healthy: "Healthy",
+    busy: "High load",
+    memoryHigh: "Memory high",
+    cpuHigh: "CPU high",
+    diskLow: "Disk low",
+    ioHigh: "Disk I/O high",
     today: "today",
     prs: "PRs",
     passing: "passing",
@@ -97,10 +113,20 @@ export function AgentWidget(
   const attention = props.attentionCount ?? 0;
   const activeCount = props.activeCount ?? 0;
   const working = Math.max(0, activeCount - attention);
+  const runningAgents = props.runningAgentCount ?? working;
+  const runningSubagents = props.runningSubagentCount ?? 0;
   const completedToday = props.completedToday ?? 0;
   const openPrCount = props.openPrCount ?? 0;
   const failingPrCount = props.failingPrCount ?? 0;
   const usage = props.usage ?? [];
+  const hosts = props.hosts ?? [];
+  const primaryHost = hosts[0];
+  const fleetLabel =
+    runningSubagents > 0
+      ? runningAgents > 0
+        ? `${runningAgents} ${runningAgents === 1 ? overviewText.agentSingle : overviewText.agents} · ${runningSubagents} ${runningSubagents === 1 ? overviewText.subagentSingle : overviewText.subagents}`
+        : `${runningSubagents} ${runningSubagents === 1 ? overviewText.subagentSingle : overviewText.subagents}`
+      : null;
 
   type SFName = NonNullable<ComponentProps<typeof Image>["systemName"]>;
   const phaseSymbol = (phase?: string): SFName => {
@@ -167,12 +193,12 @@ export function AgentWidget(
     return `#${pr.number}${mark}${diff}`;
   };
 
-  const pill = (text: string, tint: string) => (
+  const pill = (text: string, pillTint: string) => (
     <Text
       modifiers={[
         font({ size: 10, weight: "semibold" }),
         monospacedDigit(),
-        foregroundStyle(tint),
+        foregroundStyle(pillTint),
         lineLimit(1),
         layoutPriority(1),
         padding({ horizontal: 6, vertical: 2 }),
@@ -182,6 +208,98 @@ export function AgentWidget(
       {text}
     </Text>
   );
+
+  const metricTint = (
+    percent: number | null | undefined,
+    level: "none" | "elevated" | "severe",
+  ) => {
+    if (tinted) return secondary;
+    if (level === "severe" || (percent != null && percent >= 90)) {
+      return dark ? "#f87171" : "#dc2626";
+    }
+    if (level === "elevated" || (percent != null && percent >= 75)) {
+      return dark ? "#fbbf24" : "#b45309";
+    }
+    return dark ? "#34d399" : "#047857";
+  };
+
+  const hostStatusLabel = (host: NonNullable<AgentWidgetSnapshot["hosts"]>[number]) => {
+    if (
+      host.memoryPressure === "severe" ||
+      (host.memoryPressure === "elevated" && host.pressure !== "none")
+    ) {
+      return overviewText.memoryHigh;
+    }
+    if (host.diskPressure === "severe") return overviewText.diskLow;
+    if (host.cpuPressure === "severe") return overviewText.cpuHigh;
+    if (host.ioPressure === "severe") return overviewText.ioHigh;
+    if (host.pressure === "elevated") return overviewText.busy;
+    return overviewText.healthy;
+  };
+
+  const hostSymbol = (host: NonNullable<AgentWidgetSnapshot["hosts"]>[number]): SFName =>
+    host.pressure === "severe"
+      ? "exclamationmark.triangle.fill"
+      : host.pressure === "elevated"
+        ? "exclamationmark.circle.fill"
+        : "checkmark.circle.fill";
+
+  const formatFreeBytes = (bytes: number | null | undefined) => {
+    if (bytes == null) return undefined;
+    if (bytes >= 1e12) return `${(bytes / 1e12).toFixed(1)} TB ${overviewText.free}`;
+    if (bytes >= 1e9) return `${Math.round(bytes / 1e9)} GB ${overviewText.free}`;
+    return `${Math.max(1, Math.round(bytes / 1e6))} MB ${overviewText.free}`;
+  };
+
+  const metricBar = (
+    metricLabel: string,
+    percent: number | null | undefined,
+    level: "none" | "elevated" | "severe",
+  ) => {
+    const value = percent != null ? Math.max(0, Math.min(1, percent / 100)) : 0;
+    const barColor = metricTint(percent, level);
+    return (
+      <VStack
+        alignment="leading"
+        spacing={2}
+        modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+      >
+        <HStack spacing={4} alignment="center">
+          <Text
+            modifiers={[
+              font({ size: 10, weight: "medium" }),
+              foregroundStyle(secondary),
+              lineLimit(1),
+            ]}
+          >
+            {metricLabel}
+          </Text>
+          <Spacer minLength={2} />
+          <Text
+            modifiers={[
+              font({ size: 10, weight: "semibold" }),
+              monospacedDigit(),
+              foregroundStyle(
+                percent != null && (level !== "none" || percent >= 75) ? barColor : primary,
+              ),
+              lineLimit(1),
+              layoutPriority(1),
+            ]}
+          >
+            {percent != null ? `${percent}%` : "--"}
+          </Text>
+        </HStack>
+        <ProgressView
+          value={value}
+          modifiers={[
+            progressViewStyle("linear"),
+            frame({ height: 4 }),
+            ...(tinted ? [] : [tint(percent != null ? barColor : secondary)]),
+          ]}
+        />
+      </VStack>
+    );
+  };
 
   const extra = Math.max(
     0,
@@ -204,7 +322,7 @@ export function AgentWidget(
 
   const rootModifiers = [
     frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
-    widgetURL(url(first?.deepLink)),
+    widgetURL(url(first?.deepLink ?? primaryHost?.culprit?.deepLink)),
     ...(palette
       ? [containerBackground(palette.background, "widget"), environment("colorScheme", appearance)]
       : []),
@@ -213,19 +331,24 @@ export function AgentWidget(
   // Lock Screen rectangular widget
   if (accessory) {
     const firstPr = first ? props.activityMeta?.[first.deepLink]?.pr : undefined;
+    const showHostAccessory = !first && primaryHost !== undefined;
     const headerLabel =
       attention > 0
         ? `${attention} ${overviewText.waiting}`
-        : working > 0
-          ? `${working} ${overviewText.working}`
-          : completedToday > 0
-            ? `${completedToday} ${overviewText.today}`
-            : "PseudoCode";
+        : fleetLabel
+          ? fleetLabel
+          : working > 0
+            ? `${working} ${overviewText.working}`
+            : showHostAccessory
+              ? primaryHost.label
+              : completedToday > 0
+                ? `${completedToday} ${overviewText.today}`
+                : "PseudoCode";
     return (
       <VStack alignment="leading" spacing={2} modifiers={rootModifiers}>
         <HStack spacing={4} alignment="center">
           <Image
-            systemName={phaseSymbol(first?.phase)}
+            systemName={showHostAccessory ? hostSymbol(primaryHost) : phaseSymbol(first?.phase)}
             modifiers={[font({ size: 11, weight: "semibold" }), foregroundStyle(primary)]}
           />
           <Text
@@ -248,11 +371,26 @@ export function AgentWidget(
                 {prText(firstPr)}
               </Text>
             </>
+          ) : showHostAccessory && primaryHost.pressure !== "none" ? (
+            <>
+              <Spacer minLength={2} />
+              <Text
+                modifiers={[
+                  font({ size: 10, weight: "semibold" }),
+                  foregroundStyle(secondary),
+                  lineLimit(1),
+                  layoutPriority(1),
+                ]}
+              >
+                {hostStatusLabel(primaryHost)}
+              </Text>
+            </>
           ) : null}
         </HStack>
         <Text
           modifiers={[
             font({ size: 12, weight: "semibold" }),
+            monospacedDigit(),
             foregroundStyle(primary),
             lineLimit(1),
             privacySensitive(),
@@ -260,9 +398,21 @@ export function AgentWidget(
         >
           {first
             ? first.threadTitle
-            : props.activities === undefined
-              ? copy.connectAgent
-              : copy.caughtUp}
+            : showHostAccessory
+              ? [
+                  primaryHost.cpuPercent != null
+                    ? `${overviewText.cpu} ${primaryHost.cpuPercent}%`
+                    : null,
+                  `${overviewText.ram} ${primaryHost.memoryUsedPercent}%`,
+                  primaryHost.diskUsedPercent != null
+                    ? `${overviewText.disk} ${primaryHost.diskUsedPercent}%`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : props.activities === undefined
+                ? copy.connectAgent
+                : copy.caughtUp}
         </Text>
         {first ? (
           <Text
@@ -274,6 +424,19 @@ export function AgentWidget(
             ]}
           >
             {takeawayFor(first) ?? first.projectTitle}
+          </Text>
+        ) : showHostAccessory ? (
+          <Text
+            modifiers={[
+              font({ size: 11 }),
+              foregroundStyle(secondary),
+              lineLimit(1),
+              privacySensitive(),
+            ]}
+          >
+            {primaryHost.culprit
+              ? `${primaryHost.culprit.agent} · ${primaryHost.culprit.usageLabel}`
+              : (formatFreeBytes(primaryHost.diskFreeBytes) ?? hostStatusLabel(primaryHost))}
           </Text>
         ) : null}
       </VStack>
@@ -293,11 +456,18 @@ export function AgentWidget(
       <Spacer minLength={4} />
       {attention > 0
         ? pill(`${attention} ${overviewText.waiting}`, color("waiting_for_approval"))
-        : working > 0
-          ? pill(`${working} ${overviewText.working}`, color("running"))
-          : completedToday > 0
-            ? pill(`${completedToday} ${overviewText.today}`, color("completed"))
-            : null}
+        : fleetLabel
+          ? pill(
+              small ? `${runningAgents + runningSubagents} ${overviewText.working}` : fleetLabel,
+              color("running"),
+            )
+          : working > 0
+            ? pill(`${working} ${overviewText.working}`, color("running"))
+            : primaryHost && primaryHost.pressure !== "none"
+              ? pill(hostStatusLabel(primaryHost), metricTint(null, primaryHost.pressure))
+              : completedToday > 0
+                ? pill(`${completedToday} ${overviewText.today}`, color("completed"))
+                : null}
       {!small && extra > 0
         ? pill(copy.moreActive.replace("{extra}", String(extra)), secondary)
         : null}
@@ -376,6 +546,37 @@ export function AgentWidget(
               </Text>
             ) : null}
           </VStack>
+        ) : primaryHost ? (
+          <VStack
+            alignment="leading"
+            spacing={5}
+            modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+          >
+            <HStack spacing={4} alignment="center">
+              <Image
+                systemName={hostSymbol(primaryHost)}
+                modifiers={[
+                  font({ size: 11, weight: "semibold" }),
+                  foregroundStyle(metricTint(null, primaryHost.pressure)),
+                  accessibilityHidden(),
+                ]}
+              />
+              <Text
+                modifiers={[
+                  font({ size: 12, weight: "semibold" }),
+                  foregroundStyle(primary),
+                  lineLimit(1),
+                ]}
+              >
+                {primaryHost.label}
+              </Text>
+            </HStack>
+            {metricBar(overviewText.cpu, primaryHost.cpuPercent, primaryHost.cpuPressure)}
+            {metricBar(overviewText.ram, primaryHost.memoryUsedPercent, primaryHost.memoryPressure)}
+            {primaryHost.diskUsedPercent != null
+              ? metricBar(overviewText.disk, primaryHost.diskUsedPercent, primaryHost.diskPressure)
+              : null}
+          </VStack>
         ) : (
           <VStack alignment="leading" spacing={4}>
             <Text modifiers={[font({ size: 12 }), foregroundStyle(secondary), lineLimit(3)]}>
@@ -404,7 +605,11 @@ export function AgentWidget(
               privacySensitive(),
             ]}
           >
-            {first?.projectTitle ?? ""}
+            {first
+              ? (fleetLabel ?? first.projectTitle)
+              : primaryHost?.culprit
+                ? `${primaryHost.culprit.agent} · ${primaryHost.culprit.usageLabel}`
+                : (formatFreeBytes(primaryHost?.diskFreeBytes) ?? "")}
           </Text>
           <Spacer minLength={2} />
           {tightQuota ? (
@@ -560,6 +765,142 @@ export function AgentWidget(
               </Link>
             );
           })}
+        </VStack>
+      ) : primaryHost ? (
+        <VStack
+          alignment="leading"
+          spacing={7}
+          modifiers={[
+            frame({ maxWidth: Infinity, alignment: "leading" }),
+            ...(tinted
+              ? []
+              : [
+                  padding({ horizontal: 10, vertical: 8 }),
+                  background(surface, shapes.roundedRectangle({ cornerRadius: 10 })),
+                ]),
+          ]}
+        >
+          <HStack spacing={5} alignment="center">
+            <Image
+              systemName={hostSymbol(primaryHost)}
+              modifiers={[
+                font({ size: 12, weight: "semibold" }),
+                foregroundStyle(metricTint(null, primaryHost.pressure)),
+                accessibilityHidden(),
+              ]}
+            />
+            <Text
+              modifiers={[
+                font({ size: 13, weight: "semibold" }),
+                foregroundStyle(primary),
+                lineLimit(1),
+              ]}
+            >
+              {primaryHost.label}
+            </Text>
+            <Spacer minLength={4} />
+            <Text
+              modifiers={[
+                font({ size: 11, weight: "semibold" }),
+                foregroundStyle(metricTint(null, primaryHost.pressure)),
+                lineLimit(1),
+                layoutPriority(1),
+              ]}
+            >
+              {primaryHost.pressure !== "none"
+                ? hostStatusLabel(primaryHost)
+                : (formatFreeBytes(primaryHost.diskFreeBytes) ?? overviewText.healthy)}
+            </Text>
+          </HStack>
+          <HStack spacing={10} alignment="center">
+            {metricBar(overviewText.cpu, primaryHost.cpuPercent, primaryHost.cpuPressure)}
+            {metricBar(overviewText.ram, primaryHost.memoryUsedPercent, primaryHost.memoryPressure)}
+            {primaryHost.diskUsedPercent != null
+              ? metricBar(overviewText.disk, primaryHost.diskUsedPercent, primaryHost.diskPressure)
+              : null}
+          </HStack>
+          {primaryHost.culprit ? (
+            primaryHost.culprit.deepLink ? (
+              <Link destination={url(primaryHost.culprit.deepLink)}>
+                <HStack spacing={4} alignment="center">
+                  <Text
+                    modifiers={[
+                      font({ size: 11, weight: "medium" }),
+                      foregroundStyle(metricTint(null, primaryHost.pressure)),
+                      lineLimit(1),
+                      privacySensitive(),
+                    ]}
+                  >
+                    {`${primaryHost.culprit.agent}${primaryHost.culprit.threadTitle ? ` · ${primaryHost.culprit.threadTitle}` : ""} · ${primaryHost.culprit.usageLabel}`}
+                  </Text>
+                  <Spacer minLength={2} />
+                  <Image
+                    systemName="chevron.right"
+                    modifiers={[
+                      font({ size: 9, weight: "semibold" }),
+                      foregroundStyle(secondary),
+                      accessibilityHidden(),
+                    ]}
+                  />
+                </HStack>
+              </Link>
+            ) : (
+              <Text
+                modifiers={[
+                  font({ size: 11, weight: "medium" }),
+                  foregroundStyle(metricTint(null, primaryHost.pressure)),
+                  lineLimit(1),
+                ]}
+              >
+                {`${primaryHost.culprit.agent} · ${primaryHost.culprit.usageLabel}`}
+              </Text>
+            )
+          ) : openPrCount > 0 ||
+            usage.length > 0 ||
+            (primaryHost.memoryUsedBytes != null && primaryHost.memoryTotalBytes != null) ? (
+            <HStack spacing={8} alignment="center">
+              {primaryHost.memoryUsedBytes != null &&
+              primaryHost.memoryTotalBytes != null &&
+              primaryHost.memoryTotalBytes > 0 ? (
+                <Text
+                  modifiers={[
+                    font({ size: 10, weight: "medium" }),
+                    monospacedDigit(),
+                    foregroundStyle(secondary),
+                    lineLimit(1),
+                  ]}
+                >
+                  {`${(primaryHost.memoryUsedBytes / 1e9).toFixed(primaryHost.memoryUsedBytes >= 100e9 ? 0 : 1)} / ${(primaryHost.memoryTotalBytes / 1e9).toFixed(primaryHost.memoryTotalBytes >= 100e9 ? 0 : 1)} GB ${overviewText.ram}`}
+                </Text>
+              ) : null}
+              <Spacer minLength={2} />
+              {openPrCount > 0 ? (
+                <Text
+                  modifiers={[
+                    font({ size: 10, weight: "semibold" }),
+                    monospacedDigit(),
+                    foregroundStyle(failingPrCount > 0 ? color("failed") : secondary),
+                    lineLimit(1),
+                  ]}
+                >
+                  {`${openPrCount} ${overviewText.prs}${failingPrCount > 0 ? ` · ${failingPrCount} ${overviewText.failing}` : ""}`}
+                </Text>
+              ) : null}
+              {usage.slice(0, 2).map((quota) => (
+                <Text
+                  key={quota.name}
+                  modifiers={[
+                    font({ size: 10, weight: "semibold" }),
+                    monospacedDigit(),
+                    foregroundStyle(secondary),
+                    lineLimit(1),
+                  ]}
+                >
+                  {`${quota.name} ${quota.remaining}%`}
+                </Text>
+              ))}
+            </HStack>
+          ) : null}
         </VStack>
       ) : (
         <VStack alignment="leading" spacing={6}>

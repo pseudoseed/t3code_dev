@@ -24,6 +24,7 @@ const OLD_NAME = /T3 Co(?:de|nnect)/;
 // Tests, test harnesses, dev and build tooling, and recorded provider traffic.
 const NOT_SHIPPED = [
   /\.(?:test|integration|fixture)\.[cm]?[jt]sx?$/,
+  /TestHarness\.[cm]?[jt]sx?$/,
   /\.d\.ts$/,
   /(?:^|\/)(?:scripts|integration)\//,
   /^packages\/provider-testing\//,

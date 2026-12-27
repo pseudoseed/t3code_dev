@@ -132,9 +132,50 @@ describe("direct activity summaries", () => {
 
     expect(shouldShowLiveActivity("off", [running], nowMs)).toBe(false);
     expect(shouldShowLiveActivity("running", [freshWait], nowMs)).toBe(false);
+    expect(shouldShowLiveActivity("running", [freshWait], nowMs, 2)).toBe(true);
     expect(shouldShowLiveActivity("running", [running], nowMs)).toBe(true);
     expect(shouldShowLiveActivity("running_and_waiting", [freshWait], nowMs)).toBe(true);
     expect(shouldShowLiveActivity("running_and_waiting", [staleWait], nowMs)).toBe(false);
+  });
+
+  it("carries agent/subagent counts on Live Activities, zeroes on end, and supports host_pressure alerts without threadId", () => {
+    const stateAgg = aggregateActivity([{ ...state, phase: "running" }], now);
+    const live = liveActivityPayload(stateAgg, 100, false, "DirectAgentActivity", "t3code", {
+      mode: "running",
+      runningAgentCount: 2,
+      runningSubagentCount: 5,
+    });
+    expect(JSON.parse(live.aps["content-state"].props)).toMatchObject({
+      runningAgentCount: 2,
+      runningSubagentCount: 5,
+    });
+    const ended = liveActivityPayload(stateAgg, 100, true, "DirectAgentActivity", "t3code", {
+      mode: "running",
+      runningAgentCount: 2,
+      runningSubagentCount: 5,
+    });
+    expect(JSON.parse(ended.aps["content-state"].props)).toMatchObject({
+      activeCount: 0,
+      runningAgentCount: 0,
+      runningSubagentCount: 0,
+    });
+
+    const diskAlert = alertPayload({
+      kind: "host_pressure",
+      environmentId: EnvironmentId.make("environment"),
+      deepLink: "/",
+      title: "MacBook Pro: low disk space",
+      subtitle: "6.4 GB free on disk",
+      body: "Check running agents before turns stall or fail.",
+      interruptionLevel: "time-sensitive",
+    });
+    expect(diskAlert.aps["interruption-level"]).toBe("time-sensitive");
+    expect(diskAlert.aps["thread-id"]).toBe("host:environment");
+    expect(diskAlert.body).toEqual({
+      environmentId: "environment",
+      deepLink: "/",
+    });
+    expect("threadId" in diskAlert.body).toBe(false);
   });
 
   it("builds structured alerts with iOS body deep-link data and stays within 4096 bytes", () => {

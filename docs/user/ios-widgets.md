@@ -21,12 +21,18 @@ Screen in Small, Medium, Large, and Extra Large sizes, plus the Lock Screen
 rectangular slot). Touch and hold the widget, choose **Edit Widget**, and pick a
 view. You can add multiple copies.
 
-- **Overview** combines active work, threads waiting on you, and recent results
-  into one view, along with today's completed count, open PR status, and compact
-  usage quotas on larger sizes. The extra-large iPad widget puts the top thread
-  in a focus card beside up to four recent threads.
-- **Active now** shows only running and waiting threads, with approval,
-  question, and active-project counts on larger sizes.
+- **Overview** combines active work, live agent and subagent counts, threads
+  waiting on you, and machine load (CPU, RAM, and disk bars with pressure
+  warnings and culprit thread links) into one view. When no threads need action,
+  it surfaces connected server vitals instead of idle placeholder rows. The
+  extra-large iPad widget pairs machine health and the top thread beside
+  additional hosts and recent threads.
+- **Machine health** shows CPU, RAM, and disk progress bars for connected
+  servers (Macs and remote hosts), marks high load or overload pressure, and
+  deep-links directly into the heaviest thread when an agent triggers pressure.
+- **Active now** shows only running and waiting threads, with live agent and
+  subagent counts plus approval, question, and active-project totals on larger
+  sizes.
 - **Recent threads** shows your newest threads by activity with message previews
   and relative timestamps.
 - **Ready to review** shows finished or failed runs you have not opened since

@@ -1,9 +1,10 @@
-import { HStack, Image, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
+import { HStack, Image, Link, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
 import type { ComponentProps } from "react";
 import {
   accessibilityElement,
   accessibilityLabel,
   activityBackgroundTint,
+  buttonStyle,
   font,
   foregroundStyle,
   frame,
@@ -78,6 +79,8 @@ export interface AgentActivityProps {
   readonly title: string;
   readonly subtitle: string;
   readonly activeCount: number;
+  readonly runningAgentCount?: number;
+  readonly runningSubagentCount?: number;
   readonly updatedAt: string;
   readonly activities: ReadonlyArray<AgentActivityRowProps>;
 }
@@ -158,19 +161,30 @@ export function AgentActivity(
       ? phaseTint(failedRow.phase)
       : tint;
 
-  const allDone = props.activeCount === 0;
+  const runningSubagents = props.runningSubagentCount ?? 0;
+  const runningAgents = props.runningAgentCount ?? props.activeCount;
+  const totalWorking = runningAgents + runningSubagents;
+  const allDone = props.activeCount === 0 && runningSubagents === 0;
   const doneLabel = failedRow ? (text?.failed ?? "Failed") : (text?.done ?? "Done");
   const outcomeLabel = failedRow
     ? (text?.workFailed ?? "Agent work failed")
     : (text?.workCompleted ?? "Agent work completed");
 
-  const agentWord = props.activeCount === 1 ? "agent" : "agents";
+  const agentWord = runningAgents === 1 ? "agent" : "agents";
+  const subagentWord = runningSubagents === 1 ? "subagent" : "subagents";
+  const fleetLabel =
+    runningSubagents > 0
+      ? runningAgents > 0
+        ? `${runningAgents} ${agentWord} · ${runningSubagents} ${subagentWord}`
+        : `${runningSubagents} ${subagentWord}`
+      : null;
   const agentsLabel = allDone
     ? outcomeLabel
     : environment.isStale
       ? (text?.statusOutOfDate ?? "Agent status out of date")
-      : (text?.activeAgents[String(props.activeCount)] ??
-        `${props.activeCount} active ${agentWord}`);
+      : (fleetLabel ??
+        text?.activeAgents[String(props.activeCount)] ??
+        `${props.activeCount} active ${props.activeCount === 1 ? "agent" : "agents"}`);
   const attentionSuffix =
     attentionRows.length > 0
       ? (text?.needAttention[String(attentionRows.length)] ??
@@ -180,16 +194,17 @@ export function AgentActivity(
     ? doneLabel
     : environment.isStale
       ? (text?.outOfDate ?? "Out of date")
-      : (text?.active[String(props.activeCount)] ?? `${props.activeCount} active`);
-  const showCompactGlyph = !attentionRow && !failedRow && !allDone && !environment.isStale;
+      : (fleetLabel ?? text?.active[String(props.activeCount)] ?? `${props.activeCount} active`);
+  const showCompactGlyph =
+    !attentionRow && !failedRow && !allDone && !environment.isStale && totalWorking <= 1;
   const summary = attentionSuffix || activeLabel;
 
   // Widget taps target the containing app, so its production scheme is safe in every build.
-  const deepLinkRow = attentionRow ?? row0;
-  const deepLink =
-    deepLinkRow && deepLinkRow.deepLink.startsWith("/") && !deepLinkRow.deepLink.startsWith("//")
-      ? `t3code://${deepLinkRow.deepLink.slice(1)}`
+  const rowDeepLink = (row: AgentActivityRowProps | undefined): string | null =>
+    row && row.deepLink.startsWith("/") && !row.deepLink.startsWith("//")
+      ? `t3code://${row.deepLink.slice(1)}`
       : null;
+  const deepLink = rowDeepLink(attentionRow ?? row0);
   const linkModifiers = deepLink ? [widgetURL(deepLink)] : [];
 
   type SFName = NonNullable<ComponentProps<typeof Image>["systemName"]>;
@@ -229,7 +244,7 @@ export function AgentActivity(
     </HStack>
   );
 
-  const renderCompactRow = (row: AgentActivityRowProps) => (
+  const renderCompactRowContent = (row: AgentActivityRowProps) => (
     <HStack spacing={7} alignment="center">
       <Text
         modifiers={[
@@ -256,6 +271,18 @@ export function AgentActivity(
       </Text>
     </HStack>
   );
+
+  // widgetURL covers the whole card, so each row links to its own thread.
+  const renderCompactRow = (row: AgentActivityRowProps) => {
+    const destination = rowDeepLink(row);
+    return destination ? (
+      <Link destination={destination} modifiers={[buttonStyle("plain")]}>
+        {renderCompactRowContent(row)}
+      </Link>
+    ) : (
+      renderCompactRowContent(row)
+    );
+  };
 
   // Image views only honor `resizable` directly (frame is dropped), so we size
   // it via a container frame the resizable image fills.

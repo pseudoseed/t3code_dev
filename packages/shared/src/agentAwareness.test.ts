@@ -10,7 +10,12 @@ import type { Project } from "@t3tools/contracts/project";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 
-import { projectThreadAwarenessV2, subagentUserWait } from "./agentAwareness.ts";
+import {
+  countWorkingAgentsAndSubagents,
+  projectThreadAwarenessV2,
+  subagentUserWait,
+  type WorkingCountThreadInput,
+} from "./agentAwareness.ts";
 
 const NOW = "2026-05-22T12:00:00.000Z";
 
@@ -288,5 +293,80 @@ describe("projectThreadAwarenessV2", () => {
         }),
       }),
     ).toMatchObject({ phase: "running", headline: "Agent is working" });
+  });
+});
+
+describe("countWorkingAgentsAndSubagents", () => {
+  const updatedAt = DateTime.makeUnsafe(NOW);
+  const shell = (
+    id: string,
+    overrides: Partial<WorkingCountThreadInput> = {},
+  ): WorkingCountThreadInput => ({
+    id: id as ThreadId,
+    environmentId: "env-1" as EnvironmentId,
+    status: "running",
+    lineage: {
+      rootThreadId: id as ThreadId,
+      parentThreadId: null,
+      relationshipToParent: null,
+    },
+    archivedAt: null,
+    deletedAt: null,
+    ...overrides,
+  });
+
+  it("counts running top-level agents and provider subagents without double-counting delegated children", () => {
+    const result = countWorkingAgentsAndSubagents([
+      // Running top-level agent with 2 subagents (1 delegated child + 1 provider-native).
+      shell("t-parent", { runningSubagentCount: 2 }),
+      // Delegated child shell already accounted for in t-parent.runningSubagentCount.
+      shell("t-child", {
+        lineage: {
+          rootThreadId: "t-parent" as ThreadId,
+          parentThreadId: "t-parent" as ThreadId,
+          relationshipToParent: "subagent",
+        },
+      }),
+      // Idle parent waiting on 1 background subagent task.
+      shell("t-waiting", {
+        status: "completed",
+        runningSubagentCount: 1,
+      }),
+      // Running workflow step counts as a subagent.
+      shell("t-step", {
+        lineage: {
+          rootThreadId: "t-parent" as ThreadId,
+          parentThreadId: "t-parent" as ThreadId,
+          relationshipToParent: null,
+          workflowStep: true,
+        },
+      }),
+      // Remote delegated child whose parent is on another host counts as 1 subagent.
+      shell("t-remote-child", {
+        delegatedFrom: {
+          environmentId: "env-remote" as EnvironmentId,
+          threadId: "t-remote-parent" as ThreadId,
+          title: "Remote parent",
+        },
+      }),
+      // Archived running thread is excluded.
+      shell("t-archived", { archivedAt: updatedAt, runningSubagentCount: 4 }),
+    ]);
+
+    expect(result).toEqual({ runningAgentCount: 1, runningSubagentCount: 5 });
+  });
+
+  it("counts orphaned subagent children when their parent does not report runningSubagentCount", () => {
+    const result = countWorkingAgentsAndSubagents([
+      shell("t-orphan-child", {
+        lineage: {
+          rootThreadId: "t-missing" as ThreadId,
+          parentThreadId: "t-missing" as ThreadId,
+          relationshipToParent: "subagent",
+        },
+      }),
+    ]);
+
+    expect(result).toEqual({ runningAgentCount: 0, runningSubagentCount: 1 });
   });
 });

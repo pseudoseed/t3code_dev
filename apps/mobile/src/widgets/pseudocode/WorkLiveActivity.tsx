@@ -29,7 +29,16 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
   "widget";
 
   const { text, activities, activeCount } = props;
-  const stale = environment.isStale && activeCount > 0;
+  const runningSubagents = props.runningSubagentCount ?? 0;
+  const runningAgents =
+    props.runningAgentCount ??
+    Math.max(
+      0,
+      activities.filter((row) => row.phase === "running" || row.phase === "starting").length ||
+        activeCount,
+    );
+  const totalWorking = runningAgents + runningSubagents;
+  const stale = environment.isStale && (activeCount > 0 || runningSubagents > 0);
   const waiting = stale ? [] : activities.filter((row) => row.phase.startsWith("waiting"));
   const request = waiting[0];
   const running = activities.find((row) => row.phase === "running" || row.phase === "starting");
@@ -39,8 +48,14 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
   const hero = request ?? (activeCount > 0 ? running : outcome) ?? activities[0];
   const capped = waiting.length > 0 && !running && activeCount > waiting.length;
   const needCount = `${waiting.length}${capped ? "+" : ""}`;
-  const done = activeCount === 0;
-  const activeLabel = text?.active[String(activeCount)] ?? `${activeCount} active`;
+  const done = activeCount === 0 && runningSubagents === 0;
+  const fleetLabel =
+    runningSubagents > 0
+      ? runningAgents > 0
+        ? `${runningAgents} ${runningAgents === 1 ? "agent" : "agents"} · ${runningSubagents} ${runningSubagents === 1 ? "subagent" : "subagents"}`
+        : `${runningSubagents} ${runningSubagents === 1 ? "subagent" : "subagents"}`
+      : undefined;
+  const activeLabel = fleetLabel ?? text?.active[String(activeCount)] ?? `${activeCount} active`;
   const needsLabel = capped
     ? `${needCount} need attention`
     : (text?.needAttention[String(waiting.length)] ??
@@ -85,8 +100,9 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
               : hero?.projectTitle;
 
   const compactDescription = request ? needsLabel : headline;
-  const showCompactCount = !done && !stale && (Boolean(request) || activeCount > 1);
-  const compactCount = request ? needCount : String(activeCount);
+  const workingBadgeCount = Math.max(activeCount, totalWorking);
+  const showCompactCount = !done && !stale && (Boolean(request) || workingBadgeCount > 1);
+  const compactCount = request ? needCount : String(workingBadgeCount);
   const phase = stale
     ? "stale"
     : (request?.phase ?? (done ? (failed?.phase ?? "completed") : "running"));
@@ -297,7 +313,7 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
     expandedLeading: (
       <HStack spacing={5} alignment="center" modifiers={[padding({ leading: 6, vertical: 4 })]}>
         {logo(16)}
-        {!done && !stale && activeCount > 1 ? (
+        {!done && !stale && workingBadgeCount > 1 ? (
           <Text
             modifiers={[
               font({ size: 12, weight: "bold" }),
@@ -306,7 +322,7 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
               lineLimit(1),
             ]}
           >
-            {String(activeCount)}
+            {String(workingBadgeCount)}
           </Text>
         ) : null}
       </HStack>

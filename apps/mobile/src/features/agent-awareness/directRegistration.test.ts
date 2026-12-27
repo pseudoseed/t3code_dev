@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
         notifyOnCompletion?: boolean;
         notifyOnFailure?: boolean;
         notifyOnPrChecks?: boolean;
+        notifyOnHostPressure?: boolean;
         apsEnvironment: string;
         appScheme: string;
       };
@@ -40,6 +41,8 @@ const mocks = vi.hoisted(() => ({
   >(),
   tokenListeners: new Map<string, (event: { pushToken: string }) => void>(),
   activeCount: 1,
+  runningAgentCount: undefined as number | undefined,
+  runningSubagentCount: undefined as number | undefined,
   activities: [] as Array<DirectPushStatus["activity"]["activities"][number]>,
   failStart: false,
   failNextRequest: false,
@@ -66,6 +69,12 @@ vi.mock("@t3tools/client-runtime/state/runtime", async (importOriginal) => ({
                 configured: true,
                 bundleId: "test.app",
                 registered: input.request.action === "register",
+                ...(mocks.runningAgentCount !== undefined
+                  ? { runningAgentCount: mocks.runningAgentCount }
+                  : {}),
+                ...(mocks.runningSubagentCount !== undefined
+                  ? { runningSubagentCount: mocks.runningSubagentCount }
+                  : {}),
                 activity: {
                   title: "Agent activity",
                   subtitle: "Working",
@@ -139,6 +148,8 @@ beforeEach(() => {
   mocks.instances.clear();
   mocks.tokenListeners.clear();
   mocks.activeCount = 1;
+  mocks.runningAgentCount = undefined;
+  mocks.runningSubagentCount = undefined;
   mocks.activities = [];
   mocks.failStart = false;
   mocks.failNextRequest = false;
@@ -293,6 +304,7 @@ it("dismisses ended cards, skips waiting-only rows in running mode, and cleans d
       notifyOnCompletion: false,
       notifyOnFailure: true,
       notifyOnPrChecks: true,
+      notifyOnHostPressure: true,
     });
 
     // Switch to running_and_waiting -> starts card, then disconnecting cleans it up immediately.
@@ -338,5 +350,23 @@ it("runs a queued preference sync even when the preceding sync fails", async () 
     liveActivityMode: "off",
     notifyOnCompletion: false,
     notifyOnPrChecks: false,
+    notifyOnHostPressure: true,
   });
+});
+
+it("keeps a Live Activity alive while subagents run and forwards notifyOnHostPressure", async () => {
+  const { syncDirectPush } = await import("./directRegistration");
+  const env = EnvironmentId.make("subagent-env");
+  mocks.activeCount = 0;
+  mocks.runningAgentCount = 0;
+  mocks.runningSubagentCount = 2;
+  await syncDirectPush(env, {
+    liveActivityMode: "running",
+    notifyOnCompletion: true,
+    notifyOnFailure: true,
+    notifyOnPrChecks: true,
+    notifyOnHostPressure: false,
+  });
+  expect(mocks.starts).toEqual([`DirectAgentActivity:${env}`]);
+  expect(mocks.requests.at(-1)?.request.registration?.notifyOnHostPressure).toBe(false);
 });

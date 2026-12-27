@@ -31,6 +31,7 @@ export function DirectPushSettings() {
   const enabled = loaded && preferences.value.directPushEnabled === true;
   const onlyWhenNeeded = loaded && preferences.value.notificationsOnlyWhenNeeded === true;
   const notifyOnPrChecks = loaded && preferences.value.directNotifyOnPrChecks !== false;
+  const notifyOnHostPressure = loaded && preferences.value.directNotifyOnHostPressure !== false;
   const liveActivityMode = loaded ? resolveDirectLiveActivityMode(preferences.value) : "off";
 
   const liveActivityLabel =
@@ -95,6 +96,14 @@ export function DirectPushSettings() {
             value={notifyOnPrChecks}
             disabled={!loaded}
             onValueChange={(value) => void save({ directNotifyOnPrChecks: value })}
+          />
+          <SettingsSwitchRow
+            icon="exclamationmark.triangle"
+            label={gt`Machine overload`}
+            subtitle={gt`Alert when a connected server hits high memory, CPU, or low disk space.`}
+            value={notifyOnHostPressure}
+            disabled={!loaded}
+            onValueChange={(value) => void save({ directNotifyOnHostPressure: value })}
           />
           <SettingsSelectRow
             borderTop

@@ -227,3 +227,43 @@ it("restores a project's icon when a push rotates it out of the visible rows and
   });
   expect(storage.overview[0]?.props.activities[0]?.projectIcon).toBe(row.projectIcon);
 });
+
+it("drops offline hosts on foreground sync while carrying cached live host vitals", async () => {
+  const otherEnvironment = EnvironmentId.make("other-env");
+  const liveHost = {
+    environmentId,
+    label: "MacBook Pro",
+    sampledAt: 1_000,
+    cpuPercent: 55,
+    memoryUsedPercent: 72,
+    diskUsedPercent: 60,
+    pressure: "none" as const,
+    memoryPressure: "none" as const,
+    cpuPressure: "none" as const,
+    diskPressure: "none" as const,
+    ioPressure: "none" as const,
+  };
+  const offlineHost = {
+    ...liveHost,
+    environmentId: otherEnvironment,
+    label: "Build VPS",
+  };
+  await saveWidgetSnapshot({ ...snapshot(), hosts: [liveHost, offlineHost] }, [
+    environmentId,
+    otherEnvironment,
+  ]);
+  expect(storage.overview[0]?.props.hosts?.map((host) => host.environmentId)).toEqual([
+    otherEnvironment,
+    environmentId,
+  ]);
+
+  // `otherEnvironment` disconnects; `environmentId` is live while its RPC is still pending.
+  await saveWidgetSnapshot({ ...snapshot(), hosts: [] }, [environmentId]);
+  expect(storage.overview[0]?.props.hosts?.map((host) => host.environmentId)).toEqual([
+    environmentId,
+  ]);
+
+  // All environments disconnect -> offline hosts cleared.
+  await saveWidgetSnapshot({ ...snapshot(), hosts: [] }, []);
+  expect(storage.overview[0]?.props.hosts).toBeUndefined();
+});

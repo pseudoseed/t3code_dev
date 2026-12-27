@@ -6,6 +6,7 @@ import {
   type ThreadId,
 } from "@t3tools/contracts/baseSchemas";
 import {
+  type DirectHostCulprit,
   type DirectPushDelivery,
   DirectPushRegistration,
   type DirectPushStatus,
@@ -17,9 +18,25 @@ import {
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts/orchestrationV2";
 import type { Project } from "@t3tools/contracts/project";
-import { projectThreadAwarenessV2, type AgentAwarenessState } from "@t3tools/shared/agentAwareness";
+import {
+  CALM_HOST_PRESSURE,
+  hostPressureWarningKinds,
+  type HostPressure,
+  type HostPressureKind,
+  type HostResourcesSnapshot,
+} from "@t3tools/contracts/resourceTelemetry";
+import {
+  buildDirectHostCulprit,
+  buildDirectHostVitals,
+  countWorkingAgentsAndSubagents,
+  effectiveDirectHostPressure,
+  projectThreadAwarenessV2,
+  type AgentAwarenessState,
+  type WorkingCountThreadInput,
+} from "@t3tools/shared/agentAwareness";
 import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
+import { formatBytes } from "@t3tools/shared/formatBytes";
 import {
   backgroundWorkHoldsCompletion,
   monitorHoldsWakeCompletion,
@@ -27,6 +44,7 @@ import {
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schedule from "effect/Schedule";
@@ -46,6 +64,7 @@ import {
   shouldPublishAgentAwarenessEvent,
   snoozedCompletion,
 } from "../relay/AgentAwarenessRelay.ts";
+import { HostResources } from "../resourceTelemetry/HostResources.ts";
 import { forkParked } from "../serverActivation.ts";
 import { ApnsTransport, ApnsTransportError, type ApnsRequest } from "./ApnsTransport.ts";
 import {
@@ -194,7 +213,67 @@ function deviceAcceptsAlert(registration: DirectPushRegistration, kind: DirectAl
     case "pr_failed":
     case "pr_merged":
       return registration.notifyOnPrChecks === true;
+    case "host_pressure":
+      return registration.notifyOnHostPressure !== false;
   }
+}
+
+function pressureEpisodeOf(pressure: HostPressure, kind: HostPressureKind): number | null {
+  if (kind === "memory" && pressure.macOSMemory) return pressure.macOSMemory.since;
+  return pressure.severeSince?.[kind] ?? null;
+}
+
+function buildHostPressureAlert(input: {
+  readonly environmentId: EnvironmentId;
+  readonly label: string;
+  readonly kind: HostPressureKind;
+  readonly pressure: HostPressure;
+  readonly snapshot: HostResourcesSnapshot | null;
+  readonly culprit?: DirectHostCulprit | undefined;
+}): DirectAlertInput {
+  const title =
+    input.kind === "memory"
+      ? `${input.label}: high memory`
+      : input.kind === "disk"
+        ? `${input.label}: low disk space`
+        : input.kind === "cpu"
+          ? `${input.label}: high CPU load`
+          : `${input.label}: heavy disk I/O`;
+  const totalMem = input.snapshot?.totalMemoryBytes ?? 0;
+  const availMem = input.snapshot?.availableMemoryBytes ?? 0;
+  const memPct = totalMem > 0 ? Math.round(((totalMem - availMem) / totalMem) * 100) : null;
+  const freeDisk = input.pressure.diskFreeBytes ?? input.snapshot?.diskFreeBytes ?? null;
+  const cpuPct =
+    input.snapshot?.cpuUtilization != null ? Math.round(input.snapshot.cpuUtilization * 100) : null;
+  const subtitle =
+    input.kind === "memory"
+      ? memPct !== null
+        ? `${memPct}% RAM · ${formatBytes(availMem)} free`
+        : "Memory pressure"
+      : input.kind === "disk"
+        ? freeDisk !== null
+          ? `${formatBytes(freeDisk)} free on disk`
+          : "Disk nearly full"
+        : input.kind === "cpu"
+          ? cpuPct !== null
+            ? `${cpuPct}% CPU`
+            : "CPU overloaded"
+          : "Storage I/O stalled";
+  const body = input.culprit
+    ? `${input.culprit.agent}${input.culprit.threadTitle ? ` on "${input.culprit.threadTitle}"` : ""} using ${input.culprit.usageLabel}`
+    : "Check running agents before turns stall or fail.";
+  const severeCritical =
+    (input.kind === "memory" || input.kind === "disk") && input.pressure[input.kind] === "severe";
+  return {
+    kind: "host_pressure",
+    environmentId: input.environmentId,
+    ...(input.culprit?.threadId ? { threadId: input.culprit.threadId } : {}),
+    deepLink: input.culprit?.deepLink ?? "/",
+    title,
+    subtitle,
+    body,
+    interruptionLevel: severeCritical ? "time-sensitive" : "active",
+  };
 }
 
 function runDurationLabel(thread: OrchestrationV2ThreadShell): string | null {
@@ -219,6 +298,7 @@ function firstErrorLine(error: string | null | undefined): string | null {
 export const make = Effect.gen(function* () {
   const scope = yield* Effect.scope;
   const summaries = yield* Effect.serviceOption(ActivitySummaries);
+  const hostResources = yield* Effect.serviceOption(HostResources);
   const transport = yield* ApnsTransport;
   const secrets = yield* ServerSecretStore;
   const sessions = yield* AuthSessionRepository;
@@ -229,13 +309,66 @@ export const make = Effect.gen(function* () {
   const states = new Map<ThreadId, AgentAwarenessState>();
   const threadMeta = new Map<string, DirectWidgetActivityMeta>();
   const threadStats = new Map<ThreadId, ThreadStatRecord>();
+  const threadFleet = new Map<ThreadId, WorkingCountThreadInput>();
+  const threadTitles = new Map<ThreadId, string>();
   const seenRequests = new Map<ThreadId, Set<string>>();
   const terminalTracker = new Map<ThreadId, TerminalRecord>();
   const seenPrStates = new Map<string, PrObservation>();
   const lastWidgetPush = new Map<AuthSessionId, number>();
   // In memory: a restart clears it, and the next push records a fresh result.
   const lastDelivery = new Map<AuthSessionId, DirectPushDelivery>();
+  let lastHostSnapshot: HostResourcesSnapshot | null = null;
+  let lastHostPressure: HostPressure = CALM_HOST_PRESSURE;
+  let lastHostLabel: string | null = null;
+  let pressureWatcherFiber: Fiber.Fiber<void, never> | null = null;
+  const seenPressureEpisodes = new Map<HostPressureKind, number>();
   let startedWatchingAt = (yield* DateTime.now).epochMilliseconds;
+
+  const fleetCounts = () => countWorkingAgentsAndSubagents(threadFleet.values());
+
+  const resolveHostLabel = () =>
+    lastHostLabel !== null
+      ? Effect.succeed(lastHostLabel)
+      : environment.getDescriptor.pipe(
+          Effect.map((descriptor) => {
+            lastHostLabel = descriptor.label;
+            return descriptor.label;
+          }),
+          Effect.catchCause(() => Effect.succeed("Server")),
+        );
+
+  // Sample outside the mutex and never spawn subprocesses while macOS is under memory pressure.
+  const sampleHostSnapshotSafely = Effect.fn("DirectPush.sampleHostSnapshotSafely")(function* (
+    knownPressure?: HostPressure,
+  ) {
+    yield* resolveHostLabel();
+    if (Option.isNone(hostResources)) return lastHostSnapshot;
+    const pressure =
+      knownPressure ??
+      (yield* hostResources.value.readPressure.pipe(
+        Effect.catchCause(() => Effect.succeed(lastHostPressure)),
+      ));
+    lastHostPressure = pressure;
+    if (pressure.memory === "severe" || pressure.macOSMemory != null) {
+      return lastHostSnapshot;
+    }
+    const reading = yield* hostResources.value.read.pipe(
+      Effect.timeoutOption("500 millis"),
+      Effect.catchCause(() => Effect.succeed(Option.none<HostResourcesSnapshot>())),
+    );
+    if (Option.isSome(reading)) lastHostSnapshot = reading.value;
+    return lastHostSnapshot;
+  });
+
+  const currentHostVitals = (environmentId: EnvironmentId, nowMs: number) =>
+    buildDirectHostVitals({
+      environmentId,
+      label: lastHostLabel ?? "Server",
+      snapshot: lastHostSnapshot,
+      pressure: lastHostPressure,
+      nowMs,
+      threadTitleFor: (id) => states.get(id)?.threadTitle ?? threadTitles.get(id),
+    });
 
   const rememberDelivery = (
     sessionId: AuthSessionId,
@@ -288,6 +421,10 @@ export const make = Effect.gen(function* () {
       (yield* projectService.snapshot).projects.map((project) => [project.id, project]),
     );
     for (const thread of snapshot.threads) {
+      if (thread.archivedAt === null && thread.deletedAt === null) {
+        threadFleet.set(thread.id, thread);
+        threadTitles.set(thread.id, thread.title);
+      }
       if (
         thread.latestRunId !== null &&
         (thread.status === "completed" || thread.status === "failed")
@@ -412,6 +549,7 @@ export const make = Effect.gen(function* () {
     ) {
       yield* persist(records.filter((item) => item !== record));
       lastDelivery.delete(record.sessionId);
+      yield* syncPressureWatcher();
       return;
     }
     const push = Effect.fn("DirectPush.send")(function* (
@@ -457,15 +595,21 @@ export const make = Effect.gen(function* () {
 
     const current = [...states.values()];
     const state = yield* aggregate;
+    const environmentId = yield* environment.getEnvironmentId;
+    const fleet = fleetCounts();
+    const host = currentHostVitals(environmentId, now.epochMilliseconds);
     const metaObject = visibleActivityMeta(state.activities);
     const widgetUpdate = compactWidgetUpdate({
-      environmentId: yield* environment.getEnvironmentId,
+      environmentId,
       activity: state,
       attentionCount: current.filter((entry) => entry.phase.startsWith("waiting")).length,
       approvalCount: current.filter((entry) => entry.phase === "waiting_for_approval").length,
       activeProjectCount: new Set(current.filter(isActive).map((entry) => entry.projectId)).size,
+      runningAgentCount: fleet.runningAgentCount,
+      runningSubagentCount: fleet.runningSubagentCount,
       ...collectWidgetStats(now.epochMilliseconds),
       ...(Object.keys(metaObject).length > 0 ? { activityMeta: metaObject } : {}),
+      ...(host ? { host } : {}),
     });
 
     const acceptedAlert =
@@ -495,9 +639,14 @@ export const make = Effect.gen(function* () {
     const mode = effectiveLiveActivityMode(registration);
     if (registration.activityToken && (mode !== "off" || forceEnd)) {
       const show =
-        !forceEnd && shouldShowLiveActivity(mode, state.activities, now.epochMilliseconds);
+        !forceEnd &&
+        shouldShowLiveActivity(
+          mode,
+          state.activities,
+          now.epochMilliseconds,
+          fleet.runningSubagentCount,
+        );
       const end = !show;
-      const environmentId = yield* environment.getEnvironmentId;
       const result = yield* push(
         "liveactivity",
         registration.activityToken,
@@ -510,6 +659,8 @@ export const make = Effect.gen(function* () {
           {
             mode,
             meta: metaObject,
+            runningAgentCount: fleet.runningAgentCount,
+            runningSubagentCount: fleet.runningSubagentCount,
             dismissalDelaySeconds: forceEnd || mode === "off" ? 0 : 15,
           },
         ),
@@ -640,10 +791,92 @@ export const make = Effect.gen(function* () {
         Effect.catchCause(() => Effect.logWarning("Could not finish direct push confirmation.")),
       );
 
+  const syncPressureWatcher: () => Effect.Effect<void> = Effect.fn(
+    "DirectPush.syncPressureWatcher",
+  )(function* () {
+    const shouldWatch =
+      transport.bundleId !== null &&
+      Option.isSome(hostResources) &&
+      records.some((record) => record.registration.pushToken !== null);
+    if (!shouldWatch) {
+      if (pressureWatcherFiber) {
+        const fiber = pressureWatcherFiber;
+        pressureWatcherFiber = null;
+        yield* Fiber.interrupt(fiber).pipe(Effect.forkIn(scope));
+      }
+      return;
+    }
+    if (pressureWatcherFiber || Option.isNone(hostResources)) return;
+    const resources = hostResources.value;
+    let seeded = false;
+    pressureWatcherFiber = yield* resources.pressure.pipe(
+      Stream.runForEach((pressure) =>
+        Effect.gen(function* () {
+          if (!seeded) {
+            seeded = true;
+            lastHostPressure = pressure;
+            for (const kind of hostPressureWarningKinds(pressure)) {
+              const episode = pressureEpisodeOf(pressure, kind);
+              if (episode !== null) seenPressureEpisodes.set(kind, episode);
+            }
+            return;
+          }
+          const prevLevel = effectiveDirectHostPressure(lastHostPressure);
+          const nextLevel = effectiveDirectHostPressure(pressure);
+          lastHostPressure = pressure;
+          if (pressure.memory !== "severe" && pressure.macOSMemory == null) {
+            yield* sampleHostSnapshotSafely(pressure);
+          } else {
+            yield* resolveHostLabel();
+          }
+          yield* mutex.withPermit(
+            Effect.gen(function* () {
+              if (records.length === 0) return;
+              yield* hydrate;
+              const environmentId = yield* environment.getEnvironmentId;
+              const label = lastHostLabel ?? "Server";
+              const culprit = buildDirectHostCulprit({
+                environmentId,
+                pressure,
+                threadTitleFor: (id) => states.get(id)?.threadTitle ?? threadTitles.get(id),
+              });
+              const alerts: DirectAlertInput[] = [];
+              for (const kind of hostPressureWarningKinds(pressure)) {
+                const episode = pressureEpisodeOf(pressure, kind);
+                if (episode === null || seenPressureEpisodes.get(kind) === episode) continue;
+                seenPressureEpisodes.set(kind, episode);
+                alerts.push(
+                  buildHostPressureAlert({
+                    environmentId,
+                    label,
+                    kind,
+                    pressure,
+                    snapshot: lastHostSnapshot,
+                    culprit,
+                  }),
+                );
+              }
+              if (alerts.length > 0 || prevLevel !== nextLevel) {
+                yield* deliverToAll(alerts, true);
+              }
+            }),
+          );
+        }).pipe(
+          Effect.catchCause(() => Effect.logWarning("Could not handle host pressure update.")),
+        ),
+      ),
+      Effect.forkIn(scope),
+    );
+  });
+
   const statusUnsafe = Effect.fn("DirectPush.status")(function* (sessionId: AuthSessionId) {
     const delivery = lastDelivery.get(sessionId);
     const currentActivity = yield* aggregate;
+    const environmentId = yield* environment.getEnvironmentId;
+    const nowMs = (yield* DateTime.now).epochMilliseconds;
     const activityMeta = visibleActivityMeta(currentActivity.activities);
+    const fleet = fleetCounts();
+    const host = currentHostVitals(environmentId, nowMs);
     return {
       configured: transport.bundleId !== null,
       bundleId: transport.bundleId,
@@ -652,39 +885,49 @@ export const make = Effect.gen(function* () {
           record.sessionId === sessionId && record.registration.bundleId === transport.bundleId,
       ),
       activity: currentActivity,
+      runningAgentCount: fleet.runningAgentCount,
+      runningSubagentCount: fleet.runningSubagentCount,
       ...(delivery ? { lastDelivery: delivery } : {}),
       ...(Object.keys(activityMeta).length > 0 ? { activityMeta } : {}),
+      ...(host ? { host } : {}),
     };
   });
-  const status = (sessionId: AuthSessionId) => mutex.withPermit(statusUnsafe(sessionId));
+  const status = (sessionId: AuthSessionId) =>
+    sampleHostSnapshotSafely().pipe(Effect.andThen(mutex.withPermit(statusUnsafe(sessionId))));
 
   const register = (sessionId: AuthSessionId, registration: DirectPushRegistration) =>
-    mutex.withPermit(
-      Effect.gen(function* () {
-        if (transport.bundleId !== registration.bundleId) return yield* statusUnsafe(sessionId);
-        yield* hydrate;
-        const previous = records.find((record) => record.sessionId === sessionId);
-        const nextMode = effectiveLiveActivityMode(registration);
-        if (
-          previous?.registration.activityToken &&
-          (nextMode === "off" ||
-            (registration.activityToken !== null &&
-              previous.registration.activityToken !== registration.activityToken))
-        ) {
-          yield* deliver(previous, [], true);
-        }
-        const record = { sessionId, registration };
-        // A reinstall or re-pairing supersedes this device's previous registration.
-        yield* persist([
-          ...records.filter(
-            (item) =>
-              item.sessionId !== sessionId && item.registration.deviceId !== registration.deviceId,
-          ),
-          record,
-        ]);
-        yield* deliver(record, []);
-        return yield* statusUnsafe(sessionId);
-      }),
+    sampleHostSnapshotSafely().pipe(
+      Effect.andThen(
+        mutex.withPermit(
+          Effect.gen(function* () {
+            if (transport.bundleId !== registration.bundleId) return yield* statusUnsafe(sessionId);
+            yield* hydrate;
+            const previous = records.find((record) => record.sessionId === sessionId);
+            const nextMode = effectiveLiveActivityMode(registration);
+            if (
+              previous?.registration.activityToken &&
+              (nextMode === "off" ||
+                (registration.activityToken !== null &&
+                  previous.registration.activityToken !== registration.activityToken))
+            ) {
+              yield* deliver(previous, [], true);
+            }
+            const record = { sessionId, registration };
+            // A reinstall or re-pairing supersedes this device's previous registration.
+            yield* persist([
+              ...records.filter(
+                (item) =>
+                  item.sessionId !== sessionId &&
+                  item.registration.deviceId !== registration.deviceId,
+              ),
+              record,
+            ]);
+            yield* syncPressureWatcher();
+            yield* deliver(record, []);
+            return yield* statusUnsafe(sessionId);
+          }),
+        ),
+      ),
     );
 
   const unregister = (sessionId: AuthSessionId) =>
@@ -694,6 +937,7 @@ export const make = Effect.gen(function* () {
         if (record) yield* deliver(record, [], true).pipe(Effect.ignore);
         yield* persist(records.filter((item) => item.sessionId !== sessionId));
         lastDelivery.delete(sessionId);
+        yield* syncPressureWatcher();
       }),
     );
 
@@ -766,18 +1010,43 @@ export const make = Effect.gen(function* () {
     return alerts;
   };
 
-  const publishThread = (threadId: ThreadId) =>
-    mutex
-      .withPermit(
+  const publishThread = Effect.fn("DirectPush.publishThread")(
+    function* (threadId: ThreadId) {
+      if (!transport.bundleId) return;
+      const nowSampleCheck = (yield* DateTime.now).epochMilliseconds;
+      if (
+        records.length > 0 &&
+        (lastHostSnapshot === null || nowSampleCheck - lastHostSnapshot.sampledAt >= 60_000)
+      ) {
+        yield* sampleHostSnapshotSafely();
+      }
+      yield* mutex.withPermit(
         Effect.gen(function* () {
           if (!transport.bundleId) return;
           yield* hydrate;
           const environmentId = yield* environment.getEnvironmentId;
           const nowMs = (yield* DateTime.now).epochMilliseconds;
+          const prevFleet = fleetCounts();
           const thread = Option.fromNullishOr(yield* query.getThreadShell(threadId));
           const project = Option.isSome(thread)
             ? yield* projectService.getById(thread.value.projectId)
             : Option.none();
+
+          if (
+            Option.isSome(thread) &&
+            thread.value.archivedAt === null &&
+            thread.value.deletedAt === null
+          ) {
+            threadFleet.set(threadId, thread.value);
+            threadTitles.set(threadId, thread.value.title);
+          } else {
+            threadFleet.delete(threadId);
+            threadTitles.delete(threadId);
+          }
+          const nextFleet = fleetCounts();
+          const fleetChanged =
+            prevFleet.runningAgentCount !== nextFleet.runningAgentCount ||
+            prevFleet.runningSubagentCount !== nextFleet.runningSubagentCount;
 
           if (Option.isSome(thread) && Option.isSome(project) && thread.value.archivedAt === null) {
             threadStats.set(threadId, buildThreadStat(thread.value));
@@ -901,7 +1170,8 @@ export const make = Effect.gen(function* () {
 
           alerts.push(...prAlerts);
 
-          const identityChanged = activityIdentity(previous ?? null) !== activityIdentity(next);
+          const identityChanged =
+            activityIdentity(previous ?? null) !== activityIdentity(next) || fleetChanged;
           if (next) {
             states.set(threadId, next);
             if (Option.isSome(thread)) recordThreadMeta(next.deepLink, thread.value);
@@ -917,28 +1187,39 @@ export const make = Effect.gen(function* () {
           const meaningfulUpdate =
             previous?.phase !== next?.phase ||
             previous?.summary !== next?.summary ||
-            prAlerts.length > 0;
+            prAlerts.length > 0 ||
+            fleetChanged;
           yield* deliverToAll(alerts, meaningfulUpdate);
         }),
-      )
-      .pipe(Effect.catch(() => Effect.logWarning("Could not publish direct agent activity.")));
+      );
+    },
+    Effect.catch(() => Effect.logWarning("Could not publish direct agent activity.")),
+  );
 
   // Long turns emit no shell changes, so devices would otherwise read a working
   // agent as delayed. Routine delivery still applies its own interval.
   const refresh = () =>
-    mutex
-      .withPermit(
-        Effect.gen(function* () {
-          if (!transport.bundleId || records.length === 0) return;
-          yield* hydrate;
-          if (![...states.values()].some(isActive)) return;
-          yield* deliverToAll([], false);
-        }),
-      )
-      .pipe(Effect.catch(() => Effect.logWarning("Could not refresh direct agent activity.")));
+    sampleHostSnapshotSafely().pipe(
+      Effect.andThen(
+        mutex.withPermit(
+          Effect.gen(function* () {
+            if (!transport.bundleId || records.length === 0) return;
+            yield* hydrate;
+            const hasActiveWork =
+              [...states.values()].some(isActive) ||
+              fleetCounts().runningSubagentCount > 0 ||
+              effectiveDirectHostPressure(lastHostPressure) !== "none";
+            if (!hasActiveWork) return;
+            yield* deliverToAll([], false);
+          }),
+        ),
+      ),
+      Effect.catch(() => Effect.logWarning("Could not refresh direct agent activity.")),
+    );
 
   const start = Effect.fn("DirectPush.start")(function* () {
     if (!transport.bundleId) return;
+    yield* syncPressureWatcher();
     if (Option.isSome(summaries))
       yield* forkParked(Stream.runForEach(summaries.value.changes, publishThread));
     yield* forkParked(
@@ -968,9 +1249,11 @@ export const make = Effect.gen(function* () {
           Stream.runForEach((event) => {
             const threadId = eventThreadId(event);
             const foreground = isForegroundItem(event);
+            const subagentTurnItem =
+              event.type === "turn-item.updated" && event.payload.type === "subagent";
             if (
               !threadId ||
-              !shouldPublishAgentAwarenessEvent(event, foreground) ||
+              (!shouldPublishAgentAwarenessEvent(event, foreground) && !subagentTurnItem) ||
               queued.has(threadId)
             )
               return Effect.void;
