@@ -1071,11 +1071,13 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
         apiProvider: capabilities.apiProvider,
       }
     : undefined;
-  const usageLimits = !usageInput
-    ? makeUnavailableUsageLimits({ checkedAt, reason: "probeFailed" })
-    : scopedLimitNames
-      ? yield* recordClaudeUsageResponse(scopedLimitNames, usageInput)
-      : claudeUsageResponseToLimits(usageInput).limits;
+  // get_usage reports the signed-in subscription, which a custom endpoint does not spend.
+  const usageLimits =
+    customApiEndpoint || !usageInput
+      ? makeUnavailableUsageLimits({ checkedAt, reason: "probeFailed" })
+      : scopedLimitNames
+        ? yield* recordClaudeUsageResponse(scopedLimitNames, usageInput)
+        : claudeUsageResponseToLimits(usageInput).limits;
   const resetCredits =
     resolveResetCredits &&
     capabilities.subscriptionType &&
