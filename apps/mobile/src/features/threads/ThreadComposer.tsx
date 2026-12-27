@@ -114,6 +114,7 @@ import { fileRoutePathSegments } from "../files/filePath";
 import { ComposerActionButton, ComposerInlineControl } from "../../components/ComposerToolbar";
 import { formatTokens } from "@t3tools/shared/usageFormat";
 import { ComposerModelControl } from "../../components/ComposerModelControl";
+import { GibsonComposerStrip } from "../../components/GibsonComposerStrip";
 import {
   composerStripAttachments,
   type DraftComposerFileAttachment,
@@ -1093,6 +1094,20 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
             onPress={openSettings}
           />
         ) : null}
+
+        <GibsonComposerStrip
+          visible={
+            !showsCommandMenu &&
+            !showDictationLevel &&
+            !dictationError &&
+            !modelUnavailable &&
+            !(
+              selectedProviderStatus?.compatibilityAdvisory?.message &&
+              (selectedProviderStatus.compatibilityAdvisory.status === "unsupported" ||
+                selectedProviderStatus.compatibilityAdvisory.status === "broken")
+            )
+          }
+        />
 
         <ComposerSurface
           animateLayout={false}
