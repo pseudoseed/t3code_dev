@@ -1,10 +1,19 @@
 import { it, expect } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as DateTime from "effect/DateTime";
 import * as TestClock from "effect/testing/TestClock";
+import {
+  CALM_HOST_PRESSURE,
+  type HostPressure,
+  type HostResourcesSnapshot,
+} from "@t3tools/contracts/resourceTelemetry";
+import { HostResources } from "../resourceTelemetry/HostResources.ts";
 import {
   AuthSessionId,
   EnvironmentId,
@@ -692,4 +701,228 @@ it.effect(
       expect(h.requests.some((r) => r.kind === "alert")).toBe(true);
     }).pipe(Effect.provide(h.layer));
   },
+);
+
+it.effect(
+  "reports host vitals and subagent counts, ignores suppressed macOS memory, and alerts once per warning episode",
+  () =>
+    Effect.gen(function* () {
+      const pressureQueue = yield* Queue.unbounded<HostPressure>();
+      const readyForNext = yield* Queue.unbounded<void>();
+      const watcherInterrupted = yield* Deferred.make<void>();
+      let currentPressure: HostPressure = CALM_HOST_PRESSURE;
+      let readCalls = 0;
+      let subscriptions = 0;
+      const requests: ApnsRequest[] = [];
+      const secrets = new Map<string, Uint8Array>();
+      const hostSnapshot: HostResourcesSnapshot = {
+        sampledAt: Date.parse(now),
+        cpuUtilization: 0.62,
+        cpuCount: 10,
+        availableMemoryBytes: 4 * 1024 ** 3,
+        totalMemoryBytes: 16 * 1024 ** 3,
+        diskFreeBytes: 40 * 1024 ** 3,
+        diskTotalBytes: 200 * 1024 ** 3,
+      };
+      const emitPressure = (next: HostPressure) =>
+        Effect.gen(function* () {
+          currentPressure = next;
+          yield* Queue.offer(pressureQueue, next);
+          // The next pull means the watcher fiber finished handling `next`.
+          yield* Queue.take(readyForNext);
+        });
+      const hostLayer = Layer.succeed(HostResources, {
+        read: Effect.sync(() => {
+          readCalls += 1;
+          return hostSnapshot;
+        }),
+        pressure: Stream.unwrap(
+          Effect.sync(() => {
+            subscriptions += 1;
+            return Stream.fromEffect(
+              Queue.offer(readyForNext, undefined).pipe(Effect.andThen(Queue.take(pressureQueue))),
+            ).pipe(
+              Stream.forever,
+              Stream.ensuring(Deferred.succeed(watcherInterrupted, undefined).pipe(Effect.asVoid)),
+            );
+          }),
+        ),
+        readPressure: Effect.sync(() => currentPressure),
+      });
+      const envLayer = Layer.mock(ServerEnvironment)({
+        getEnvironmentId: Effect.succeed(environmentId),
+        getDescriptor: Effect.succeed({ label: "MacBook Pro" } as never),
+      });
+      const fullLayer = Layer.effect(DirectPush, make).pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            hostLayer,
+            envLayer,
+            Layer.mock(ActivitySummaries)({
+              enrich: ({ state }) => Effect.succeed(state),
+            }),
+            Layer.succeed(ApnsTransport, {
+              bundleId: "test.app",
+              send: (request) =>
+                Effect.sync(() => {
+                  requests.push(request);
+                  return { status: 200 };
+                }),
+            }),
+            Layer.mock(ServerSecretStore)({
+              get: (key) => Effect.sync(() => Option.fromNullishOr(secrets.get(key))),
+              set: (key, value) =>
+                Effect.sync(() => {
+                  secrets.set(key, value);
+                }),
+            }),
+            Layer.mock(AuthSessionRepository)({
+              getById: () => Effect.succeedSome(activeSession),
+            }),
+            Layer.mock(ThreadManagementService)({
+              getShellSnapshot: () =>
+                Effect.succeed({
+                  schemaVersion: 1,
+                  snapshotSequence: 0,
+                  archivedThreads: [],
+                  threads: [
+                    {
+                      id: threadId,
+                      projectId,
+                      title: "Fix notifications",
+                      modelSelection: {
+                        instanceId: ProviderInstanceId.make("codex"),
+                        model: "gpt-5.4",
+                      },
+                      lineage: {
+                        parentThreadId: null,
+                        relationshipToParent: null,
+                        rootThreadId: threadId,
+                      },
+                      latestRunId: RunId.make("run:1"),
+                      activeRunId: RunId.make("run:1"),
+                      deletedAt: null,
+                      status: "running",
+                      pendingRuntimeRequest: null,
+                      runningSubagentCount: 3,
+                      latestRunStartedAt: DateTime.makeUnsafe(now),
+                      createdAt: DateTime.makeUnsafe(now),
+                      updatedAt: DateTime.makeUnsafe(now),
+                      archivedAt: null,
+                      settledOverride: null,
+                      settledAt: null,
+                      latestUserMessageAt: DateTime.makeUnsafe(now),
+                      hasActionableProposedPlan: false,
+                    } as never,
+                  ],
+                }),
+              getThreadShell: () => Effect.succeed(null),
+            }),
+            Layer.mock(ProjectService)({
+              snapshot: Effect.succeed({
+                projects: [
+                  {
+                    id: projectId,
+                    title: "Project",
+                    workspaceRoot: "/test",
+                    repositoryIdentity: null,
+                    defaultModelSelection: null,
+                    scripts: [],
+                    createdAt: now,
+                    updatedAt: now,
+                    deletedAt: null,
+                  },
+                ],
+                updatedAt: now,
+              }),
+              getById: () => Effect.succeedNone,
+            }),
+          ),
+        ),
+      );
+
+      yield* Effect.gen(function* () {
+        const push = yield* DirectPush;
+        // Zero registered devices -> pressure watcher has not subscribed.
+        expect(subscriptions).toBe(0);
+
+        const registered = yield* push.register(sessionId, registration);
+        yield* Queue.take(readyForNext);
+        expect(subscriptions).toBe(1);
+        expect(registered.runningAgentCount).toBe(1);
+        expect(registered.runningSubagentCount).toBe(3);
+        expect(registered.host).toMatchObject({
+          label: "MacBook Pro",
+          cpuPercent: 62,
+          memoryUsedPercent: 75,
+          diskUsedPercent: 80,
+          pressure: "none",
+        });
+
+        // Initial emission seeds the watcher silently.
+        yield* emitPressure(CALM_HOST_PRESSURE);
+        requests.length = 0;
+        const readsBeforeOom = readCalls;
+
+        // Suppressed macOS memory pressure (macOSMemory: null) must NOT alert.
+        yield* emitPressure({
+          ...CALM_HOST_PRESSURE,
+          memory: "severe",
+          macOSMemory: null,
+          severeSince: { memory: 1000 },
+        });
+        expect(requests.filter((r) => r.kind === "alert")).toHaveLength(0);
+
+        // Real macOS warning episode with culprit thread -> alerts once and skips hostResources.read.
+        const macWarning: HostPressure = {
+          ...CALM_HOST_PRESSURE,
+          memory: "elevated",
+          macOSMemory: { since: 2000, agentBytes: 9 * 1024 ** 3 },
+          heaviestAgents: [
+            {
+              threadId,
+              agent: "claude",
+              memoryBytes: 6 * 1024 ** 3,
+              cpuCores: null,
+            },
+          ],
+        };
+        yield* emitPressure(macWarning);
+        // Same episode repeated -> deduplicated, no second alert.
+        yield* emitPressure(macWarning);
+
+        const alerts = requests.filter((r) => r.kind === "alert");
+        expect(alerts).toHaveLength(1);
+        expect(readCalls).toBe(readsBeforeOom);
+        expect(alerts[0]?.payload).toMatchObject({
+          aps: {
+            "thread-id": `host:${environmentId}`,
+            alert: {
+              title: "MacBook Pro: high memory",
+              body: 'claude on "Fix notifications" using 6.0 GB',
+            },
+          },
+          body: {
+            environmentId,
+            threadId,
+            deepLink: `/threads/${environmentId}/${threadId}`,
+          },
+        });
+
+        // Opting out of host pressure suppresses a new episode.
+        yield* push.register(sessionId, { ...registration, notifyOnHostPressure: false });
+        requests.length = 0;
+        yield* emitPressure({
+          ...CALM_HOST_PRESSURE,
+          disk: "severe",
+          diskFreeBytes: 2 * 1024 ** 3,
+          severeSince: { disk: 3000 },
+        });
+        expect(requests.filter((r) => r.kind === "alert")).toHaveLength(0);
+
+        // Unregistering the last device tears down the pressure watcher fiber.
+        yield* push.unregister(sessionId);
+        yield* Deferred.await(watcherInterrupted);
+      }).pipe(Effect.provide(fullLayer));
+    }),
 );

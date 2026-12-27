@@ -431,4 +431,87 @@ describe("agent widget snapshots", () => {
     expect(agentWidgetContentKey(approval)).not.toBe(agentWidgetContentKey(initial));
     expect(agentWidgetContentKey(renamed)).not.toBe(agentWidgetContentKey(initial));
   });
+
+  it("buckets host vitals jitter in content keys while reacting to pressure, culprits, and fleet counts", () => {
+    const runningParent = thread({
+      id: ThreadId.make("parent-1"),
+      hasPendingUserInput: false,
+      runtime: {
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        status: "running",
+        providerName: "Codex",
+        activeRunId: null,
+        lastError: null,
+        updatedAt: "2026-09-06T18:00:00Z",
+      },
+    });
+    const base = buildAgentWidgetSnapshot({
+      projects: [project],
+      threads: [
+        {
+          ...runningParent,
+          source: { ...runningParent.source, runningSubagentCount: 4 },
+        },
+      ],
+    });
+    expect(base.runningAgentCount).toBe(1);
+    expect(base.runningSubagentCount).toBe(4);
+
+    const calmHost = {
+      environmentId,
+      label: "MacBook Pro",
+      sampledAt: 1_000,
+      cpuPercent: 41,
+      memoryUsedPercent: 62,
+      diskUsedPercent: 51,
+      diskFreeBytes: 120 * 1024 ** 3,
+      pressure: "none" as const,
+      memoryPressure: "none" as const,
+      cpuPressure: "none" as const,
+      diskPressure: "none" as const,
+      ioPressure: "none" as const,
+    };
+    const jitterHost = {
+      ...calmHost,
+      sampledAt: 9_000,
+      cpuPercent: 44,
+      memoryUsedPercent: 63,
+      diskUsedPercent: 52,
+    };
+    const strainedHost = {
+      ...calmHost,
+      sampledAt: 10_000,
+      memoryUsedPercent: 92,
+      pressure: "severe" as const,
+      memoryPressure: "severe" as const,
+    };
+
+    expect(agentWidgetContentKey({ ...base, hosts: [calmHost] })).toBe(
+      agentWidgetContentKey({ ...base, hosts: [jitterHost] }),
+    );
+    expect(agentWidgetContentKey({ ...base, hosts: [calmHost] })).not.toBe(
+      agentWidgetContentKey({ ...base, hosts: [strainedHost] }),
+    );
+
+    const merged = mergeWidgetUpdate(
+      { ...base, hosts: [calmHost] },
+      {
+        environmentId,
+        attentionCount: 0,
+        runningAgentCount: 2,
+        runningSubagentCount: 6,
+        host: strainedHost,
+        activity: {
+          title: "Agent activity",
+          subtitle: "Working",
+          activeCount: 2,
+          activities: [],
+          updatedAt: "2026-09-06T19:00:00Z",
+        },
+      },
+    );
+    expect(merged.runningAgentCount).toBe(2);
+    expect(merged.runningSubagentCount).toBe(6);
+    expect(merged.hosts).toEqual([strainedHost]);
+  });
 });

@@ -174,6 +174,10 @@ Notification types are controlled from Settings -> Notifications:
 - **PR checks & merges** notifies when a linked PR's checks pass, fail, or the
   PR merges (passive delivery for passes and merges, active delivery for
   failures).
+- **Machine overload** alerts once per severe or warning memory, CPU, disk, or
+  storage I/O pressure episode on a connected server, naming the heaviest
+  agent/thread and deep-linking straight to it (or to Home when no single
+  thread is responsible).
 
 ## Disable and diagnose
 

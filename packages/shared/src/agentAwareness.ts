@@ -1,12 +1,21 @@
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DirectHostCulprit, DirectHostVitals } from "@t3tools/contracts/directPush";
 import {
   isListedThreadLineage,
   isProviderNativeSubagentThread,
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts/orchestrationV2";
 import type { Project } from "@t3tools/contracts/project";
+import {
+  hostPressureRanking,
+  hostPressureWarningKinds,
+  type HostPressure,
+  type HostPressureLevel,
+  type HostResourcesSnapshot,
+} from "@t3tools/contracts/resourceTelemetry";
 import * as DateTime from "effect/DateTime";
 
+import { formatBytes } from "./formatBytes.ts";
 import {
   backgroundWorkHoldsCompletion,
   backgroundWorkNeedsUserAction,
@@ -275,6 +284,223 @@ function resolveThreadAwarenessPhaseV2(
     case "rolled_back":
       return null;
   }
+}
+
+export interface WorkingAgentSubagentCounts {
+  readonly runningAgentCount: number;
+  readonly runningSubagentCount: number;
+}
+
+export type WorkingCountThreadInput = Pick<
+  OrchestrationV2ThreadShell,
+  | "id"
+  | "status"
+  | "activityRunStatus"
+  | "lineage"
+  | "delegatedFrom"
+  | "runningSubagentCount"
+  | "pendingBackgroundTasks"
+  | "archivedAt"
+  | "deletedAt"
+> & {
+  readonly environmentId?: EnvironmentId | undefined;
+};
+
+function isRunningOwnTurn(
+  thread: Pick<OrchestrationV2ThreadShell, "status" | "activityRunStatus">,
+): boolean {
+  const active = thread.activityRunStatus;
+  if (active !== undefined && active !== null) {
+    return active === "preparing" || active === "starting" || active === "running";
+  }
+  return thread.status === "running";
+}
+
+function reportedSubagentCountOf(
+  thread: Pick<OrchestrationV2ThreadShell, "runningSubagentCount" | "pendingBackgroundTasks">,
+): number {
+  if (thread.runningSubagentCount !== undefined) return thread.runningSubagentCount;
+  return (thread.pendingBackgroundTasks ?? []).filter((task) => task.kind === "subagent").length;
+}
+
+/**
+ * Counts currently running top-level agents and subagents across single-host or multi-host shells
+ * without double-counting delegated children already reflected in their parent's count.
+ */
+export function countWorkingAgentsAndSubagents(
+  threads: Iterable<WorkingCountThreadInput>,
+): WorkingAgentSubagentCounts {
+  const active: WorkingCountThreadInput[] = [];
+  for (const thread of threads) {
+    if (thread.archivedAt !== null || thread.deletedAt !== null) continue;
+    active.push(thread);
+  }
+  const parentsReportingSubagents = new Set<string>();
+  let runningAgentCount = 0;
+  let runningSubagentCount = 0;
+
+  for (const thread of active) {
+    const reported = reportedSubagentCountOf(thread);
+    if (reported > 0) {
+      parentsReportingSubagents.add(`${thread.environmentId ?? ""}:${thread.id}`);
+      runningSubagentCount += reported;
+    }
+  }
+
+  for (const thread of active) {
+    if (!isRunningOwnTurn(thread)) continue;
+    if (thread.lineage.workflowStep === true) {
+      runningSubagentCount += 1;
+      continue;
+    }
+    if (thread.lineage.relationshipToParent === "subagent") {
+      const parentKey = `${thread.environmentId ?? ""}:${thread.lineage.parentThreadId ?? ""}`;
+      if (!parentsReportingSubagents.has(parentKey)) {
+        runningSubagentCount += 1;
+      }
+      continue;
+    }
+    if (thread.delegatedFrom != null) {
+      const remoteParentKey = `${thread.delegatedFrom.environmentId}:${thread.delegatedFrom.threadId}`;
+      if (!parentsReportingSubagents.has(remoteParentKey)) {
+        runningSubagentCount += 1;
+      }
+      continue;
+    }
+    if (isListedThreadLineage(thread.lineage)) {
+      runningAgentCount += 1;
+    }
+  }
+
+  return { runningAgentCount, runningSubagentCount };
+}
+
+const HOST_PRESSURE_LEVEL_RANK: Readonly<Record<HostPressureLevel, number>> = {
+  none: 0,
+  elevated: 1,
+  severe: 2,
+};
+
+/** Effective display pressure honoring macOS alert suppression when T3's footprint is small. */
+export function effectiveDirectHostPressure(pressure: HostPressure): HostPressureLevel {
+  const memory: HostPressureLevel = pressure.macOSMemory === null ? "none" : pressure.memory;
+  return [memory, pressure.cpu, pressure.io, pressure.disk].reduce((worst, level) =>
+    HOST_PRESSURE_LEVEL_RANK[level] > HOST_PRESSURE_LEVEL_RANK[worst] ? level : worst,
+  );
+}
+
+function diskUsageFromSnapshot(snapshot: HostResourcesSnapshot | null): {
+  readonly usedPercent: number | null;
+  readonly freeBytes: number | null;
+} {
+  if (!snapshot) return { usedPercent: null, freeBytes: null };
+  const free = snapshot.diskFreeBytes ?? null;
+  const total = snapshot.diskTotalBytes ?? null;
+  if (free !== null && total !== null && total > 0) {
+    const clampedFree = Math.min(total, Math.max(0, free));
+    return {
+      usedPercent: Math.round(((total - clampedFree) / total) * 100),
+      freeBytes: clampedFree,
+    };
+  }
+  const primaryDisk =
+    snapshot.disks?.find((entry) => entry.isT3Storage && entry.totalBytes > 0) ??
+    snapshot.disks?.find((entry) => entry.totalBytes > 0);
+  if (primaryDisk) {
+    const clampedFree = Math.min(primaryDisk.totalBytes, Math.max(0, primaryDisk.freeBytes));
+    return {
+      usedPercent: Math.round(
+        ((primaryDisk.totalBytes - clampedFree) / primaryDisk.totalBytes) * 100,
+      ),
+      freeBytes: clampedFree,
+    };
+  }
+  return { usedPercent: null, freeBytes: null };
+}
+
+export function buildDirectHostCulprit(input: {
+  readonly environmentId: EnvironmentId;
+  readonly pressure: HostPressure;
+  readonly threadTitleFor: (threadId: ThreadId) => string | undefined;
+}): DirectHostCulprit | undefined {
+  if (hostPressureWarningKinds(input.pressure).length === 0) return undefined;
+  const heaviest = input.pressure.heaviestAgents[0];
+  if (!heaviest) return undefined;
+  const rankedBy = hostPressureRanking(input.pressure);
+  const usageLabel =
+    rankedBy === "memory" || heaviest.cpuCores === null
+      ? formatBytes(heaviest.memoryBytes)
+      : `${heaviest.cpuCores} ${heaviest.cpuCores === 1 ? "core" : "cores"}`;
+  const threadId = heaviest.threadId ?? undefined;
+  const threadTitle = threadId ? input.threadTitleFor(threadId) : undefined;
+  return {
+    agent: heaviest.agent,
+    ...(threadId
+      ? {
+          threadId,
+          deepLink: `/threads/${encodeURIComponent(input.environmentId)}/${encodeURIComponent(threadId)}`,
+        }
+      : {}),
+    ...(threadTitle ? { threadTitle } : {}),
+    usageLabel,
+  };
+}
+
+export function buildDirectHostVitals(input: {
+  readonly environmentId: EnvironmentId;
+  readonly label: string;
+  readonly snapshot: HostResourcesSnapshot | null;
+  readonly pressure: HostPressure;
+  readonly nowMs: number;
+  readonly threadTitleFor: (threadId: ThreadId) => string | undefined;
+}): DirectHostVitals | undefined {
+  const displayPressure = effectiveDirectHostPressure(input.pressure);
+  if (input.snapshot === null && displayPressure === "none") return undefined;
+  const totalMemory = input.snapshot?.totalMemoryBytes ?? 0;
+  const availableMemory = input.snapshot?.availableMemoryBytes ?? 0;
+  const usedMemory = Math.max(0, totalMemory - availableMemory);
+  const memoryUsedPercent = totalMemory > 0 ? Math.round((usedMemory / totalMemory) * 100) : 0;
+  const cpuPercent =
+    input.snapshot?.cpuUtilization != null
+      ? Math.round(Math.max(0, Math.min(1, input.snapshot.cpuUtilization)) * 100)
+      : null;
+  const disk = diskUsageFromSnapshot(input.snapshot);
+  const diskFreeBytes = input.pressure.diskFreeBytes ?? disk.freeBytes;
+  const culprit = buildDirectHostCulprit({
+    environmentId: input.environmentId,
+    pressure: input.pressure,
+    threadTitleFor: input.threadTitleFor,
+  });
+  const memoryPressure: HostPressureLevel =
+    input.pressure.macOSMemory === null ? "none" : input.pressure.memory;
+  return {
+    environmentId: input.environmentId,
+    label: input.label,
+    sampledAt: input.snapshot?.sampledAt ?? input.nowMs,
+    cpuPercent,
+    ...(input.snapshot ? { cpuCount: input.snapshot.cpuCount } : {}),
+    memoryUsedPercent,
+    ...(totalMemory > 0 ? { memoryUsedBytes: usedMemory, memoryTotalBytes: totalMemory } : {}),
+    diskUsedPercent: disk.usedPercent,
+    ...(diskFreeBytes !== null ? { diskFreeBytes } : {}),
+    pressure: displayPressure,
+    memoryPressure,
+    cpuPressure: input.pressure.cpu,
+    diskPressure: input.pressure.disk,
+    ioPressure: input.pressure.io,
+    ...(culprit ? { culprit } : {}),
+  };
+}
+
+export function sortDirectHostVitals(hosts: ReadonlyArray<DirectHostVitals>): DirectHostVitals[] {
+  const peakLoad = (host: DirectHostVitals) =>
+    Math.max(host.memoryUsedPercent, host.cpuPercent ?? 0, host.diskUsedPercent ?? 0);
+  return [...hosts].sort(
+    (left, right) =>
+      HOST_PRESSURE_LEVEL_RANK[right.pressure] - HOST_PRESSURE_LEVEL_RANK[left.pressure] ||
+      peakLoad(right) - peakLoad(left) ||
+      left.label.localeCompare(right.label),
+  );
 }
 
 function headlineForPhase(phase: AgentAwarenessPhase): string {

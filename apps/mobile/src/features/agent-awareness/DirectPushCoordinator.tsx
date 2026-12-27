@@ -54,6 +54,7 @@ function Coordinator() {
   const liveActivityMode = loaded ? resolveDirectLiveActivityMode(preferences.value) : "off";
   const onlyWhenNeeded = loaded && preferences.value.notificationsOnlyWhenNeeded === true;
   const notifyOnPrChecks = loaded && preferences.value.directNotifyOnPrChecks !== false;
+  const notifyOnHostPressure = loaded && preferences.value.directNotifyOnHostPressure !== false;
   const chosen = loaded && preferences.value.directPushEnabled !== undefined;
   // Work on all environments, without transcript subscriptions or timestamp-only refreshes.
   const connectionKey = JSON.stringify(
@@ -69,6 +70,7 @@ function Coordinator() {
       thread.runtime?.status,
       thread.runtime?.activeRunId,
       thread.latestRun?.status,
+      thread.runningSubagentCount ?? 0,
       thread.title,
     ]),
   );
@@ -145,6 +147,7 @@ function Coordinator() {
         notifyOnCompletion: alertKinds.notifyOnCompletion,
         notifyOnFailure: alertKinds.notifyOnFailure,
         notifyOnPrChecks,
+        notifyOnHostPressure,
       })
         .then((status) => {
           if (isCancelled()) return;
@@ -165,7 +168,7 @@ function Coordinator() {
         });
     }
   });
-  const syncTrigger = `${connectionKey}\n${activityKey}\n${liveActivityMode}\n${onlyWhenNeeded}\n${notifyOnPrChecks}\n${refresh}`;
+  const syncTrigger = `${connectionKey}\n${activityKey}\n${liveActivityMode}\n${onlyWhenNeeded}\n${notifyOnPrChecks}\n${notifyOnHostPressure}\n${refresh}`;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers each connected server for direct push, coalescing bursts of shell updates
   useEffect(() => {
     if (!loaded || !enabled) return;

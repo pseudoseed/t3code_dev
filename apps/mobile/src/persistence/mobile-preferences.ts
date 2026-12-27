@@ -135,6 +135,7 @@ export interface Preferences {
   readonly directLiveActivitiesEnabled?: boolean;
   readonly directLiveActivityMode?: DirectLiveActivityMode;
   readonly directNotifyOnPrChecks?: boolean;
+  readonly directNotifyOnHostPressure?: boolean;
   readonly readAloud?: ReadAloudSettings;
   readonly navigationTabOrder?: readonly string[];
   readonly hiddenNavigationTabs?: readonly string[];
@@ -283,6 +284,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     directLiveActivitiesEnabled?: boolean;
     directLiveActivityMode?: DirectLiveActivityMode;
     directNotifyOnPrChecks?: boolean;
+    directNotifyOnHostPressure?: boolean;
     notificationsOnlyWhenNeeded?: boolean;
     themeId?: MobileThemeId;
     lightThemeId?: MobileThemeId;
@@ -398,6 +400,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (typeof parsed.directNotifyOnPrChecks === "boolean") {
     preferences.directNotifyOnPrChecks = parsed.directNotifyOnPrChecks;
+  }
+  if (typeof parsed.directNotifyOnHostPressure === "boolean") {
+    preferences.directNotifyOnHostPressure = parsed.directNotifyOnHostPressure;
   }
   if (typeof parsed.notificationsOnlyWhenNeeded === "boolean") {
     preferences.notificationsOnlyWhenNeeded = parsed.notificationsOnlyWhenNeeded;

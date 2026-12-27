@@ -11,6 +11,7 @@ vi.mock("@expo/ui/swift-ui", () => ({
   HStack: "HStack",
   Image: "Image",
   Link: "Link",
+  ProgressView: "ProgressView",
   Spacer: "Spacer",
   Text: "Text",
   VStack: "VStack",
@@ -38,8 +39,10 @@ vi.mock("@expo/ui/swift-ui/modifiers", () => {
     opacity: noop,
     padding: noop,
     privacySensitive: noop,
+    progressViewStyle: noop,
     resizable: noop,
     shapes: { capsule: noop, rectangle: noop, roundedRectangle: noop },
+    tint: noop,
     widgetAccentedRenderingMode: noop,
     widgetURL: (url: string) => url,
   };
@@ -52,7 +55,7 @@ vi.mock("expo-widgets", () => ({
 function childrenOf(
   node: ReactNode,
   type: string,
-  property: "destination" | "modifiers" | "children" | "dateStyle",
+  property: "destination" | "modifiers" | "children" | "dateStyle" | "value",
 ): unknown[] {
   if (Array.isArray(node))
     return node.flatMap((child: ReactNode) => childrenOf(child, type, property));
@@ -62,6 +65,7 @@ function childrenOf(
       destination?: string;
       modifiers?: unknown[];
       dateStyle?: string;
+      value?: number;
     }>(node)
   )
     return [];
@@ -357,4 +361,127 @@ it("leads the Live Activity with attention, shows timer and summary when working
   expect(childrenOf(stale.banner, "Text", "children")).toEqual(["Agent status out of date"]);
   expect(childrenOf(stale.compactTrailing, "Text", "children")).toEqual([]);
   expect(childrenOf(stale.expandedBottom, "Link", "destination")).toEqual([]);
+
+  const withSubagents = WorkLiveActivity(
+    {
+      ...props,
+      activeCount: 1,
+      runningAgentCount: 1,
+      runningSubagentCount: 4,
+      activities: [{ ...activeRow, status: "Working" }],
+    },
+    environment,
+  );
+  expect(childrenOf(withSubagents.banner, "Text", "children")).toContain("1 agent · 4 subagents");
+  expect(childrenOf(withSubagents.compactTrailing, "Text", "children")).toEqual(["5"]);
+});
+
+it("renders Machine health bars, fleet counts, culprit deep links, and replaces idle overview filler", () => {
+  const strainedHost = {
+    environmentId: EnvironmentId.make("macbook"),
+    label: "MacBook Pro",
+    sampledAt: 1_000,
+    cpuPercent: 78,
+    memoryUsedPercent: 93,
+    diskUsedPercent: 64,
+    diskFreeBytes: 80 * 1024 ** 3,
+    pressure: "severe" as const,
+    memoryPressure: "severe" as const,
+    cpuPressure: "elevated" as const,
+    diskPressure: "none" as const,
+    ioPressure: "none" as const,
+    culprit: {
+      agent: "claude",
+      threadId: ThreadId.make("hog"),
+      threadTitle: "Refactor tests",
+      deepLink: "/threads/macbook/hog",
+      usageLabel: "6.0 GB",
+    },
+  };
+  const calmHost = {
+    environmentId: EnvironmentId.make("vps"),
+    label: "Build VPS",
+    sampledAt: 1_000,
+    cpuPercent: null,
+    memoryUsedPercent: 45,
+    diskUsedPercent: 50,
+    diskFreeBytes: 120 * 1024 ** 3,
+    pressure: "none" as const,
+    memoryPressure: "none" as const,
+    cpuPressure: "none" as const,
+    diskPressure: "none" as const,
+    ioPressure: "none" as const,
+  };
+  const idleThread = {
+    ...activeRow,
+    threadId: ThreadId.make("idle-1"),
+    threadTitle: "New thread",
+    phase: "idle" as const,
+    deepLink: "/threads/remote/idle-1",
+  };
+
+  // Dedicated Machine health view shows progress bars, culprit thread deep link, and fleet counts.
+  const machinesMedium = OverviewWidget(
+    {
+      appScheme: "t3code-dev",
+      activeCount: 2,
+      attentionCount: 0,
+      runningAgentCount: 2,
+      runningSubagentCount: 5,
+      activities: [],
+      hosts: [strainedHost, calmHost],
+    },
+    { widgetFamily: "systemMedium", configuration: { view: "machines" } },
+  );
+  expect(childrenOf(machinesMedium, "Text", "children")).toEqual(
+    expect.arrayContaining([
+      "Machine health",
+      "2 agents · 5 subagents",
+      "MacBook Pro",
+      "Memory high",
+      "78%",
+      "93%",
+      "claude · Refactor tests · 6.0 GB",
+      "Build VPS",
+      "--",
+    ]),
+  );
+  expect(childrenOf(machinesMedium, "ProgressView", "value")).toEqual([
+    0.78, 0.93, 0.64, 0, 0.45, 0.5,
+  ]);
+  expect(childrenOf(machinesMedium, "Link", "destination")).toEqual([
+    "t3code-dev://threads/macbook/hog",
+  ]);
+
+  // Idle overview replaces "New thread" filler with primary host vitals when hosts exist.
+  const idleOverview = OverviewWidget(
+    {
+      appScheme: "t3code-dev",
+      activeCount: 0,
+      attentionCount: 0,
+      activities: [],
+      hosts: [strainedHost],
+      work: { recent: [idleThread], review: [], finished: 0, failed: 0 },
+    },
+    { widgetFamily: "systemMedium", configuration: { view: "overview" } },
+  );
+  const idleOverviewTexts = childrenOf(idleOverview, "Text", "children");
+  expect(idleOverviewTexts).toEqual(expect.arrayContaining(["MacBook Pro", "93%", "Memory high"]));
+  expect(idleOverviewTexts).not.toContain("New thread");
+
+  // AgentWidget shows host vitals when idle and fleet split when subagents run.
+  const idleAgent = AgentWidget(
+    {
+      appScheme: "t3code-dev",
+      activeCount: 0,
+      attentionCount: 0,
+      activities: [],
+      hosts: [strainedHost],
+    },
+    { widgetFamily: "systemMedium", configuration: undefined },
+  );
+  expect(childrenOf(idleAgent, "Text", "children")).toEqual(
+    expect.arrayContaining(["MacBook Pro", "78%", "93%", "claude · Refactor tests · 6.0 GB"]),
+  );
+  expect(childrenOf(idleAgent, "ProgressView", "value")).toEqual([0.78, 0.93, 0.64]);
 });

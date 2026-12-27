@@ -59,6 +59,9 @@ function encodeThreadDeepLink(input: {
 }
 
 function normalizeThreadDeepLink(value: string): string | null {
+  if (value === "/") {
+    return "/";
+  }
   if (
     value.trim() !== value ||
     value.startsWith("//") ||

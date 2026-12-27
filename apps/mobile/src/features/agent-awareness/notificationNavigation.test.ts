@@ -93,6 +93,10 @@ describe("extractAgentNotificationDeepLink", () => {
     ).toBe("/threads/env-1/thread-1");
   });
 
+  it("accepts the home route for host overload alerts without a single culprit thread", () => {
+    expect(extractAgentNotificationDeepLink(responseWithData({ deepLink: "/" }))).toBe("/");
+  });
+
   it("ignores malformed or external links", () => {
     expect(
       extractAgentNotificationDeepLink(responseWithData({ deepLink: "https://example.com" })),

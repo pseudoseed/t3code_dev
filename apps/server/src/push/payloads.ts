@@ -1,5 +1,6 @@
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
+  DirectHostVitals,
   DirectLiveActivityMode,
   DirectPushRegistration,
   DirectWidgetActivityMeta,
@@ -23,9 +24,27 @@ const truncate = (value: string, max = 60) => {
     : clean;
 };
 
+function compactHostVitals(host: DirectHostVitals): DirectHostVitals {
+  return {
+    ...host,
+    label: truncate(host.label, 36),
+    ...(host.culprit
+      ? {
+          culprit: {
+            ...host.culprit,
+            ...(host.culprit.threadTitle
+              ? { threadTitle: truncate(host.culprit.threadTitle, 48) }
+              : {}),
+          },
+        }
+      : {}),
+  };
+}
+
 export function compactWidgetUpdate(input: DirectWidgetUpdate): DirectWidgetUpdate {
   let activities = [...input.activity.activities];
   let activityMeta = input.activityMeta ? { ...input.activityMeta } : undefined;
+  let host = input.host ? compactHostVitals(input.host) : undefined;
   const keepVisibleMeta = () => {
     if (!activityMeta) return;
     const links = new Set(activities.map((row) => row.deepLink));
@@ -34,17 +53,26 @@ export function compactWidgetUpdate(input: DirectWidgetUpdate): DirectWidgetUpda
     );
     activityMeta = Object.keys(filtered).length > 0 ? filtered : undefined;
   };
-  const build = (): DirectWidgetUpdate => {
-    const { activityMeta: _dropped, ...base } = input;
-    return {
-      ...base,
-      activity: { ...input.activity, activities },
-      ...(activityMeta ? { activityMeta } : {}),
-    };
-  };
+  const { activityMeta: _droppedMeta, host: _droppedHost, ...base } = input;
+  const build = (): DirectWidgetUpdate => ({
+    ...base,
+    activity: { ...input.activity, activities },
+    ...(activityMeta ? { activityMeta } : {}),
+    ...(host ? { host } : {}),
+  });
   keepVisibleMeta();
   if (Buffer.byteLength(JSON.stringify(build())) > 2800 && activityMeta) {
     activityMeta = undefined;
+  }
+  while (Buffer.byteLength(JSON.stringify(build())) > 2800 && activities.length > 1) {
+    activities = activities.slice(0, -1);
+  }
+  if (Buffer.byteLength(JSON.stringify(build())) > 2800 && host?.culprit) {
+    const { culprit: _droppedCulprit, ...hostWithoutCulprit } = host;
+    host = hostWithoutCulprit;
+  }
+  if (Buffer.byteLength(JSON.stringify(build())) > 2800 && host) {
+    host = undefined;
   }
   while (Buffer.byteLength(JSON.stringify(build())) > 2800 && activities.length > 0) {
     activities = activities.slice(0, -1);
@@ -78,8 +106,10 @@ export function shouldShowLiveActivity(
     readonly updatedAt: string;
   }>,
   nowMs: number,
+  runningSubagentCount = 0,
 ): boolean {
   if (mode === "off") return false;
+  if (runningSubagentCount > 0) return true;
   if (mode === "running") return activities.some((row) => isRunningPhase(row.phase));
   return activities.some(
     (row) =>
@@ -153,6 +183,8 @@ export function liveActivityPayload(
   options?: {
     readonly mode?: DirectLiveActivityMode;
     readonly meta?: Readonly<Record<string, DirectWidgetActivityMeta>>;
+    readonly runningAgentCount?: number;
+    readonly runningSubagentCount?: number;
     readonly dismissalDelaySeconds?: number;
   },
 ) {
@@ -170,10 +202,13 @@ export function liveActivityPayload(
     }
     return true;
   });
+  const runningAgentCount = end ? 0 : options?.runningAgentCount;
+  const runningSubagentCount = end ? 0 : options?.runningSubagentCount;
+  const visibleRunning = visibleRows.filter((row) => isRunningPhase(row.phase)).length;
   const activeCount = end
     ? 0
     : mode === "running"
-      ? visibleRows.filter((row) => isRunningPhase(row.phase)).length
+      ? Math.max(runningAgentCount ?? 0, visibleRunning)
       : state.activeCount;
   const rows: Array<{
     environmentId: string;
@@ -212,6 +247,8 @@ export function liveActivityPayload(
     title: state.title,
     subtitle: state.subtitle,
     activeCount,
+    ...(runningAgentCount !== undefined ? { runningAgentCount } : {}),
+    ...(runningSubagentCount !== undefined ? { runningSubagentCount } : {}),
     updatedAt: state.updatedAt,
     activities: rows,
   };
@@ -247,26 +284,30 @@ export type DirectAlertKind =
   | "failed"
   | "pr_passed"
   | "pr_failed"
-  | "pr_merged";
+  | "pr_merged"
+  | "host_pressure";
 
 export interface DirectAlertInput {
   readonly kind: DirectAlertKind;
   readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
+  readonly threadId?: ThreadId | undefined;
   readonly projectId?: string | undefined;
   readonly deepLink: string;
   readonly title: string;
   readonly subtitle: string;
   readonly body: string;
+  readonly interruptionLevel?: "passive" | "active" | "time-sensitive" | undefined;
 }
 
 export function alertPayload(input: DirectAlertInput) {
   const interruptionLevel =
-    input.kind === "approval" || input.kind === "input" || input.kind === "failed"
+    input.interruptionLevel ??
+    (input.kind === "approval" || input.kind === "input" || input.kind === "failed"
       ? "time-sensitive"
       : input.kind === "pr_passed" || input.kind === "pr_merged"
         ? "passive"
-        : "active";
+        : "active");
+  const threadId = input.threadId;
   return {
     aps: {
       alert: {
@@ -275,20 +316,23 @@ export function alertPayload(input: DirectAlertInput) {
         body: truncate(input.body, 200),
       },
       ...(interruptionLevel !== "passive" ? { sound: "default" } : {}),
-      "thread-id": input.projectId
-        ? `${input.environmentId}:${input.projectId}`
-        : input.environmentId,
+      "thread-id":
+        input.kind === "host_pressure"
+          ? `host:${input.environmentId}`
+          : input.projectId
+            ? `${input.environmentId}:${input.projectId}`
+            : input.environmentId,
       "interruption-level": interruptionLevel,
     },
     // expo-notifications maps userInfo["body"] to request.content.data on iOS remote pushes;
     // keep top-level fields too for older clients and diagnostics.
     body: {
       environmentId: input.environmentId,
-      threadId: input.threadId,
+      ...(threadId ? { threadId } : {}),
       deepLink: input.deepLink,
     },
     environmentId: input.environmentId,
-    threadId: input.threadId,
+    ...(threadId ? { threadId } : {}),
     deepLink: input.deepLink,
   };
 }
@@ -299,7 +343,8 @@ export function compactAlertPayload(
 ) {
   let activities = [...directWidget.activity.activities];
   let activityMeta = directWidget.activityMeta ? { ...directWidget.activityMeta } : undefined;
-  const { activityMeta: _dropped, ...widgetBase } = directWidget;
+  let host = directWidget.host ? compactHostVitals(directWidget.host) : undefined;
+  const { activityMeta: _droppedMeta, host: _droppedHost, ...widgetBase } = directWidget;
   const build = (includeWidget: boolean) => ({
     ...alert,
     aps: { ...alert.aps, ...(includeWidget ? { "content-available": 1 } : {}) },
@@ -309,12 +354,23 @@ export function compactAlertPayload(
             ...widgetBase,
             activity: { ...directWidget.activity, activities },
             ...(activityMeta ? { activityMeta } : {}),
+            ...(host ? { host } : {}),
           },
         }
       : {}),
   });
   if (Buffer.byteLength(JSON.stringify(build(true))) > 4096 && activityMeta) {
     activityMeta = undefined;
+  }
+  while (Buffer.byteLength(JSON.stringify(build(true))) > 4096 && activities.length > 1) {
+    activities = activities.slice(0, -1);
+  }
+  if (Buffer.byteLength(JSON.stringify(build(true))) > 4096 && host?.culprit) {
+    const { culprit: _droppedCulprit, ...hostWithoutCulprit } = host;
+    host = hostWithoutCulprit;
+  }
+  if (Buffer.byteLength(JSON.stringify(build(true))) > 4096 && host) {
+    host = undefined;
   }
   while (Buffer.byteLength(JSON.stringify(build(true))) > 4096 && activities.length > 0) {
     activities = activities.slice(0, -1);
