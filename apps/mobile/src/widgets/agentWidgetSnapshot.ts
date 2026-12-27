@@ -1,5 +1,5 @@
 import { scopedProjectKey } from "@t3tools/client-runtime/environment";
-import type { DirectWidgetUpdate } from "@t3tools/contracts/directPush";
+import type { DirectWidgetActivityMeta, DirectWidgetUpdate } from "@t3tools/contracts/directPush";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -9,8 +9,14 @@ import {
   selectWidgetActivities,
   type AgentAwarenessState,
 } from "@t3tools/shared/agentAwareness";
-import { createWorkSnapshotBuilder, type WorkSnapshot } from "./pseudocode/workSnapshot";
+import * as DateTime from "effect/DateTime";
 import type { OverviewCopy } from "./pseudocode/overviewCopy";
+import {
+  createWorkSnapshotBuilder,
+  extractThreadPrSummary,
+  type WorkSnapshot,
+} from "./pseudocode/workSnapshot";
+import type { WidgetTheme } from "./widgetTheme";
 
 export interface AgentWidgetCopy {
   readonly caughtUp: string;
@@ -28,8 +34,16 @@ export interface AgentWidgetCopy {
   readonly workOverview: string;
 }
 
+export interface AgentWidgetUsageItem {
+  readonly name: string;
+  readonly label: string;
+  readonly remaining: number;
+  readonly color?: string;
+}
+
 export interface AgentWidgetSnapshot {
   readonly copy?: AgentWidgetCopy;
+  readonly theme?: WidgetTheme;
   readonly appScheme?: string;
   readonly activeCount: number;
   readonly attentionCount: number;
@@ -39,6 +53,13 @@ export interface AgentWidgetSnapshot {
   readonly overviewStaleAt?: number;
   readonly approvalCount?: number;
   readonly activeProjectCount?: number;
+  readonly completedToday?: number;
+  readonly readyToReviewCount?: number;
+  readonly openPrCount?: number;
+  readonly passingPrCount?: number;
+  readonly failingPrCount?: number;
+  readonly activityMeta?: Readonly<Record<string, DirectWidgetActivityMeta>>;
+  readonly usage?: readonly AgentWidgetUsageItem[];
   readonly work?: WorkSnapshot;
   readonly overviewText?: OverviewCopy;
   /** Last resolved bitmap per `environmentId:projectId`; see `carryProjectIcons`. */
@@ -74,6 +95,7 @@ export function buildAgentWidgetSnapshot(input: {
   readonly now?: number;
   readonly captureWork?: boolean;
 }): AgentWidgetSnapshot {
+  const now = input.now ?? Date.now();
   const projects = new Map(
     input.projects.map((project) => [
       scopedProjectKey({ environmentId: project.environmentId, projectId: project.id }),
@@ -81,7 +103,8 @@ export function buildAgentWidgetSnapshot(input: {
     ]),
   );
   const activities: AgentAwarenessState[] = [];
-  const work = input.captureWork ? createWorkSnapshotBuilder() : null;
+  const activityMeta: Record<string, DirectWidgetActivityMeta> = {};
+  const work = input.captureWork ? createWorkSnapshotBuilder(now) : null;
   for (const thread of input.threads) {
     if (thread.archivedAt !== null) continue;
     const project = projects.get(
@@ -95,6 +118,14 @@ export function buildAgentWidgetSnapshot(input: {
     });
     work?.add(thread.environmentId, project, thread.source, activity);
     if (activity) {
+      const started = thread.source.activityRunStartedAt ?? thread.source.latestRunStartedAt;
+      const pr = extractThreadPrSummary(thread.source);
+      if (started || pr) {
+        activityMeta[activity.deepLink] = {
+          ...(started ? { startedAt: DateTime.formatIso(started) } : {}),
+          ...(pr ? { pr } : {}),
+        };
+      }
       activities.push(
         activity.phase === "failed" && thread.runtime?.lastError
           ? { ...activity, detail: thread.runtime.lastError }
@@ -102,14 +133,29 @@ export function buildAgentWidgetSnapshot(input: {
       );
     }
   }
-  const selected = selectWidgetActivities(activities, input.now ?? Date.now());
+  const selected = selectWidgetActivities(activities, now);
   const visible = selected.slice(0, 5);
+  const visibleLinks = new Set(visible.map((row) => row.deepLink));
+  const visibleMeta = Object.fromEntries(
+    Object.entries(activityMeta).filter(([link]) => visibleLinks.has(link)),
+  );
+  const workSnapshot = work?.snapshot();
   const environmentIds = [...new Set(input.projects.map((project) => project.environmentId))];
   return {
     activeCount: activities.filter((activity) => priority(activity.phase) < 2).length,
     attentionCount: activities.filter((activity) => priority(activity.phase) === 0).length,
     activities: visible,
-    ...(work ? { work: work.snapshot() } : {}),
+    ...(Object.keys(visibleMeta).length > 0 ? { activityMeta: visibleMeta } : {}),
+    ...(workSnapshot
+      ? {
+          work: workSnapshot,
+          completedToday: workSnapshot.completedToday,
+          readyToReviewCount: workSnapshot.finished + workSnapshot.failed,
+          openPrCount: workSnapshot.openPrCount,
+          passingPrCount: workSnapshot.passingPrCount,
+          failingPrCount: workSnapshot.failingPrCount,
+        }
+      : {}),
     updatedAt: visible.reduce<string | null>(
       (latest, activity) =>
         latest === null || activity.updatedAt > latest ? activity.updatedAt : latest,
@@ -149,10 +195,18 @@ export function buildAgentWidgetSnapshot(input: {
 /** Transcript timestamps alone must not spend the widget's reload budget. */
 export function agentWidgetContentKey(snapshot: AgentWidgetSnapshot): string {
   return JSON.stringify({
+    theme: snapshot.theme,
+    usage: snapshot.usage,
     activeCount: snapshot.activeCount,
     attentionCount: snapshot.attentionCount,
     approvalCount: snapshot.approvalCount,
     activeProjectCount: snapshot.activeProjectCount,
+    completedToday: snapshot.completedToday,
+    readyToReviewCount: snapshot.readyToReviewCount,
+    openPrCount: snapshot.openPrCount,
+    passingPrCount: snapshot.passingPrCount,
+    failingPrCount: snapshot.failingPrCount,
+    activityMeta: snapshot.activityMeta,
     projectIcons: snapshot.projectIcons,
     work: snapshot.work && {
       ...snapshot.work,
@@ -195,15 +249,20 @@ export function mergeWidgetUpdate(
       ...(update.activeProjectCount !== undefined
         ? { activeProjectCount: update.activeProjectCount }
         : {}),
+      ...(update.completedToday !== undefined ? { completedToday: update.completedToday } : {}),
+      ...(update.readyToReviewCount !== undefined
+        ? { readyToReviewCount: update.readyToReviewCount }
+        : {}),
+      ...(update.openPrCount !== undefined ? { openPrCount: update.openPrCount } : {}),
+      ...(update.passingPrCount !== undefined ? { passingPrCount: update.passingPrCount } : {}),
+      ...(update.failingPrCount !== undefined ? { failingPrCount: update.failingPrCount } : {}),
+      ...(update.activityMeta ? { activityMeta: update.activityMeta } : {}),
       activities: update.activity.activities.map(({ status, ...row }) => ({
         ...row,
         headline: status,
       })),
     },
   };
-  // A server the widget has never heard of (the app last wrote before its
-  // projects hydrated, or the widget was seeded from a push) still gets a
-  // row; dropping the push here used to leave the widget frozen for good.
   const next =
     previous === undefined
       ? [...environments, replacement]
@@ -215,6 +274,17 @@ export function mergeWidgetUpdate(
     .flatMap((entry) => entry.snapshot.activities)
     .sort((a, b) => priority(a.phase) - priority(b.phase) || b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, 5);
+  const visibleLinks = new Set([
+    ...activities.map((row) => row.deepLink),
+    ...(snapshot.work?.recent.map((row) => row.deepLink) ?? []),
+    ...(snapshot.work?.review.map((row) => row.deepLink) ?? []),
+  ]);
+  const mergedMeta = Object.fromEntries(
+    Object.entries({
+      ...snapshot.activityMeta,
+      ...update.activityMeta,
+    }).filter(([link]) => visibleLinks.has(link)),
+  );
   const work = snapshot.work;
   const messages = work?.messages;
   const changed = new Set(
@@ -225,8 +295,18 @@ export function mergeWidgetUpdate(
         : [];
     }),
   );
+  const sumOptional = (
+    pick: (entry: AgentWidgetSnapshot) => number | undefined,
+    fallback: number | undefined,
+  ) => {
+    const values = next.map((entry) => pick(entry.snapshot));
+    return values.some((value) => value !== undefined)
+      ? values.reduce<number>((sum, value) => sum + (value ?? 0), 0)
+      : fallback;
+  };
+  const { activityMeta: _priorMeta, ...snapshotBase } = snapshot;
   return {
-    ...snapshot,
+    ...snapshotBase,
     ...(work && messages && changed.size > 0
       ? {
           work: {
@@ -239,6 +319,12 @@ export function mergeWidgetUpdate(
       : {}),
     activeCount: next.reduce((sum, entry) => sum + entry.snapshot.activeCount, 0),
     attentionCount: next.reduce((sum, entry) => sum + entry.snapshot.attentionCount, 0),
+    ...(Object.keys(mergedMeta).length > 0 ? { activityMeta: mergedMeta } : {}),
+    completedToday: sumOptional((s) => s.completedToday, snapshot.completedToday),
+    readyToReviewCount: sumOptional((s) => s.readyToReviewCount, snapshot.readyToReviewCount),
+    openPrCount: sumOptional((s) => s.openPrCount, snapshot.openPrCount),
+    passingPrCount: sumOptional((s) => s.passingPrCount, snapshot.passingPrCount),
+    failingPrCount: sumOptional((s) => s.failingPrCount, snapshot.failingPrCount),
     activities,
     updatedAt: update.activity.updatedAt,
     environments: next,

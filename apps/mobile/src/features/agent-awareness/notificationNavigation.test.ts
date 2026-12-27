@@ -71,6 +71,28 @@ describe("extractAgentNotificationDeepLink", () => {
     ).toBe("/threads/env%201/thread%2F2");
   });
 
+  it("falls back to iOS remote push trigger.payload when content.data is absent", () => {
+    expect(
+      extractAgentNotificationDeepLink({
+        notification: {
+          request: {
+            identifier: "ios-direct-1",
+            content: { data: null },
+            trigger: {
+              type: "push",
+              payload: {
+                aps: { alert: { title: "Fix" } },
+                environmentId: "env-1",
+                threadId: "thread-1",
+                deepLink: "/threads/env-1/thread-1",
+              },
+            },
+          },
+        },
+      }),
+    ).toBe("/threads/env-1/thread-1");
+  });
+
   it("ignores malformed or external links", () => {
     expect(
       extractAgentNotificationDeepLink(responseWithData({ deepLink: "https://example.com" })),

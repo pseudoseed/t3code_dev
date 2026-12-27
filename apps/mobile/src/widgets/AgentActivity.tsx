@@ -39,6 +39,16 @@ export interface AgentActivityRowProps {
   readonly modelTitle: string;
   readonly phase: AgentActivityPhase;
   readonly status: string;
+  readonly summary?: string;
+  readonly detail?: string;
+  readonly startedAt?: string;
+  readonly pr?: {
+    readonly number: number;
+    readonly state: "open" | "closed" | "merged";
+    readonly checks?: "passing" | "failing" | "pending";
+    readonly additions?: number;
+    readonly deletions?: number;
+  };
   readonly updatedAt: string;
   readonly deepLink: string;
 }

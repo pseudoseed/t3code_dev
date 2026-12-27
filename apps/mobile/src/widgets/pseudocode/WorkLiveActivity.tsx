@@ -1,13 +1,16 @@
 import { Divider, HStack, Image, Link, Spacer, Text, VStack } from "@expo/ui/swift-ui";
 import {
-  accessibilityLabel,
   accessibilityHidden,
+  accessibilityLabel,
   activityBackgroundTint,
   contentShape,
+  fixedSize,
   font,
   foregroundStyle,
   frame,
+  layoutPriority,
   lineLimit,
+  monospacedDigit,
   padding,
   privacySensitive,
   resizable,
@@ -53,54 +56,98 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
           ? (text?.workFailed ?? "Agent work failed")
           : (text?.workCompleted ?? "Agent work completed")
         : activeLabel;
-  const detail = request
-    ? [needsLabel, activeLabel].join(" · ")
-    : !done && !stale && outcome
-      ? `${failed ? (text?.failed ?? "Failed") : (text?.done ?? "Done")} · ${outcome.threadTitle}`
-      : undefined;
+
+  const startedAtMs = hero?.startedAt ? Date.parse(hero.startedAt) : Number.NaN;
+  const showTimer =
+    !done &&
+    !stale &&
+    (hero?.phase === "running" || hero?.phase === "starting") &&
+    Number.isFinite(startedAtMs) &&
+    startedAtMs <= Date.now();
+
+  const heroPr = !stale ? hero?.pr : undefined;
+  const prBadge = heroPr
+    ? `#${heroPr.number}${heroPr.state === "merged" ? " merged" : heroPr.checks === "failing" ? " ✗" : heroPr.checks === "passing" ? " ✓" : ""}`
+    : undefined;
+
+  const takeaway = stale
+    ? undefined
+    : hero?.phase === "failed" && hero.detail
+      ? hero.detail
+      : hero?.summary
+        ? hero.summary
+        : hero?.detail
+          ? hero.detail
+          : request
+            ? [needsLabel, activeLabel].join(" · ")
+            : !done && outcome
+              ? `${failed ? (text?.failed ?? "Failed") : (text?.done ?? "Done")} · ${outcome.threadTitle}`
+              : hero?.projectTitle;
+
   const compactDescription = request ? needsLabel : headline;
+  const showCompactCount = !done && !stale && (Boolean(request) || activeCount > 1);
   const compactCount = request ? needCount : String(activeCount);
   const phase = stale
     ? "stale"
     : (request?.phase ?? (done ? (failed?.phase ?? "completed") : "running"));
   const symbol =
     phase === "waiting_for_input"
-      ? "questionmark.circle"
+      ? "questionmark.circle.fill"
       : phase === "waiting_for_approval"
-        ? "exclamationmark.circle"
+        ? "exclamationmark.circle.fill"
         : phase === "failed"
-          ? "xmark.octagon"
+          ? "xmark.octagon.fill"
           : phase === "completed"
-            ? "checkmark.circle"
+            ? "checkmark.circle.fill"
             : phase === "stale"
               ? "clock.arrow.circlepath"
               : "circle.dashed";
   const dark = environment.colorScheme !== "light";
-  const tint =
+  const muted =
     environment.isLuminanceReduced ||
     environment.widgetRenderingMode === "accented" ||
-    environment.widgetRenderingMode === "vibrant" ||
-    phase === "stale"
+    environment.widgetRenderingMode === "vibrant";
+  const tint =
+    muted || phase === "stale"
       ? "secondary"
       : phase === "waiting_for_approval"
         ? dark
-          ? "#ffd08a"
-          : "#854b0b"
+          ? "#fbbf24"
+          : "#b45309"
         : phase === "waiting_for_input"
           ? dark
-            ? "#d4bbff"
-            : "#60399b"
+            ? "#c4b5fd"
+            : "#6d28d9"
           : phase === "failed"
             ? dark
-              ? "#ffa1ae"
-              : "#a82442"
+              ? "#f87171"
+              : "#dc2626"
             : phase === "completed"
               ? dark
-                ? "#82e4c0"
-                : "#086445"
+                ? "#34d399"
+                : "#047857"
               : dark
-                ? "#91ccff"
-                : "#235e9a";
+                ? "#60a5fa"
+                : "#2563eb";
+  const prTint =
+    !heroPr || muted
+      ? "secondary"
+      : heroPr.state === "merged"
+        ? dark
+          ? "#c4b5fd"
+          : "#6d28d9"
+        : heroPr.checks === "failing"
+          ? dark
+            ? "#f87171"
+            : "#dc2626"
+          : heroPr.checks === "passing"
+            ? dark
+              ? "#34d399"
+              : "#047857"
+            : dark
+              ? "#60a5fa"
+              : "#2563eb";
+
   const destinationFor = (path: string | undefined) =>
     !stale && path?.startsWith("/threads/") && !path.includes("?") && !path.includes("#")
       ? `${props.appScheme ?? "t3code"}://${path.slice(1)}`
@@ -124,7 +171,7 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
       ? (text?.approval ?? "Approval needed")
       : next?.phase === "waiting_for_input"
         ? (text?.input ?? "Input needed")
-        : next?.status;
+        : (next?.summary ?? next?.status);
 
   const logo = (size: number) => (
     <HStack modifiers={[frame({ width: size, height: size })]}>
@@ -136,6 +183,21 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
       <Image systemName={symbol} modifiers={[resizable()]} />
     </HStack>
   );
+  const elapsedTimer = (size: number) =>
+    showTimer ? (
+      <Text
+        date={new Date(startedAtMs)}
+        dateStyle="timer"
+        modifiers={[
+          font({ size, weight: "semibold" }),
+          monospacedDigit(),
+          foregroundStyle(tint),
+          fixedSize({ horizontal: true }),
+          lineLimit(1),
+          layoutPriority(1),
+        ]}
+      />
+    ) : null;
   const heading = (size: number) => (
     <Text modifiers={[font({ size, weight: "bold" }), foregroundStyle(tint), lineLimit(1)]}>
       {headline}
@@ -178,21 +240,37 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
           activityBackgroundTint(environment.isLiquidGlassAvailable ? "clear" : null),
         ]}
       >
-        <HStack spacing={8}>
-          {glyph(16)}
-          {heading(17)}
+        <HStack spacing={7} alignment="center">
+          {glyph(15)}
+          {heading(16)}
+          {prBadge ? (
+            <Text
+              modifiers={[
+                font({ size: 11, weight: "semibold" }),
+                monospacedDigit(),
+                foregroundStyle(prTint),
+                lineLimit(1),
+                layoutPriority(1),
+              ]}
+            >
+              {prBadge}
+            </Text>
+          ) : null}
           <Spacer minLength={4} />
-          {logo(18)}
+          {elapsedTimer(12)}
+          {logo(16)}
         </HStack>
         {subject(15)}
-        {metadata(detail ?? (stale ? undefined : hero?.projectTitle))}
+        {metadata(takeaway)}
       </VStack>,
     ),
     bannerSmall: link(
       <VStack alignment="leading" spacing={4} modifiers={[padding({ all: 10 })]}>
-        <HStack spacing={6}>
+        <HStack spacing={6} alignment="center">
           {logo(13)}
           {heading(13)}
+          <Spacer minLength={4} />
+          {elapsedTimer(11)}
         </HStack>
         {subject(12)}
       </VStack>,
@@ -201,9 +279,14 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
     compactTrailing: (
       <HStack spacing={3} modifiers={[accessibilityLabel(compactDescription)]}>
         {glyph(13)}
-        {!done && !stale ? (
+        {showCompactCount ? (
           <Text
-            modifiers={[font({ size: 11, weight: "bold" }), foregroundStyle(tint), lineLimit(1)]}
+            modifiers={[
+              font({ size: 11, weight: "bold" }),
+              monospacedDigit(),
+              foregroundStyle(tint),
+              lineLimit(1),
+            ]}
           >
             {compactCount}
           </Text>
@@ -211,25 +294,59 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
       </HStack>
     ),
     minimal: <HStack modifiers={[accessibilityLabel(compactDescription)]}>{glyph(13)}</HStack>,
-    expandedLeading: <HStack modifiers={[padding({ leading: 6, vertical: 4 })]}>{logo(17)}</HStack>,
+    expandedLeading: (
+      <HStack spacing={5} alignment="center" modifiers={[padding({ leading: 6, vertical: 4 })]}>
+        {logo(16)}
+        {!done && !stale && activeCount > 1 ? (
+          <Text
+            modifiers={[
+              font({ size: 12, weight: "bold" }),
+              monospacedDigit(),
+              foregroundStyle(tint),
+              lineLimit(1),
+            ]}
+          >
+            {String(activeCount)}
+          </Text>
+        ) : null}
+      </HStack>
+    ),
     expandedCenter: null,
     expandedTrailing: (
-      <HStack modifiers={[padding({ trailing: 6, vertical: 4 })]}>{glyph(16)}</HStack>
+      <HStack spacing={5} alignment="center" modifiers={[padding({ trailing: 6, vertical: 4 })]}>
+        {elapsedTimer(12)}
+        {glyph(15)}
+      </HStack>
     ),
     expandedBottom: (
       <VStack alignment="leading" spacing={6} modifiers={[padding({ horizontal: 8, bottom: 4 })]}>
         {link(
           <VStack
             alignment="leading"
-            spacing={4}
+            spacing={3}
             modifiers={[
               frame({ maxWidth: Infinity, minHeight: 44, alignment: "leading" }),
               contentShape(shapes.rectangle()),
             ]}
           >
-            {heading(15)}
+            <HStack spacing={6} alignment="center">
+              {heading(14)}
+              {prBadge ? (
+                <Text
+                  modifiers={[
+                    font({ size: 11, weight: "semibold" }),
+                    monospacedDigit(),
+                    foregroundStyle(prTint),
+                    lineLimit(1),
+                    layoutPriority(1),
+                  ]}
+                >
+                  {prBadge}
+                </Text>
+              ) : null}
+            </HStack>
             {subject(13)}
-            {metadata(detail ?? (stale ? undefined : hero?.projectTitle))}
+            {metadata(takeaway)}
           </VStack>,
         )}
         {next && nextDestination ? (

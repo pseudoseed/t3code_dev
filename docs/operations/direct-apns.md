@@ -1,8 +1,13 @@
 # Direct Apple notifications
 
-Each T3 environment can send input and approval notifications directly to Apple.
-This setup is intended for personal deployments where you control the app's Apple
-signing identity and the server. A separate relay account is unnecessary.
+Each PseudoCode environment can send rich notifications directly to Apple:
+approval and input requests (with the actual prompt or question), completed
+runs (with elapsed duration, PR diff stats, and summary), failed runs (with the
+first error line), and PR check pass/fail or merge updates. Tapping any alert
+deep-links straight into the target thread, and alerts for the thread already
+open on screen stay quiet in the foreground. This setup is intended for personal
+deployments where you control the app's Apple signing identity and the server. A
+separate relay account is unnecessary.
 
 ## Where the Apple key belongs
 
@@ -146,17 +151,29 @@ it does not test iPhone APNs delivery. Being active on the desktop does not supp
 direct iPhone alerts. A registration status confirms that the server saved the
 device registration, not that Apple accepted a push.
 
-Routine widget background pushes are limited to one every 20 minutes per device
-per server, on activity changes. Attention alerts also include a widget snapshot.
-iOS may defer or suppress background execution, particularly after force-quitting
-the app; opening the app refreshes the widget. This implementation uses background
-app notifications and WidgetKit timeline reloads, rather than iOS 26 WidgetKit push
-tokens. It does not promise immediate widget redraws.
+Routine widget background pushes are limited to one every 5 minutes per device
+per server, while alerts and phase changes deliver immediately with a fresh
+widget snapshot. iOS may defer or suppress background execution, particularly
+after force-quitting the app; opening the app refreshes the widget. This
+implementation uses background app notifications and WidgetKit timeline reloads,
+rather than iOS 26 WidgetKit push tokens. It does not promise immediate widget
+redraws.
 
 Live Activities use activity-specific APNs tokens. They are created while the app
-is in the foreground, one per environment, and end when work finishes. To show a
-new card after one has ended, open the app while work is active. Remote push-to-start
-is not enabled.
+is in the foreground, one per environment, and follow the selected **Live
+Activities** mode (**Off**, **Active runs**, or **Active and waiting**). When a
+run finishes or no longer matches the selected mode, the server sends a
+priority-10 end update with automatic dismissal so cards do not linger on the
+Lock Screen. Opening the app also clears ended cards and ends cards for
+disconnected servers. Remote push-to-start is not enabled.
+
+Notification types are controlled from Settings -> Notifications:
+
+- **Only when a thread needs you** limits alerts to approval requests and
+  questions, muting completion, failure, and PR check alerts.
+- **PR checks & merges** notifies when a linked PR's checks pass, fail, or the
+  PR merges (passive delivery for passes and merges, active delivery for
+  failures).
 
 ## Disable and diagnose
 

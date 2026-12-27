@@ -1,4 +1,5 @@
 import { DirectWidgetUpdate } from "@t3tools/contracts/directPush";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { Platform } from "react-native";
 import * as TaskManager from "expo-task-manager";
@@ -22,9 +23,13 @@ TaskManager.defineTask<Notifications.NotificationTaskPayload>(TASK, async ({ dat
   const preferences = await loadPreferences();
   if (preferences.directPushEnabled !== true)
     return Notifications.BackgroundNotificationTaskResult.NoData;
-  const decoded = data.data.dataString
-    ? decodePayloadJson(data.data.dataString)
-    : decodePayload(data.data);
+  // Check the outer dictionary first: alerts carrying a `body` routing dict serialize only `body`
+  // into `dataString`, while `directWidget` stays on `data.data`.
+  const decoded = decodePayload(data.data).pipe(
+    Option.orElse(() =>
+      data.data.dataString ? decodePayloadJson(data.data.dataString) : Option.none(),
+    ),
+  );
   const { recordConnectionDiagnostic } = await import("../../connection/diagnostics");
   if (decoded._tag === "None") {
     recordConnectionDiagnostic("widget-push", "payload not decodable");

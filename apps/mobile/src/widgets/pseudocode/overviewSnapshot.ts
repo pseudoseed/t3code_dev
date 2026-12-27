@@ -92,8 +92,21 @@ export function reconcileOverviewSnapshot(
         ).slice(0, 5),
       }
     : snapshot;
+  const visibleLinks = new Set([
+    ...merged.activities.map((row) => row.deepLink),
+    ...(merged.work?.recent.map((row) => row.deepLink) ?? []),
+    ...(merged.work?.review.map((row) => row.deepLink) ?? []),
+  ]);
+  const combinedMeta = { ...previous?.activityMeta, ...merged.activityMeta };
+  const scopedMeta = Object.fromEntries(
+    Object.entries(combinedMeta).filter(([link]) => visibleLinks.has(link)),
+  );
+  const { activityMeta: _droppedMeta, ...mergedBase } = merged;
   return {
-    ...merged,
+    ...mergedBase,
+    ...((merged.theme ?? previous?.theme) ? { theme: merged.theme ?? previous?.theme } : {}),
+    ...((merged.usage ?? previous?.usage) ? { usage: merged.usage ?? previous?.usage } : {}),
+    ...(Object.keys(scopedMeta).length > 0 ? { activityMeta: scopedMeta } : {}),
     ...(merged.work
       ? {
           work: {

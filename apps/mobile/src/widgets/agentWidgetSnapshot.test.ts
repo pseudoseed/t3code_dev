@@ -102,13 +102,85 @@ describe("agent widget snapshots", () => {
       "new",
       "finished",
       "seen-failure",
+      "old-wait",
     ]);
     expect(snapshot.work).toMatchObject({
       review: [{ threadId: "finished" }],
       finished: 1,
       failed: 0,
+      completedToday: 2,
     });
     expect(snapshot.activities[0]?.threadId).toBe("old-wait");
+  });
+
+  it("extracts immediate shell previews, PR counts, and activity metadata", () => {
+    const at = DateTime.makeUnsafe("2026-09-06T18:10:00Z");
+    const base = thread({
+      id: ThreadId.make("pr-thread"),
+      hasPendingUserInput: false,
+      runtime: {
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        status: "running",
+        providerName: "Codex",
+        activeRunId: null,
+        lastError: null,
+        updatedAt: "2026-09-06T18:10:00Z",
+      },
+    });
+    const withPrAndMessage = {
+      ...base,
+      source: {
+        ...base.source,
+        latestRunStartedAt: at,
+        latestVisibleMessage: {
+          id: MessageId.make("msg-1"),
+          role: "assistant" as const,
+          text: "All 24 tests passed on the first run.",
+          updatedAt: at,
+        },
+        pullRequests: [
+          {
+            host: "github.com",
+            repository: "pseudoseed/t3code_dev",
+            number: 168,
+            url: "https://github.com/pseudoseed/t3code_dev/pull/168",
+            source: "agent" as const,
+            linkedAt: "2026-09-06T18:10:00.000Z",
+            stack: null,
+            snapshot: {
+              title: "Overhaul iOS notifications and widgets",
+              state: "open" as const,
+              isDraft: false,
+              headBranch: "t3/improve-ios",
+              baseBranch: "main",
+              checksState: "passing" as const,
+              additions: 420,
+              deletions: 90,
+              updatedAt: "2026-09-06T18:10:00.000Z",
+              syncedAt: "2026-09-06T18:10:00.000Z",
+            },
+          },
+        ],
+      },
+    };
+    const snapshot = buildAgentWidgetSnapshot({
+      projects: [project],
+      threads: [withPrAndMessage],
+      captureWork: true,
+      now: at.epochMilliseconds + 60_000,
+    });
+    expect(snapshot.openPrCount).toBe(1);
+    expect(snapshot.passingPrCount).toBe(1);
+    expect(snapshot.failingPrCount).toBe(0);
+    expect(snapshot.activityMeta?.["/threads/environment-1/pr-thread"]).toMatchObject({
+      startedAt: "2026-09-06T18:10:00.000Z",
+      pr: { number: 168, state: "open", checks: "passing", additions: 420, deletions: 90 },
+    });
+    expect(snapshot.work?.messages?.["/threads/environment-1/pr-thread"]).toEqual({
+      id: "msg-1",
+      role: "assistant",
+      text: "All 24 tests passed on the first run.",
+    });
   });
 
   it("keeps recent error details but excludes old failures from the widget", () => {
