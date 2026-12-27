@@ -209,7 +209,7 @@ function ThemeCard(props: {
       </View>
       <Text
         className="min-w-0 flex-1 px-1 text-lg font-t3-medium"
-        numberOfLines={1}
+        numberOfLines={2}
         pointerEvents="none"
       >
         {props.label}
