@@ -36,5 +36,11 @@
   "forecourt-light",
   "forecourt-dark",
   "cutaway-light",
-  "cutaway-dark"
+  "cutaway-dark",
+  "pc-gibson-95-v4-light",
+  "pc-gibson-95-v4-dark",
+  "pc-gibson-95-v3-light",
+  "pc-gibson-95-v3-dark",
+  "pc-gibson-95-pcb-light",
+  "pc-gibson-95-pcb-dark"
 ]

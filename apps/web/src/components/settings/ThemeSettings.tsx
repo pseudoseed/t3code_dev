@@ -1,3 +1,4 @@
+import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
 import {
   CheckIcon,
   CopyIcon,
@@ -23,12 +24,8 @@ import {
   type ThemeAppearance,
   type ThemeDefinition,
   type ThemeHalves,
-  T3_CHAT_THEME,
-  EMBER_THEME,
-  GROVE_THEME,
-  IRIS_THEME,
-  OCEAN_THEME,
 } from "../../themePalette";
+import { themeSceneUrl } from "../../themeScenes";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -55,14 +52,6 @@ import {
 } from "./ThemePreviewCircles";
 import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT, plural, part } from "gt-react";
-
-const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
-  T3_CHAT_THEME,
-  GROVE_THEME,
-  OCEAN_THEME,
-  EMBER_THEME,
-  IRIS_THEME,
-];
 
 function collectionVariantLabels(themes: ReadonlyArray<ThemeDefinition>): ReadonlyArray<string> {
   if (themes.length === 0) return [];
@@ -105,6 +94,7 @@ function ThemeVariantTooltip({
 
 function ThemeLibraryCard({
   theme,
+  scene,
   isActive,
   onUse,
   onUseMode,
@@ -116,6 +106,7 @@ function ThemeLibraryCard({
   variantNavigation,
 }: {
   theme: ThemeCardDefinition;
+  scene?: string | undefined;
   isActive: boolean;
   onUse: () => void;
   onUseMode: (mode: ThemeMode) => void;
@@ -166,6 +157,14 @@ function ThemeLibraryCard({
           style={isActive ? { boxShadow: "inset 0 0 0 1px var(--ring)" } : undefined}
         >
           <div className="relative">
+            {scene && (
+              <img
+                alt=""
+                loading="lazy"
+                src={scene}
+                className="pointer-events-none absolute inset-0 size-full object-cover object-[center_70%]"
+              />
+            )}
             {variantNavigation ? (
               <div
                 aria-label={gt`Light and dark theme variants`}
@@ -794,11 +793,12 @@ export function ThemeLibrary({
           theme={standardTheme}
         />
       ))}
-      {MAINTAINER_THEMES.map((maintainerTheme) => {
+      {BUILT_IN_THEMES.map((maintainerTheme) => {
         const card = getThemeCardDefinition(maintainerTheme);
         return (
           <ThemeLibraryCard
             activeModes={pickedModesFor(maintainerTheme.id)}
+            scene={themeSceneUrl(maintainerTheme.id, initialAppearance)}
             isActive={false}
             key={maintainerTheme.id}
             onDuplicate={() =>

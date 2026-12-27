@@ -3,7 +3,7 @@
 
 declare module 'uniwind' {
     export interface UniwindConfig {
-        themes: readonly ['light', 'dark', 't3-chat-light', 't3-chat-dark', 'grove-light', 'grove-dark', 'ocean-light', 'ocean-dark', 'ember-light', 'ember-dark', 'iris-light', 'iris-dark', 'midnight-light', 'midnight-dark', 'mocha-light', 'mocha-dark', 'rose-light', 'rose-dark', 'fjord-light', 'fjord-dark', 'campfire-light', 'campfire-dark', 'aurora-light', 'aurora-dark', 'lagoon-light', 'lagoon-dark', 'voltage-light', 'voltage-dark', 'group-b-light', 'group-b-dark', 'snow-stage-light', 'snow-stage-dark', 'avant-light', 'avant-dark', 'hot-hatch-light', 'hot-hatch-dark', 'forecourt-light', 'forecourt-dark', 'cutaway-light', 'cutaway-dark']
+        themes: readonly ['light', 'dark', 't3-chat-light', 't3-chat-dark', 'grove-light', 'grove-dark', 'ocean-light', 'ocean-dark', 'ember-light', 'ember-dark', 'iris-light', 'iris-dark', 'midnight-light', 'midnight-dark', 'mocha-light', 'mocha-dark', 'rose-light', 'rose-dark', 'fjord-light', 'fjord-dark', 'campfire-light', 'campfire-dark', 'aurora-light', 'aurora-dark', 'lagoon-light', 'lagoon-dark', 'voltage-light', 'voltage-dark', 'group-b-light', 'group-b-dark', 'snow-stage-light', 'snow-stage-dark', 'avant-light', 'avant-dark', 'hot-hatch-light', 'hot-hatch-dark', 'forecourt-light', 'forecourt-dark', 'cutaway-light', 'cutaway-dark', 'pc-gibson-95-v4-light', 'pc-gibson-95-v4-dark', 'pc-gibson-95-v3-light', 'pc-gibson-95-v3-dark', 'pc-gibson-95-pcb-light', 'pc-gibson-95-pcb-dark']
     }
 }
 

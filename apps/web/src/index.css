@@ -2992,6 +2992,161 @@ code {
   background-size: cover;
 }
 
+/* The two rows from t3Themes' Gibson ’95 artwork hold the mascot and the disk and lettering. */
+html:is(
+  [data-theme-id="pc-gibson-95-v4"],
+  [data-theme-id="pc-gibson-95-v3"],
+  [data-theme-id="pc-gibson-95-pcb"]
+) {
+  --gibson-sprites: url("../../../assets/gibson-composer.webp");
+  --gibson-disk: 6.666667%;
+  --gibson-print: 100%;
+
+  @variant dark {
+    --gibson-disk: 0%;
+    --gibson-print: 22.222222%;
+  }
+
+  [data-chat-header] {
+    background: linear-gradient(90deg, #4aeede, #5cbdff, #bca7ff, #ff58bd) bottom / 100% 1px
+      no-repeat;
+  }
+
+  [data-workspace-area="composer"]:has([data-chat-composer-form]):not(
+      :has([data-composer-banner-surface])
+    ) {
+    padding-top: 46px;
+
+    [data-chat-composer-form] {
+      position: relative;
+    }
+
+    [data-chat-composer-form]::before,
+    [data-chat-composer-form]::after,
+    [data-slot="composer-host"] > :has(> [data-chat-composer-form])::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      z-index: 21;
+      bottom: calc(100% + 1px);
+      background: var(--gibson-sprites) no-repeat;
+    }
+
+    [data-chat-composer-form]::before {
+      width: 50px;
+      height: 50px;
+      bottom: calc(100% - 6px);
+      right: 22px;
+      background-size: 1600% 200%;
+    }
+
+    [data-slot="composer-host"] > :has(> [data-chat-composer-form])::after {
+      left: 15px;
+      width: 126px;
+      height: 18px;
+      opacity: 0.84;
+      background-size: 228.571429% 200%;
+      background-position: var(--gibson-print) bottom;
+
+      @container (max-width: 280px) {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      [data-chat-composer-form]::before {
+        animation: gibson-catch 4s steps(1, end);
+      }
+
+      [data-chat-composer-form]::after {
+        width: 22px;
+        height: 22px;
+        right: 39px;
+        background-size: 1600% 200%;
+        background-position: var(--gibson-disk) bottom;
+        opacity: 0;
+        animation: gibson-disk 4s linear;
+      }
+    }
+  }
+}
+
+@keyframes gibson-catch {
+  20% {
+    background-position-x: 6.666667%;
+  }
+  24% {
+    background-position-x: 13.333333%;
+  }
+  29% {
+    background-position-x: 20%;
+  }
+  55% {
+    background-position-x: 26.666667%;
+  }
+  66% {
+    background-position-x: 33.333333%;
+  }
+  70% {
+    background-position-x: 40%;
+  }
+  75% {
+    background-position-x: 46.666667%;
+  }
+  77% {
+    background-position-x: 53.333333%;
+  }
+  80% {
+    background-position-x: 60%;
+  }
+  84% {
+    background-position-x: 66.666667%;
+  }
+  87% {
+    background-position-x: 73.333333%;
+  }
+  90% {
+    background-position-x: 80%;
+  }
+  95% {
+    background-position-x: 73.333333%;
+  }
+  100% {
+    background-position-x: 0%;
+  }
+}
+
+@keyframes gibson-disk {
+  0% {
+    transform: translateX(min(0px, 210px - 100cqi)) scale(0.6);
+  }
+  7% {
+    transform: translateX(min(0px, 194px - 92cqi));
+    opacity: 1;
+  }
+  58% {
+    transform: translateX(min(0px, 54px - 26cqi));
+    opacity: 1;
+  }
+  68% {
+    transform: translate(min(0px, 26px - 13cqi), -9px) rotate(-10deg);
+    opacity: 1;
+  }
+  73% {
+    transform: translate(min(0px, 11px - 6cqi), -8px) rotate(6deg) scale(0.86);
+    opacity: 1;
+  }
+  76% {
+    transform: translate(-1px, -5px) scale(0.42);
+    opacity: 1;
+  }
+  78%,
+  100% {
+    transform: translateY(-4px) scale(0.07);
+    opacity: 0;
+  }
+}
+
 /* A flat sidebar matches some height of the gradient beside it; a tinted copy never does. */
 html[data-theme-gradient] .surface-grain.bg-sidebar {
   background-image: var(--theme-panel-backdrop);

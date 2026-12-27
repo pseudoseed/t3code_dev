@@ -26,6 +26,18 @@ const THEME_SCENES: Readonly<Record<string, Readonly<Record<ThemeAppearance, num
     dark: require("../../../../assets/theme-scenes/cutaway-dark.webp"),
     light: require("../../../../assets/theme-scenes/cutaway-light.webp"),
   },
+  "pc-gibson-95-v4": {
+    dark: require("../../../../assets/theme-scenes/pc-gibson-95-v4-dark.webp"),
+    light: require("../../../../assets/theme-scenes/pc-gibson-95-v4-light.webp"),
+  },
+  "pc-gibson-95-v3": {
+    dark: require("../../../../assets/theme-scenes/pc-gibson-95-v3-dark.webp"),
+    light: require("../../../../assets/theme-scenes/pc-gibson-95-v3-light.webp"),
+  },
+  "pc-gibson-95-pcb": {
+    dark: require("../../../../assets/theme-scenes/pc-gibson-95-pcb-dark.webp"),
+    light: require("../../../../assets/theme-scenes/pc-gibson-95-pcb-light.webp"),
+  },
 };
 
 /** The picture a theme draws behind the app, or undefined when it has none. */
