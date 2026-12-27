@@ -1,10 +1,12 @@
-import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
+import { isGibsonThemeId } from "@t3tools/shared/gibsonTheme";
+import { BUILT_IN_THEMES, type ThemeAppearance } from "@t3tools/shared/themePalettes";
 import { Image } from "expo-image";
 import { useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 
 import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
 import { useNativeLayoutMetrics } from "../native/native-layout-metrics";
+import { GibsonBackdropLayers } from "./GibsonBackdropLayers";
 import { themeScene } from "./themeScenes";
 import { usePaneRole } from "./ui/Pane";
 
@@ -12,6 +14,8 @@ const SCENE_ASPECT = 3 / 2;
 
 /** What the active theme draws behind the app: a gradient, a scene or nothing. */
 function useThemeBackdrop(): {
+  readonly themeId: string;
+  readonly appearance: ThemeAppearance;
   readonly gradient: ViewStyle | undefined;
   readonly scene: number | undefined;
   /** Over the backdrop in the columns beside the chat, so they stand apart from it. */
@@ -21,6 +25,8 @@ function useThemeBackdrop(): {
   const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === themeId);
   const stops = theme?.backdrop?.[themeAppearance];
   return {
+    themeId,
+    appearance: themeAppearance,
     // Straight down, so equally tall columns side by side read as one gradient.
     gradient:
       stops === undefined
@@ -51,12 +57,14 @@ export function useColumnSurfaceClassName(): "bg-drawer" | "bg-screen" | "bg-tra
 
 /** The canvas behind the app's columns and conversation, with the active theme's backdrop. */
 export function ThemeBackdrop(props: { readonly className: string }) {
-  const { gradient, scene, panelTint } = useThemeBackdrop();
+  const { themeId, appearance, gradient, scene, panelTint } = useThemeBackdrop();
   const role = usePaneRole();
   const panel = role === "sidebar" || role === "inspector";
   return (
     <View pointerEvents="none" className={props.className} style={gradient}>
-      {scene === undefined ? null : <ThemeScene source={scene} />}
+      {scene === undefined ? null : (
+        <ThemeScene source={scene} themeId={themeId} appearance={appearance} animate={!panel} />
+      )}
       {panel && panelTint !== undefined ? (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: panelTint }]} />
       ) : null}
@@ -68,7 +76,12 @@ export function ThemeBackdrop(props: { readonly className: string }) {
  * The part of the window's scene behind this view, so columns side by side show one picture. It
  * sits on the window's bottom right, where the drawing is; its top fades into the canvas color.
  */
-function ThemeScene(props: { readonly source: number }) {
+function ThemeScene(props: {
+  readonly source: number;
+  readonly themeId: string;
+  readonly appearance: ThemeAppearance;
+  readonly animate: boolean;
+}) {
   // After an iPad rotation, React Native's dimensions still hold the previous orientation's.
   const dimensions = useWindowDimensions();
   const window = useNativeLayoutMetrics() ?? dimensions;
@@ -85,15 +98,24 @@ function ThemeScene(props: { readonly source: number }) {
       className="absolute inset-0 overflow-hidden bg-screen"
       onLayout={() => frame.current?.measureInWindow((x, y) => setOrigin({ x, y }))}
     >
-      <Image
-        source={props.source}
+      <View
         style={[
           { position: "absolute", width, height },
           inspector
             ? { right: 0, bottom: 0 }
             : { left: window.width - width - origin.x, top: window.height - height - origin.y },
         ]}
-      />
+      >
+        <Image source={props.source} style={StyleSheet.absoluteFill} />
+        {props.animate && isGibsonThemeId(props.themeId) ? (
+          <GibsonBackdropLayers
+            themeId={props.themeId}
+            appearance={props.appearance}
+            width={width}
+            height={height}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
