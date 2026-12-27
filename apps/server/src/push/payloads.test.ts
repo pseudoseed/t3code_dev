@@ -217,4 +217,50 @@ describe("direct activity summaries", () => {
     const combined = compactAlertPayload(alert, widget);
     expect(Buffer.byteLength(JSON.stringify(combined))).toBeLessThanOrEqual(4096);
   });
+
+  it("includes optional Live Activity theme tints and sheds them first when bounding payload size", () => {
+    const summary = aggregateActivity([state], now);
+    const theme = {
+      mode: "dark" as const,
+      light: {
+        accent: "#003947",
+        info: "#18344c",
+        success: "#00503e",
+        warning: "#6b3800",
+        danger: "#81113d",
+      },
+      dark: {
+        accent: "#29e3eb",
+        info: "#a78bfa",
+        success: "#36e3a8",
+        warning: "#ffd166",
+        danger: "#ff6b8b",
+      },
+    };
+    const normal = liveActivityPayload(summary, 100, false, "DirectAgentActivity", "t3code", {
+      mode: "running",
+      theme,
+    });
+    expect(JSON.parse(normal.aps["content-state"].props).theme).toEqual(theme);
+
+    const oversized = liveActivityPayload(
+      {
+        ...summary,
+        activities: Array.from({ length: 3 }, () => ({
+          ...summary.activities[0]!,
+          threadTitle: "大".repeat(60),
+          projectTitle: "大".repeat(60),
+          modelTitle: "大".repeat(60),
+          summary: "大".repeat(120),
+          detail: "大".repeat(140),
+        })),
+      },
+      100,
+      false,
+      "DirectAgentActivity",
+      "t3code",
+      { mode: "running", theme },
+    );
+    expect(Buffer.byteLength(JSON.stringify(oversized))).toBeLessThanOrEqual(4096);
+  });
 });

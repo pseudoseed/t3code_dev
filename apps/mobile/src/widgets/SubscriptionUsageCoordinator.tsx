@@ -47,6 +47,7 @@ function SubscriptionUsagePublisher({
 }) {
   const {
     themeMode,
+    themeIds,
     themeAppearance,
     themeVariablesByAppearance,
     isReady: appearanceReady,
@@ -61,7 +62,7 @@ function SubscriptionUsagePublisher({
       .then(() =>
         publishSubscriptionUsage({
           ...snapshot,
-          theme: createWidgetTheme(themeMode, themeVariablesByAppearance),
+          theme: createWidgetTheme(themeMode, themeVariablesByAppearance, themeIds),
         }),
       )
       .catch((error: unknown) => {
@@ -72,6 +73,7 @@ function SubscriptionUsagePublisher({
     appearanceReady,
     snapshot,
     themeMode,
+    themeIds,
     themeVariablesByAppearance,
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Android stores resolved colors; System appearance changes must republish them.
     androidAppearance,

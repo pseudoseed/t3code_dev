@@ -1,6 +1,7 @@
 import { msg } from "gt-react-native";
 import type {
   DirectLiveActivityMode,
+  DirectLiveActivityTheme,
   DirectPushDelivery,
   DirectPushRegistration,
   DirectPushStatus,
@@ -30,6 +31,7 @@ const LIVE_ACTIVITY_WAITING_MAX_AGE_MS = 30 * 60_000;
 
 export interface DirectPushSyncOptions {
   readonly liveActivityMode: DirectLiveActivityMode;
+  readonly liveActivityTheme?: DirectLiveActivityTheme;
   readonly notifyOnCompletion: boolean;
   readonly notifyOnFailure: boolean;
   readonly notifyOnPrChecks: boolean;
@@ -242,6 +244,7 @@ async function runDirectPushSync(
     notificationsEnabled: permission.granted,
     liveActivitiesEnabled,
     liveActivityMode: options.liveActivityMode,
+    ...(options.liveActivityTheme ? { liveActivityTheme: options.liveActivityTheme } : {}),
     notifyOnCompletion: options.notifyOnCompletion,
     notifyOnFailure: options.notifyOnFailure,
     notifyOnPrChecks: options.notifyOnPrChecks,
@@ -296,6 +299,7 @@ async function runDirectPushSync(
         : {}),
       activities: visibleActivities,
       appScheme,
+      ...(options.liveActivityTheme ? { theme: options.liveActivityTheme } : {}),
     };
     let activity: LiveActivity<WorkLiveActivityProps> | undefined = instances[0];
     for (const duplicate of instances.slice(1)) await duplicate.end("immediate");

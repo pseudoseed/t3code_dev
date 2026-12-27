@@ -25,6 +25,9 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 
+import { normalizeMobileThemeMode, resolveMobileThemeIds } from "../../lib/mobileTheme";
+import { getMobileThemeRuntimeVariables } from "../../lib/mobileThemeVariables";
+import { createLiveActivityTheme } from "../../widgets/widgetTheme";
 import { runtime } from "../../lib/runtime";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { environmentServerConfigsAtom } from "../../state/server";
@@ -513,6 +516,18 @@ function environmentPublishesAgentActivity(environmentId: EnvironmentId): boolea
   );
 }
 
+function liveActivityThemeForPreferences(preferences: Preferences | null | undefined) {
+  const themeIds = resolveMobileThemeIds(preferences ?? {});
+  return createLiveActivityTheme(
+    normalizeMobileThemeMode(preferences?.themeMode),
+    {
+      light: getMobileThemeRuntimeVariables(themeIds.light, "light", Platform.OS),
+      dark: getMobileThemeRuntimeVariables(themeIds.dark, "dark", Platform.OS),
+    },
+    themeIds,
+  );
+}
+
 export function armAgentAwarenessLiveActivityForLocalWork(input: {
   readonly environmentId: EnvironmentId;
   readonly threadTitle: string;
@@ -530,14 +545,17 @@ export function armAgentAwarenessLiveActivityForLocalWork(input: {
       if (preferences?.liveActivitiesEnabled === false || preferences?.directPushEnabled === true) {
         return;
       }
-      void armAgentAwarenessLiveActivityForLocalWorkNow(input);
+      void armAgentAwarenessLiveActivityForLocalWorkNow(input, preferences);
     });
 }
 
-async function armAgentAwarenessLiveActivityForLocalWorkNow(input: {
-  readonly threadTitle: string;
-  readonly projectTitle: string;
-}): Promise<void> {
+async function armAgentAwarenessLiveActivityForLocalWorkNow(
+  input: {
+    readonly threadTitle: string;
+    readonly projectTitle: string;
+  },
+  preferences: Preferences | null,
+): Promise<void> {
   try {
     const m = await getMessages();
     if (getAgentLiveActivities().length > 0) {
@@ -546,6 +564,7 @@ async function armAgentAwarenessLiveActivityForLocalWorkNow(input: {
     const nowIso = new Date(Date.now()).toISOString();
     const activity = startAgentLiveActivity(
       {
+        theme: liveActivityThemeForPreferences(preferences),
         text: agentActivityText(1, m),
         title: "PseudoCode",
         subtitle: m(msg("Agent work in progress")),
@@ -1169,6 +1188,7 @@ export const refreshActiveLiveActivityRemoteRegistration = Effect.fn(
           try: () =>
             startAgentLiveActivity(
               {
+                theme: liveActivityThemeForPreferences(preferences),
                 text: agentActivityText(
                   Math.max(aggregate.activeCount, aggregate.activities.length),
                   m,

@@ -1,17 +1,22 @@
 import {
+  Background,
   Divider,
   HStack,
   Image,
   Link,
   ProgressView,
+  Rectangle,
   Spacer,
   Text,
   VStack,
+  ZStack,
 } from "@expo/ui/swift-ui";
 import {
   accessibilityHidden,
   accessibilityLabel,
+  aspectRatio,
   background,
+  clipped,
   clipShape,
   containerBackground,
   contentShape,
@@ -32,7 +37,7 @@ import {
   widgetURL,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import type { AgentWidgetSnapshot } from "../agentWidgetSnapshot";
 import type { WorkThread } from "./workSnapshot";
 
@@ -46,6 +51,12 @@ type OverviewRow = WorkThread & {
 };
 type OverviewEnvironment = WidgetEnvironment<OverviewConfiguration> & {
   readonly showsContainerBackground?: boolean;
+  readonly widgetContentMargins?: {
+    readonly top?: number;
+    readonly bottom?: number;
+    readonly leading?: number;
+    readonly trailing?: number;
+  };
 };
 
 export function OverviewWidget(
@@ -126,7 +137,31 @@ export function OverviewWidget(
       : undefined;
   const primary = palette?.foreground ?? "primary";
   const secondary = palette?.secondary ?? "secondary";
-  const surface = palette?.track ?? (dark ? "#22252C" : "#EEF1F6");
+  const surface = palette?.surface ?? palette?.track ?? (dark ? "#22252C" : "#EEF1F6");
+  const accent = palette?.accent ?? (dark ? "#60a5fa" : "#2563eb");
+  const info = palette?.info ?? (dark ? "#c4b5fd" : "#6d28d9");
+  const success = palette?.success ?? (dark ? "#34d399" : "#047857");
+  const warning = palette?.warning ?? (dark ? "#fbbf24" : "#b45309");
+  const danger = palette?.danger ?? (dark ? "#f87171" : "#dc2626");
+  const margins = widgetEnvironment.widgetContentMargins;
+  const contentPadding = accessory
+    ? undefined
+    : padding({
+        top: margins?.top ?? 16,
+        bottom: margins?.bottom ?? 16,
+        leading: margins?.leading ?? 16,
+        trailing: margins?.trailing ?? 16,
+      });
+  const backgroundStyle = palette
+    ? palette.backgroundEnd && palette.backgroundEnd !== palette.background
+      ? {
+          type: "linearGradient" as const,
+          colors: [palette.background, palette.backgroundEnd],
+          startPoint: { x: 0, y: 0 },
+          endPoint: { x: 1, y: 1 },
+        }
+      : palette.background
+    : undefined;
 
   const now = Math.max(widgetEnvironment.date?.getTime() ?? 0, Date.now());
   const delayed = props.overviewStaleAt !== undefined && now >= props.overviewStaleAt;
@@ -266,19 +301,19 @@ export function OverviewWidget(
 
   const color = (phase: WorkThread["phase"]) => {
     if (tinted || phase === "idle" || phase === "stale") return secondary;
-    if (phase === "waiting_for_approval") return dark ? "#fbbf24" : "#b45309";
-    if (phase === "waiting_for_input") return dark ? "#c4b5fd" : "#6d28d9";
-    if (phase === "completed") return dark ? "#34d399" : "#047857";
-    if (phase === "failed") return dark ? "#f87171" : "#dc2626";
-    return dark ? "#60a5fa" : "#2563eb";
+    if (phase === "waiting_for_approval") return warning;
+    if (phase === "waiting_for_input") return info;
+    if (phase === "completed") return success;
+    if (phase === "failed") return danger;
+    return accent;
   };
 
   const prTint = (pr: NonNullable<OverviewRow["pr"]>) => {
     if (tinted) return secondary;
-    if (pr.state === "merged") return dark ? "#c4b5fd" : "#6d28d9";
-    if (pr.checks === "failing") return dark ? "#f87171" : "#dc2626";
-    if (pr.checks === "passing") return dark ? "#34d399" : "#047857";
-    return dark ? "#60a5fa" : "#2563eb";
+    if (pr.state === "merged") return info;
+    if (pr.checks === "failing") return danger;
+    if (pr.checks === "passing") return success;
+    return accent;
   };
 
   const prLabel = (pr: NonNullable<OverviewRow["pr"]>, withDiff = false) => {
@@ -320,12 +355,12 @@ export function OverviewWidget(
   ) => {
     if (tinted) return secondary;
     if (level === "severe" || (percent != null && percent >= 90)) {
-      return dark ? "#f87171" : "#dc2626";
+      return danger;
     }
     if (level === "elevated" || (percent != null && percent >= 75)) {
-      return dark ? "#fbbf24" : "#b45309";
+      return warning;
     }
-    return dark ? "#34d399" : "#047857";
+    return success;
   };
 
   const hostStatusLabel = (host: HostVitals) => {
@@ -830,24 +865,16 @@ export function OverviewWidget(
         tint: tinted
           ? secondary
           : failingPrCount > 0
-            ? dark
-              ? "#f87171"
-              : "#dc2626"
+            ? danger
             : passingPrCount > 0
-              ? dark
-                ? "#34d399"
-                : "#047857"
+              ? success
               : secondary,
       });
     }
     for (const quota of usage.slice(0, 2)) {
       items.push({
         text: `${quota.name} ${quota.remaining}%`,
-        tint: tinted
-          ? secondary
-          : quota.remaining <= 10
-            ? (palette?.danger ?? (dark ? "#f87171" : "#dc2626"))
-            : secondary,
+        tint: tinted ? secondary : quota.remaining <= 10 ? danger : secondary,
       });
     }
     if (items.length === 0 && breakdown.length === 0) return null;
@@ -915,13 +942,54 @@ export function OverviewWidget(
             : copy.noRecent;
 
   const focusRow = view === "machines" ? undefined : viewRows[0];
-  const rootModifiers = [
+  const containerModifiers = [
     frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
     widgetURL(url(focusRow?.deepLink ?? primaryHost?.culprit?.deepLink)),
-    ...(palette
-      ? [containerBackground(palette.background, "widget"), environment("colorScheme", appearance)]
+    ...(backgroundStyle
+      ? [containerBackground(backgroundStyle, "widget"), environment("colorScheme", appearance)]
       : []),
   ];
+  const hasScene = Boolean(palette?.sceneAsset);
+  const rootModifiers = hasScene
+    ? [
+        ...(contentPadding ? [contentPadding] : []),
+        frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
+      ]
+    : [...(contentPadding ? [contentPadding] : []), ...containerModifiers];
+  const wrapCard = (content: ReactElement) => {
+    if (!palette?.sceneAsset) return content;
+    return (
+      <Background alignment="bottom" modifiers={containerModifiers}>
+        <Background.Content>
+          <ZStack
+            alignment="bottom"
+            modifiers={[
+              frame({ minWidth: 0, maxWidth: Infinity, minHeight: 0, maxHeight: Infinity }),
+              clipped(),
+            ]}
+          >
+            <Image
+              assetName={palette.sceneAsset}
+              modifiers={[resizable(), aspectRatio({ contentMode: "fill" })]}
+            />
+            {palette.scrimTop && palette.scrimBottom ? (
+              <Rectangle
+                modifiers={[
+                  foregroundStyle({
+                    type: "linearGradient",
+                    colors: [palette.scrimTop, palette.scrimBottom],
+                    startPoint: { x: 0, y: 0 },
+                    endPoint: { x: 0, y: 1 },
+                  }),
+                ]}
+              />
+            ) : null}
+          </ZStack>
+        </Background.Content>
+        {content}
+      </Background>
+    );
+  };
 
   // Lock Screen rectangular widget
   if (accessory) {
@@ -1075,7 +1143,7 @@ export function OverviewWidget(
   // Dedicated Machine health view across Small, Medium, Large, and ExtraLarge
   if (view === "machines") {
     if (small) {
-      return (
+      return wrapCard(
         <VStack alignment="leading" spacing={6} modifiers={rootModifiers}>
           {header}
           {primaryHost ? (
@@ -1129,14 +1197,14 @@ export function OverviewWidget(
               ? `${primaryHost.culprit.agent} · ${primaryHost.culprit.usageLabel}`
               : (fleetLabel ?? formatFreeBytes(primaryHost?.diskFreeBytes) ?? "")}
           </Text>
-        </VStack>
+        </VStack>,
       );
     }
 
     if (wide) {
       const leftHosts = hosts.slice(0, 2);
       const rightHosts = hosts.slice(2, 4);
-      return (
+      return wrapCard(
         <HStack alignment="top" spacing={16} modifiers={rootModifiers}>
           <VStack
             alignment="leading"
@@ -1183,12 +1251,12 @@ export function OverviewWidget(
               <Spacer minLength={0} />
             </VStack>
           ) : null}
-        </HStack>
+        </HStack>,
       );
     }
 
     const visibleHosts = hosts.slice(0, large ? 3 : 2);
-    return (
+    return wrapCard(
       <VStack alignment="leading" spacing={large ? 8 : 6} modifiers={rootModifiers}>
         {header}
         {large ? pulseStrip() : null}
@@ -1202,7 +1270,7 @@ export function OverviewWidget(
           </Text>
         )}
         <Spacer minLength={0} />
-      </VStack>
+      </VStack>,
     );
   }
 
@@ -1215,7 +1283,7 @@ export function OverviewWidget(
     const takeaway = focusRow ? takeawayFor(focusRow, heroPhase) : undefined;
     const tightQuota = usage[0];
     const showSmallHostCard = view === "overview" && !focusRow && primaryHost !== undefined;
-    return (
+    return wrapCard(
       <VStack alignment="leading" spacing={6} modifiers={rootModifiers}>
         {header}
         {focusRow ? (
@@ -1366,7 +1434,7 @@ export function OverviewWidget(
             </Text>
           ) : null}
         </HStack>
-      </VStack>
+      </VStack>,
     );
   }
 
@@ -1379,7 +1447,7 @@ export function OverviewWidget(
     const heroTakeaway = hero ? takeawayFor(hero, heroPhase) : undefined;
     const showWideHost = view === "overview" && primaryHost !== undefined;
     const secondaryHosts = view === "overview" ? hosts.slice(1, 3) : [];
-    return (
+    return wrapCard(
       <HStack alignment="top" spacing={16} modifiers={rootModifiers}>
         <VStack
           alignment="leading"
@@ -1486,7 +1554,7 @@ export function OverviewWidget(
             <Spacer minLength={0} />
           </VStack>
         ) : null}
-      </HStack>
+      </HStack>,
     );
   }
 
@@ -1509,7 +1577,7 @@ export function OverviewWidget(
   const limit = large ? (shownHosts.length > 0 ? 3 : 4) : shownHosts.length > 0 ? 1 : 2;
   const visible = largeIdleRows.slice(0, limit);
   const showPulse = large || visible.length === 0;
-  return (
+  return wrapCard(
     <VStack alignment="leading" spacing={large ? 8 : 6} modifiers={rootModifiers}>
       {header}
       {showPulse && large ? pulseStrip() : null}
@@ -1531,7 +1599,7 @@ export function OverviewWidget(
         </Text>
       ) : null}
       <Spacer minLength={0} />
-    </VStack>
+    </VStack>,
   );
 }
 

@@ -20,6 +20,8 @@ import {
   resolveDirectLiveActivityMode,
   syncDirectPush,
 } from "./directRegistration";
+import { createLiveActivityTheme } from "../../widgets/widgetTheme";
+import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import {
   endLocalLiveActivities,
   updateAgentAwarenessRegistrationPreferences,
@@ -45,11 +47,21 @@ function setDelivery(id: EnvironmentId, delivery: DirectPushDelivery | undefined
 
 function Coordinator() {
   const gt = useGT();
+  const {
+    themeMode,
+    themeIds,
+    themeVariablesByAppearance,
+    isReady: appearanceReady,
+  } = useAppearancePreferences();
   const { environments } = useEnvironments();
   const threads = useThreadShells();
   const preferences = useAtomValue(mobilePreferencesAtom);
   const [refresh, setRefresh] = useState(0);
   const loaded = AsyncResult.isSuccess(preferences);
+  const liveActivityTheme = appearanceReady
+    ? createLiveActivityTheme(themeMode, themeVariablesByAppearance, themeIds)
+    : undefined;
+  const liveActivityThemeKey = liveActivityTheme ? JSON.stringify(liveActivityTheme) : "";
   const enabled = loaded && preferences.value.directPushEnabled === true;
   const liveActivityMode = loaded ? resolveDirectLiveActivityMode(preferences.value) : "off";
   const onlyWhenNeeded = loaded && preferences.value.notificationsOnlyWhenNeeded === true;
@@ -144,6 +156,7 @@ function Coordinator() {
       setStatus(id, gt`Registering…`);
       void syncDirectPush(id, {
         liveActivityMode,
+        ...(liveActivityTheme ? { liveActivityTheme } : {}),
         notifyOnCompletion: alertKinds.notifyOnCompletion,
         notifyOnFailure: alertKinds.notifyOnFailure,
         notifyOnPrChecks,
@@ -168,7 +181,7 @@ function Coordinator() {
         });
     }
   });
-  const syncTrigger = `${connectionKey}\n${activityKey}\n${liveActivityMode}\n${onlyWhenNeeded}\n${notifyOnPrChecks}\n${notifyOnHostPressure}\n${refresh}`;
+  const syncTrigger = `${connectionKey}\n${activityKey}\n${liveActivityMode}\n${liveActivityThemeKey}\n${onlyWhenNeeded}\n${notifyOnPrChecks}\n${notifyOnHostPressure}\n${refresh}`;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers each connected server for direct push, coalescing bursts of shell updates
   useEffect(() => {
     if (!loaded || !enabled) return;
