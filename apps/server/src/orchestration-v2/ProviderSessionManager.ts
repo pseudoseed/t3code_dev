@@ -3247,9 +3247,13 @@ export const layerWithOptions = (
             : {
                 resumeTurn: (input: ProviderAdapter.ProviderAdapterResumeTurnInput) =>
                   busyTurn(input, () =>
-                    runtime.resumeTurn!(input).pipe(
-                      turnMetrics("resume", input.modelSelection.model),
-                    ),
+                    runtime.resumeTurn!({
+                      ...input,
+                      ...(input.appThread.subagentModelSelection?.instanceId ===
+                      input.modelSelection.instanceId
+                        ? { subagentModel: input.appThread.subagentModelSelection.model }
+                        : {}),
+                    }).pipe(turnMetrics("resume", input.modelSelection.model)),
                   ),
               }),
           ...(runtime.compactThread === undefined

@@ -1365,6 +1365,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
         projectId: ProjectId.make("non-git-project"),
         title: "Non-Git rewind",
         modelSelection,
+        subagentModelSelection: { ...modelSelection, model: "subagent-model" },
         runtimeMode: "full-access",
         interactionMode: "default",
         branch: null,
@@ -1518,6 +1519,8 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
         });
 
       yield* rewind("non-git-rewind-first");
+      assert.equal(rollbackThread.mock.calls[0]![0].subagentModel, "subagent-model");
+      assert.deepEqual(rollbackThread.mock.calls[0]![0].modelSelection, modelSelection);
       assert.equal(rollbackThread.mock.calls[0]![0].target.type, "thread_start");
       assert.deepEqual(
         rollbackThread.mock.calls[0]![0].providerThreadTurns.map((turn) => turn.id),
