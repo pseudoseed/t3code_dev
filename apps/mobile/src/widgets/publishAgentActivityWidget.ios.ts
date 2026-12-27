@@ -1,6 +1,9 @@
 import { requireOptionalNativeModule } from "expo";
 import { getMessages } from "gt-react-native";
+import { Platform } from "react-native";
 import type { MessageResolver } from "../i18n/messages";
+import { normalizeMobileThemeMode, resolveMobileThemeIds } from "../lib/mobileTheme";
+import { getMobileThemeRuntimeVariables } from "../lib/mobileThemeVariables";
 import { loadPreferences } from "../persistence/imperative";
 import {
   AGENT_ACTIVITY_WIDGET_STALE_AFTER_MS,
@@ -10,6 +13,7 @@ import type { AgentWidgetSnapshot } from "./agentWidgetSnapshot";
 import { overviewCopy } from "./pseudocode/overviewCopy";
 import { widgetAppScheme } from "./pseudocode/widgetAppScheme";
 import { hasLocalAgentWidgetSnapshot } from "./widgetStorage";
+import { createWidgetTheme } from "./widgetTheme";
 
 let last: { readonly source: AgentActivityWidgetSource; readonly publishedAt: number } | null =
   null;
@@ -43,9 +47,19 @@ async function updateTimeline(
   const { default: widget } = await import("./AgentWidget");
   const baseCopy = overviewCopy(m);
   const appScheme = widgetAppScheme();
+  const themeIds = resolveMobileThemeIds(preferences ?? {});
+  const theme = createWidgetTheme(
+    normalizeMobileThemeMode(preferences?.themeMode),
+    {
+      light: getMobileThemeRuntimeVariables(themeIds.light, "light", Platform.OS),
+      dark: getMobileThemeRuntimeVariables(themeIds.dark, "dark", Platform.OS),
+    },
+    themeIds,
+  );
   if (source.kind !== "snapshot" || !source.aggregate) {
     const empty: AgentWidgetSnapshot = {
       appScheme,
+      theme,
       overviewText: baseCopy,
       activeCount: 0,
       attentionCount: 0,
@@ -64,6 +78,7 @@ async function updateTimeline(
   const attentionCount = activities.filter((row) => row.phase.startsWith("waiting")).length;
   const props: AgentWidgetSnapshot = {
     appScheme,
+    theme,
     overviewText: baseCopy,
     activeCount: aggregate.activeCount,
     attentionCount,

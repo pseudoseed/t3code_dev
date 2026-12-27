@@ -1,8 +1,21 @@
-import { HStack, Image, Link, ProgressView, Spacer, Text, VStack } from "@expo/ui/swift-ui";
+import {
+  Background,
+  HStack,
+  Image,
+  Link,
+  ProgressView,
+  Rectangle,
+  Spacer,
+  Text,
+  VStack,
+  ZStack,
+} from "@expo/ui/swift-ui";
 import {
   accessibilityHidden,
   accessibilityLabel,
+  aspectRatio,
   background,
+  clipped,
   clipShape,
   containerBackground,
   contentShape,
@@ -23,11 +36,17 @@ import {
   widgetURL,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import type { AgentWidgetSnapshot } from "./agentWidgetSnapshot";
 
 type AgentWidgetEnvironment = WidgetEnvironment & {
   readonly showsContainerBackground?: boolean;
+  readonly widgetContentMargins?: {
+    readonly top?: number;
+    readonly bottom?: number;
+    readonly leading?: number;
+    readonly trailing?: number;
+  };
 };
 
 /** Serialized for WidgetKit, including gallery defaults and layout helpers. */
@@ -99,7 +118,31 @@ export function AgentWidget(
       : undefined;
   const primary = palette?.foreground ?? "primary";
   const secondary = palette?.secondary ?? "secondary";
-  const surface = palette?.track ?? (dark ? "#22252C" : "#EEF1F6");
+  const surface = palette?.surface ?? palette?.track ?? (dark ? "#22252C" : "#EEF1F6");
+  const accent = palette?.accent ?? (dark ? "#60a5fa" : "#2563eb");
+  const info = palette?.info ?? (dark ? "#c4b5fd" : "#6d28d9");
+  const success = palette?.success ?? (dark ? "#34d399" : "#047857");
+  const warning = palette?.warning ?? (dark ? "#fbbf24" : "#b45309");
+  const danger = palette?.danger ?? (dark ? "#f87171" : "#dc2626");
+  const margins = widgetEnvironment.widgetContentMargins;
+  const contentPadding = accessory
+    ? undefined
+    : padding({
+        top: margins?.top ?? 16,
+        bottom: margins?.bottom ?? 16,
+        leading: margins?.leading ?? 16,
+        trailing: margins?.trailing ?? 16,
+      });
+  const backgroundStyle = palette
+    ? palette.backgroundEnd && palette.backgroundEnd !== palette.background
+      ? {
+          type: "linearGradient" as const,
+          colors: [palette.background, palette.backgroundEnd],
+          startPoint: { x: 0, y: 0 },
+          endPoint: { x: 1, y: 1 },
+        }
+      : palette.background
+    : undefined;
 
   const scheme = props.appScheme ?? "t3code";
   const url = (path?: string) =>
@@ -142,11 +185,11 @@ export function AgentWidget(
 
   const color = (phase?: string) => {
     if (tinted || phase === "stale" || !phase) return secondary;
-    if (phase === "waiting_for_approval") return dark ? "#fbbf24" : "#b45309";
-    if (phase === "waiting_for_input") return dark ? "#c4b5fd" : "#6d28d9";
-    if (phase === "failed") return dark ? "#f87171" : "#dc2626";
-    if (phase === "completed") return dark ? "#34d399" : "#047857";
-    return dark ? "#60a5fa" : "#2563eb";
+    if (phase === "waiting_for_approval") return warning;
+    if (phase === "waiting_for_input") return info;
+    if (phase === "failed") return danger;
+    if (phase === "completed") return success;
+    return accent;
   };
 
   const label = (phase: string) =>
@@ -168,10 +211,10 @@ export function AgentWidget(
     pr: NonNullable<NonNullable<AgentWidgetSnapshot["activityMeta"]>[string]["pr"]>,
   ) => {
     if (tinted) return secondary;
-    if (pr.state === "merged") return dark ? "#c4b5fd" : "#6d28d9";
-    if (pr.checks === "failing") return dark ? "#f87171" : "#dc2626";
-    if (pr.checks === "passing") return dark ? "#34d399" : "#047857";
-    return dark ? "#60a5fa" : "#2563eb";
+    if (pr.state === "merged") return info;
+    if (pr.checks === "failing") return danger;
+    if (pr.checks === "passing") return success;
+    return accent;
   };
 
   const prText = (
@@ -215,12 +258,12 @@ export function AgentWidget(
   ) => {
     if (tinted) return secondary;
     if (level === "severe" || (percent != null && percent >= 90)) {
-      return dark ? "#f87171" : "#dc2626";
+      return danger;
     }
     if (level === "elevated" || (percent != null && percent >= 75)) {
-      return dark ? "#fbbf24" : "#b45309";
+      return warning;
     }
-    return dark ? "#34d399" : "#047857";
+    return success;
   };
 
   const hostStatusLabel = (host: NonNullable<AgentWidgetSnapshot["hosts"]>[number]) => {
@@ -320,13 +363,54 @@ export function AgentWidget(
     return row.phase === "failed" ? copy.reviewError : undefined;
   };
 
-  const rootModifiers = [
+  const containerModifiers = [
     frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
     widgetURL(url(first?.deepLink ?? primaryHost?.culprit?.deepLink)),
-    ...(palette
-      ? [containerBackground(palette.background, "widget"), environment("colorScheme", appearance)]
+    ...(backgroundStyle
+      ? [containerBackground(backgroundStyle, "widget"), environment("colorScheme", appearance)]
       : []),
   ];
+  const hasScene = Boolean(palette?.sceneAsset);
+  const rootModifiers = hasScene
+    ? [
+        ...(contentPadding ? [contentPadding] : []),
+        frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
+      ]
+    : [...(contentPadding ? [contentPadding] : []), ...containerModifiers];
+  const wrapCard = (content: ReactElement) => {
+    if (!palette?.sceneAsset) return content;
+    return (
+      <Background alignment="bottom" modifiers={containerModifiers}>
+        <Background.Content>
+          <ZStack
+            alignment="bottom"
+            modifiers={[
+              frame({ minWidth: 0, maxWidth: Infinity, minHeight: 0, maxHeight: Infinity }),
+              clipped(),
+            ]}
+          >
+            <Image
+              assetName={palette.sceneAsset}
+              modifiers={[resizable(), aspectRatio({ contentMode: "fill" })]}
+            />
+            {palette.scrimTop && palette.scrimBottom ? (
+              <Rectangle
+                modifiers={[
+                  foregroundStyle({
+                    type: "linearGradient",
+                    colors: [palette.scrimTop, palette.scrimBottom],
+                    startPoint: { x: 0, y: 0 },
+                    endPoint: { x: 0, y: 1 },
+                  }),
+                ]}
+              />
+            ) : null}
+          </ZStack>
+        </Background.Content>
+        {content}
+      </Background>
+    );
+  };
 
   // Lock Screen rectangular widget
   if (accessory) {
@@ -479,7 +563,7 @@ export function AgentWidget(
     const firstPr = first ? props.activityMeta?.[first.deepLink]?.pr : undefined;
     const takeaway = first ? takeawayFor(first) : undefined;
     const tightQuota = usage[0];
-    return (
+    return wrapCard(
       <VStack alignment="leading" spacing={6} modifiers={rootModifiers}>
         {header}
         {first ? (
@@ -626,12 +710,12 @@ export function AgentWidget(
             </Text>
           ) : null}
         </HStack>
-      </VStack>
+      </VStack>,
     );
   }
 
   // Medium Home Screen widget (4x2) with individually tappable rows
-  return (
+  return wrapCard(
     <VStack alignment="leading" spacing={6} modifiers={rootModifiers}>
       {header}
       {rows.length > 0 ? (
@@ -951,7 +1035,7 @@ export function AgentWidget(
         </VStack>
       )}
       <Spacer minLength={0} />
-    </VStack>
+    </VStack>,
   );
 }
 

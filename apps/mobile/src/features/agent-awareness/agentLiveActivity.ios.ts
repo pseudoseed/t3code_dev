@@ -1,3 +1,4 @@
+import type { DirectLiveActivityTheme } from "@t3tools/contracts/directPush";
 import type { AgentActivityProps } from "../../widgets/AgentActivity";
 import AgentActivity from "../../widgets/pseudocode/WorkLiveActivity";
 import { widgetAppScheme } from "../../widgets/pseudocode/widgetAppScheme";
@@ -10,6 +11,9 @@ export function getAgentLiveActivities() {
   return AgentActivity.getInstances();
 }
 
-export function startAgentLiveActivity(props: AgentActivityProps, staleDate?: Date) {
+export function startAgentLiveActivity(
+  props: AgentActivityProps & { readonly theme?: DirectLiveActivityTheme },
+  staleDate?: Date,
+) {
   return AgentActivity.start({ ...props, appScheme: widgetAppScheme() }, undefined, staleDate);
 }

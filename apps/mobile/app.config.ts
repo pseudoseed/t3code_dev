@@ -180,6 +180,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
             "systemExtraLarge",
             "accessoryRectangular",
           ],
+          contentMarginsDisabled: true,
           initialLayout: "./src/widgets/pseudocode/OverviewWidget.tsx",
         },
       },
@@ -222,6 +223,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
             "systemExtraLarge",
             "accessoryRectangular",
           ],
+          contentMarginsDisabled: true,
         },
         android: {
           minWidth: 250,
@@ -242,6 +244,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
         android: null,
         ios: {
           supportedFamilies: ["systemSmall", "systemMedium", "accessoryRectangular"],
+          contentMarginsDisabled: true,
           // Embeds the layout so the gallery preview and a new widget render
           // before the app has run once; the app replaces it on publish.
           initialLayout: "./src/widgets/AgentWidget.tsx",

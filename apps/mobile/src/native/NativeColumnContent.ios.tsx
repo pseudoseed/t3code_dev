@@ -32,6 +32,10 @@ export function NativeColumnContent(props: {
   };
   const metrics =
     measured ?? (props.column === undefined ? null : (shared?.byColumn.get(props.column) ?? null));
+  const backdropInsets =
+    !props.primary && !inspector && props.insetHorizontally !== false && metrics
+      ? { left: metrics.safeArea.left, right: metrics.safeArea.right }
+      : undefined;
   return (
     <View
       className={props.primary || inspector ? "flex-1 bg-drawer" : "flex-1 bg-screen"}
@@ -39,7 +43,9 @@ export function NativeColumnContent(props: {
         props.backgroundColor === undefined ? undefined : { backgroundColor: props.backgroundColor }
       }
     >
-      {props.backgroundColor === undefined ? <ThemeBackdrop className="absolute inset-0" /> : null}
+      {props.backgroundColor === undefined ? (
+        <ThemeBackdrop className="absolute inset-0" horizontalInsets={backdropInsets} />
+      ) : null}
       <SafeAreaProvider style={{ flex: 1 }}>
         <SafeAreaView
           edges={props.insetHorizontally === false ? [] : ["left", "right"]}

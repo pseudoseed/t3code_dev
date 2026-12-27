@@ -9,37 +9,77 @@ const { addWidgetAssetCatalog } = require("./lib/addWidgetAssetCatalog.cjs");
 
 const TARGET_NAME = "ExpoWidgetsTarget";
 const CATALOG_NAME = "Assets.xcassets";
-const IMAGE_SET = "AppMark.imageset";
-const IMAGE_NAME = "AppMark.png";
 
 const CATALOG_CONTENTS = JSON.stringify({ info: { author: "expo", version: 1 } }, null, 2) + "\n";
-const IMAGE_SET_CONTENTS =
-  JSON.stringify(
-    {
-      images: [{ idiom: "universal", filename: IMAGE_NAME }],
-      info: { author: "expo", version: 1 },
-      properties: {
-        "template-rendering-intent": "original",
+
+const WIDGET_ASSETS = [
+  {
+    name: "AppMark",
+    filename: "AppMark.png",
+    source: "../../assets/pseudocode/app-icon-180.png",
+  },
+  {
+    name: "WidgetSceneGibsonV4Dark",
+    filename: "WidgetSceneGibsonV4Dark.jpg",
+    source: "../../assets/theme-scenes/widget/WidgetSceneGibsonV4Dark.jpg",
+  },
+  {
+    name: "WidgetSceneGibsonV4Light",
+    filename: "WidgetSceneGibsonV4Light.jpg",
+    source: "../../assets/theme-scenes/widget/WidgetSceneGibsonV4Light.jpg",
+  },
+  {
+    name: "WidgetSceneGibsonV3Dark",
+    filename: "WidgetSceneGibsonV3Dark.jpg",
+    source: "../../assets/theme-scenes/widget/WidgetSceneGibsonV3Dark.jpg",
+  },
+  {
+    name: "WidgetSceneGibsonV3Light",
+    filename: "WidgetSceneGibsonV3Light.jpg",
+    source: "../../assets/theme-scenes/widget/WidgetSceneGibsonV3Light.jpg",
+  },
+  {
+    name: "WidgetSceneGibsonPcbDark",
+    filename: "WidgetSceneGibsonPcbDark.jpg",
+    source: "../../assets/theme-scenes/widget/WidgetSceneGibsonPcbDark.jpg",
+  },
+  {
+    name: "WidgetSceneGibsonPcbLight",
+    filename: "WidgetSceneGibsonPcbLight.jpg",
+    source: "../../assets/theme-scenes/widget/WidgetSceneGibsonPcbLight.jpg",
+  },
+];
+
+function imageSetContents(filename) {
+  return (
+    JSON.stringify(
+      {
+        images: [{ idiom: "universal", filename }],
+        info: { author: "expo", version: 1 },
+        properties: {
+          "template-rendering-intent": "original",
+        },
       },
-    },
-    null,
-    2,
-  ) + "\n";
+      null,
+      2,
+    ) + "\n"
+  );
+}
 
 function withAssetFiles(config) {
   return withDangerousMod(config, [
     "ios",
     (cfg) => {
-      const source = path.resolve(
-        cfg.modRequest.projectRoot,
-        "../../assets/pseudocode/app-icon-180.png",
-      );
       const catalogDir = path.join(cfg.modRequest.platformProjectRoot, TARGET_NAME, CATALOG_NAME);
-      const imageSetDir = path.join(catalogDir, IMAGE_SET);
-      fs.mkdirSync(imageSetDir, { recursive: true });
+      fs.mkdirSync(catalogDir, { recursive: true });
       fs.writeFileSync(path.join(catalogDir, "Contents.json"), CATALOG_CONTENTS);
-      fs.writeFileSync(path.join(imageSetDir, "Contents.json"), IMAGE_SET_CONTENTS);
-      fs.copyFileSync(source, path.join(imageSetDir, IMAGE_NAME));
+      for (const asset of WIDGET_ASSETS) {
+        const source = path.resolve(cfg.modRequest.projectRoot, asset.source);
+        const imageSetDir = path.join(catalogDir, `${asset.name}.imageset`);
+        fs.mkdirSync(imageSetDir, { recursive: true });
+        fs.writeFileSync(path.join(imageSetDir, "Contents.json"), imageSetContents(asset.filename));
+        fs.copyFileSync(source, path.join(imageSetDir, asset.filename));
+      }
       return cfg;
     },
   ]);

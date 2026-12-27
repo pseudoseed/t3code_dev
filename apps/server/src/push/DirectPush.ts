@@ -662,6 +662,7 @@ export const make = Effect.gen(function* () {
             runningAgentCount: fleet.runningAgentCount,
             runningSubagentCount: fleet.runningSubagentCount,
             dismissalDelaySeconds: forceEnd || mode === "off" ? 0 : 15,
+            ...(registration.liveActivityTheme ? { theme: registration.liveActivityTheme } : {}),
           },
         ),
         {

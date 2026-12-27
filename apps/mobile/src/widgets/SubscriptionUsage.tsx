@@ -1,7 +1,19 @@
-import { HStack, ProgressView, Spacer, Text, VStack } from "@expo/ui/swift-ui";
+import {
+  Background,
+  HStack,
+  Image,
+  ProgressView,
+  Rectangle,
+  Spacer,
+  Text,
+  VStack,
+  ZStack,
+} from "@expo/ui/swift-ui";
 import {
   accessibilityElement,
   accessibilityLabel,
+  aspectRatio,
+  clipped,
   containerBackground,
   environment,
   fixedSize,
@@ -11,7 +23,9 @@ import {
   layoutPriority,
   lineLimit,
   opacity,
+  padding,
   progressViewStyle,
+  resizable,
   tint,
   widgetURL,
 } from "@expo/ui/swift-ui/modifiers";
@@ -24,10 +38,16 @@ type UsageConfiguration = {
   claudePeriod?: "auto" | "session" | "weekly";
 };
 
-function SubscriptionUsage(
+export function SubscriptionUsage(
   props: SubscriptionUsageProps,
   widgetEnvironment: WidgetEnvironment<UsageConfiguration> & {
     showsContainerBackground?: boolean;
+    widgetContentMargins?: {
+      top?: number;
+      bottom?: number;
+      leading?: number;
+      trailing?: number;
+    };
   },
 ) {
   "widget";
@@ -56,6 +76,25 @@ function SubscriptionUsage(
       : undefined;
   const primary = palette?.foreground ?? "primary";
   const secondary = palette?.secondary ?? "secondary";
+  const margins = widgetEnvironment.widgetContentMargins;
+  const contentPadding = accessory
+    ? undefined
+    : padding({
+        top: margins?.top ?? 16,
+        bottom: margins?.bottom ?? 16,
+        leading: margins?.leading ?? 16,
+        trailing: margins?.trailing ?? 16,
+      });
+  const backgroundStyle = palette
+    ? palette.backgroundEnd && palette.backgroundEnd !== palette.background
+      ? {
+          type: "linearGradient" as const,
+          colors: [palette.background, palette.backgroundEnd],
+          startPoint: { x: 0, y: 0 },
+          endPoint: { x: 1, y: 1 },
+        }
+      : palette.background
+    : undefined;
   // English until the app publishes its first snapshot in the UI language.
   const text = props.text ?? {
     refresh: "Open PseudoCode to refresh",
@@ -121,12 +160,12 @@ function SubscriptionUsage(
         : provider.detail;
     const hiddenCount =
       (period === "auto" ? (provider.totalWindows ?? windows.length) : windows.length) - limit;
+    const providerBarTint =
+      provider.name === "Claude" ? (palette?.info ?? "#d97757") : (palette?.accent ?? "#8e8e93");
     const barModifiers = [
       progressViewStyle("linear"),
       frame({ height: 4 }),
-      ...(monochrome
-        ? []
-        : [tint(stale ? secondary : provider.name === "Claude" ? "#d97757" : "#8e8e93")]),
+      ...(monochrome ? [] : [tint(stale ? secondary : providerBarTint)]),
     ];
     if (accessory) {
       return (
@@ -279,19 +318,26 @@ function SubscriptionUsage(
       </VStack>
     );
   });
-  return (
+  const containerModifiers = [
+    frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
+    ...(props.url ? [widgetURL(props.url)] : []),
+    ...(backgroundStyle
+      ? [containerBackground(backgroundStyle, "widget"), environment("colorScheme", appearance)]
+      : []),
+  ];
+  const hasScene = Boolean(palette?.sceneAsset);
+  const content = (
     <VStack
       alignment="leading"
       spacing={accessory || dense ? 2 : 6}
-      modifiers={[
-        ...(props.url ? [widgetURL(props.url)] : []),
-        ...(palette
+      modifiers={
+        hasScene
           ? [
-              containerBackground(palette.background, "widget"),
-              environment("colorScheme", appearance),
+              ...(contentPadding ? [contentPadding] : []),
+              frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
             ]
-          : []),
-      ]}
+          : [...(contentPadding ? [contentPadding] : []), ...containerModifiers]
+      }
     >
       {providers.length === 0 ? (
         <Text modifiers={[font({ textStyle: "caption" }), foregroundStyle(secondary)]}>
@@ -325,6 +371,38 @@ function SubscriptionUsage(
         </Text>
       ) : null}
     </VStack>
+  );
+  if (!palette?.sceneAsset) return content;
+  return (
+    <Background alignment="bottom" modifiers={containerModifiers}>
+      <Background.Content>
+        <ZStack
+          alignment="bottom"
+          modifiers={[
+            frame({ minWidth: 0, maxWidth: Infinity, minHeight: 0, maxHeight: Infinity }),
+            clipped(),
+          ]}
+        >
+          <Image
+            assetName={palette.sceneAsset}
+            modifiers={[resizable(), aspectRatio({ contentMode: "fill" })]}
+          />
+          {palette.scrimTop && palette.scrimBottom ? (
+            <Rectangle
+              modifiers={[
+                foregroundStyle({
+                  type: "linearGradient",
+                  colors: [palette.scrimTop, palette.scrimBottom],
+                  startPoint: { x: 0, y: 0 },
+                  endPoint: { x: 0, y: 1 },
+                }),
+              ]}
+            />
+          ) : null}
+        </ZStack>
+      </Background.Content>
+      {content}
+    </Background>
   );
 }
 

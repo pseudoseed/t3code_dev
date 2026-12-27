@@ -3,27 +3,42 @@ import { isValidElement, type ReactNode } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import type { AgentActivityRowProps } from "../AgentActivity";
 import { AgentWidget } from "../AgentWidget";
+import { SubscriptionUsage } from "../SubscriptionUsage";
 import { OverviewWidget } from "./OverviewWidget";
 import { WorkLiveActivity } from "./WorkLiveActivity";
 
-vi.mock("@expo/ui/swift-ui", () => ({
-  Divider: "Divider",
-  HStack: "HStack",
-  Image: "Image",
-  Link: "Link",
-  ProgressView: "ProgressView",
-  Spacer: "Spacer",
-  Text: "Text",
-  VStack: "VStack",
-}));
+vi.mock("@expo/ui/swift-ui", () => {
+  function Background() {
+    return null;
+  }
+  Background.Content = function BackgroundContent() {
+    return null;
+  };
+  return {
+    Background,
+    Divider: "Divider",
+    HStack: "HStack",
+    Image: "Image",
+    Link: "Link",
+    ProgressView: "ProgressView",
+    Rectangle: "Rectangle",
+    Spacer: "Spacer",
+    Text: "Text",
+    VStack: "VStack",
+    ZStack: "ZStack",
+  };
+});
 vi.mock("@expo/ui/swift-ui/modifiers", () => {
   const noop = () => undefined;
   return {
+    accessibilityElement: noop,
     accessibilityHidden: noop,
     accessibilityLabel: noop,
     activityBackgroundTint: noop,
+    aspectRatio: (params: unknown) => ({ aspectRatio: params }),
     background: noop,
     clipShape: noop,
+    clipped: () => ({ clipped: true }),
     containerBackground: (style: unknown, container: string) => ({
       containerBackground: [style, container],
     }),
@@ -31,18 +46,18 @@ vi.mock("@expo/ui/swift-ui/modifiers", () => {
     environment: (key: string, value: unknown) => ({ environment: [key, value] }),
     fixedSize: noop,
     font: noop,
-    foregroundStyle: noop,
+    foregroundStyle: (style: unknown) => ({ foregroundStyle: style }),
     frame: noop,
     layoutPriority: noop,
     lineLimit: noop,
     monospacedDigit: noop,
-    opacity: noop,
-    padding: noop,
+    opacity: (value: number) => ({ opacity: value }),
+    padding: (value: unknown) => ({ padding: value }),
     privacySensitive: noop,
     progressViewStyle: noop,
     resizable: noop,
     shapes: { capsule: noop, rectangle: noop, roundedRectangle: noop },
-    tint: noop,
+    tint: (value: unknown) => ({ tint: value }),
     widgetAccentedRenderingMode: noop,
     widgetURL: (url: string) => url,
   };
@@ -55,7 +70,7 @@ vi.mock("expo-widgets", () => ({
 function childrenOf(
   node: ReactNode,
   type: string,
-  property: "destination" | "modifiers" | "children" | "dateStyle" | "value",
+  property: "destination" | "modifiers" | "children" | "dateStyle" | "value" | "assetName",
 ): unknown[] {
   if (Array.isArray(node))
     return node.flatMap((child: ReactNode) => childrenOf(child, type, property));
@@ -66,11 +81,14 @@ function childrenOf(
       modifiers?: unknown[];
       dateStyle?: string;
       value?: number;
+      assetName?: string;
     }>(node)
   )
     return [];
+  const matchesType =
+    node.type === type || (typeof node.type === "function" && node.type.name === type);
   return [
-    ...(node.type === type && node.props[property] !== undefined ? [node.props[property]] : []),
+    ...(matchesType && node.props[property] !== undefined ? [node.props[property]] : []),
     ...childrenOf(node.props.children, type, property),
   ];
 }
@@ -484,4 +502,179 @@ it("renders Machine health bars, fleet counts, culprit deep links, and replaces 
     expect.arrayContaining(["MacBook Pro", "78%", "93%", "claude · Refactor tests · 6.0 GB"]),
   );
   expect(childrenOf(idleAgent, "ProgressView", "value")).toEqual([0.78, 0.93, 0.64]);
+});
+
+it("applies Gibson scene artwork, gradient background, native content margins, and semantic tints across widgets and Live Activities", () => {
+  const gibsonTheme = {
+    mode: "dark" as const,
+    light: {
+      background: "#b4c1c7",
+      backgroundEnd: "#9aacb5",
+      foreground: "#0c1a2b",
+      secondary: "#132536",
+      track: "#a3b3bc",
+      surface: "rgba(189,201,205,0.78)",
+      accent: "#003947",
+      info: "#18344c",
+      success: "#00503e",
+      warning: "#6b3800",
+      danger: "#81113d",
+      scrimTop: "rgba(180,193,199,0.56)",
+      scrimBottom: "rgba(180,193,199,0.38)",
+      sceneAsset: "WidgetSceneGibsonV4Light",
+    },
+    dark: {
+      background: "#080d1a",
+      backgroundEnd: "#122134",
+      foreground: "#ebf4ff",
+      secondary: "#afc1dc",
+      track: "#17253a",
+      surface: "rgba(18,30,48,0.72)",
+      accent: "#29e3eb",
+      info: "#a78bfa",
+      success: "#36e3a8",
+      warning: "#ffd166",
+      danger: "#ff6b8b",
+      scrimTop: "rgba(8,13,26,0.6)",
+      scrimBottom: "rgba(8,13,26,0.42)",
+      sceneAsset: "WidgetSceneGibsonV4Dark",
+    },
+  };
+
+  const overview = OverviewWidget(
+    {
+      appScheme: "t3code-dev",
+      theme: gibsonTheme,
+      activeCount: 1,
+      attentionCount: 0,
+      activities: [{ ...activeRow, headline: "Working" }],
+      activityMeta: {
+        [activeRow.deepLink]: { pr: { number: 176, state: "open", checks: "passing" } },
+      },
+    },
+    {
+      widgetFamily: "systemMedium",
+      colorScheme: "dark",
+      widgetContentMargins: { top: 14, bottom: 14, leading: 16, trailing: 16 },
+      configuration: { view: "overview" },
+    },
+  );
+  expect(childrenOf(overview, "Image", "assetName")).toContain("WidgetSceneGibsonV4Dark");
+  expect(childrenOf(overview, "Background", "modifiers")[0]).toEqual(
+    expect.arrayContaining([
+      {
+        containerBackground: [
+          {
+            type: "linearGradient",
+            colors: ["#080d1a", "#122134"],
+            startPoint: { x: 0, y: 0 },
+            endPoint: { x: 1, y: 1 },
+          },
+          "widget",
+        ],
+      },
+    ]),
+  );
+  const overviewTextModifiers = childrenOf(overview, "Text", "modifiers").flat();
+  expect(overviewTextModifiers).toContainEqual({ foregroundStyle: "#29e3eb" });
+  expect(overviewTextModifiers).toContainEqual({ foregroundStyle: "#36e3a8" });
+
+  // Accented (Home Screen Tinted) mode strips scene artwork and custom color fills.
+  const tintedOverview = OverviewWidget(
+    {
+      appScheme: "t3code-dev",
+      theme: gibsonTheme,
+      activeCount: 1,
+      attentionCount: 0,
+      activities: [{ ...activeRow, headline: "Working" }],
+    },
+    {
+      widgetFamily: "systemMedium",
+      colorScheme: "dark",
+      widgetRenderingMode: "accented",
+      configuration: { view: "overview" },
+    },
+  );
+  expect(childrenOf(tintedOverview, "Image", "assetName")).not.toContain("WidgetSceneGibsonV4Dark");
+
+  // AgentWidget and SubscriptionUsageWidget render the scene artwork and themed accents too.
+  const agent = AgentWidget(
+    {
+      appScheme: "t3code-dev",
+      theme: gibsonTheme,
+      activeCount: 1,
+      attentionCount: 0,
+      activities: [{ ...activeRow, headline: "Working" }],
+    },
+    { widgetFamily: "systemMedium", colorScheme: "dark", configuration: undefined },
+  );
+  expect(childrenOf(agent, "Image", "assetName")).toContain("WidgetSceneGibsonV4Dark");
+
+  const usageNow = Date.parse("2099-01-01T00:00:00.000Z");
+  const usage = SubscriptionUsage(
+    {
+      url: "t3code-dev://usage",
+      theme: gibsonTheme,
+      checkedAt: usageNow,
+      providers: [
+        {
+          name: "Codex",
+          detail: "",
+          expiresAt: usageNow + 60_000,
+          totalWindows: 1,
+          windows: [{ kind: "session", label: "5h", remaining: 75, reset: "2h" }],
+        },
+        {
+          name: "Claude",
+          detail: "",
+          expiresAt: usageNow + 60_000,
+          totalWindows: 1,
+          windows: [{ kind: "session", label: "5h", remaining: 60, reset: "3h" }],
+        },
+      ],
+    },
+    {
+      widgetFamily: "systemMedium",
+      colorScheme: "dark",
+      widgetRenderingMode: "fullColor",
+      configuration: {},
+    },
+  );
+  expect(childrenOf(usage, "Image", "assetName")).toContain("WidgetSceneGibsonV4Dark");
+  const usageProgressModifiers = childrenOf(usage, "ProgressView", "modifiers").flat();
+  expect(usageProgressModifiers).toContainEqual({ tint: "#29e3eb" });
+  expect(usageProgressModifiers).toContainEqual({ tint: "#a78bfa" });
+
+  // Live Activity applies themed semantic tints and falls back when luminance is reduced.
+  const live = WorkLiveActivity(
+    {
+      appScheme: "t3code-dev",
+      title: "Activity",
+      subtitle: "Work",
+      updatedAt: activeRow.updatedAt,
+      activeCount: 1,
+      activities: [{ ...activeRow, status: "Working" }],
+      theme: {
+        mode: "dark",
+        light: {
+          accent: "#003947",
+          info: "#18344c",
+          success: "#00503e",
+          warning: "#6b3800",
+          danger: "#81113d",
+        },
+        dark: {
+          accent: "#29e3eb",
+          info: "#a78bfa",
+          success: "#36e3a8",
+          warning: "#ffd166",
+          danger: "#ff6b8b",
+        },
+      },
+    },
+    { isStale: false, isLiquidGlassAvailable: false, colorScheme: "dark" },
+  );
+  expect(childrenOf(live.banner, "Text", "modifiers").flat()).toContainEqual({
+    foregroundStyle: "#29e3eb",
+  });
 });

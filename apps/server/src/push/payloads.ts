@@ -2,6 +2,7 @@ import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
   DirectHostVitals,
   DirectLiveActivityMode,
+  DirectLiveActivityTheme,
   DirectPushRegistration,
   DirectWidgetActivityMeta,
   DirectWidgetPrSummary,
@@ -186,6 +187,7 @@ export function liveActivityPayload(
     readonly runningAgentCount?: number;
     readonly runningSubagentCount?: number;
     readonly dismissalDelaySeconds?: number;
+    readonly theme?: DirectLiveActivityTheme;
   },
 ) {
   const mode = options?.mode;
@@ -242,14 +244,25 @@ export function liveActivityPayload(
       deepLink: row.deepLink,
     };
   });
-  const compact = {
-    appScheme,
+  const compact: {
+    appScheme?: string | undefined;
+    title: string;
+    subtitle: string;
+    activeCount: number;
+    runningAgentCount?: number;
+    runningSubagentCount?: number;
+    updatedAt: string;
+    theme?: DirectLiveActivityTheme;
+    activities: typeof rows;
+  } = {
+    ...(appScheme !== undefined ? { appScheme } : {}),
     title: state.title,
     subtitle: state.subtitle,
     activeCount,
     ...(runningAgentCount !== undefined ? { runningAgentCount } : {}),
     ...(runningSubagentCount !== undefined ? { runningSubagentCount } : {}),
     updatedAt: state.updatedAt,
+    ...(options?.theme ? { theme: options.theme } : {}),
     activities: rows,
   };
   const dismissalDelay = options?.dismissalDelaySeconds ?? 15;
@@ -263,7 +276,10 @@ export function liveActivityPayload(
         : { "stale-date": nowSeconds + LIVE_ACTIVITY_STALE_SECONDS }),
     },
   });
-  // Shed secondary enrichment first, then trailing rows, to stay inside APNs' 4096-byte cap.
+  // Shed optional theme and secondary enrichment first, then trailing rows, to stay inside APNs' 4096-byte cap.
+  if (Buffer.byteLength(JSON.stringify(make())) > 4096) {
+    delete compact.theme;
+  }
   if (Buffer.byteLength(JSON.stringify(make())) > 4096) {
     for (let index = 1; index < compact.activities.length; index += 1) {
       delete compact.activities[index]!.summary;

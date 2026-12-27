@@ -109,6 +109,7 @@ function IosAgentWidgetSync() {
   const locale = useLocale();
   const {
     themeMode,
+    themeIds,
     themeVariablesByAppearance,
     isReady: appearanceReady,
   } = useAppearancePreferences();
@@ -154,8 +155,11 @@ function IosAgentWidgetSync() {
     ].map((row) => `${row.environmentId}:${row.projectId}`),
   );
   const widgetTheme = useMemo(
-    () => (appearanceReady ? createWidgetTheme(themeMode, themeVariablesByAppearance) : undefined),
-    [appearanceReady, themeMode, themeVariablesByAppearance],
+    () =>
+      appearanceReady
+        ? createWidgetTheme(themeMode, themeVariablesByAppearance, themeIds)
+        : undefined,
+    [appearanceReady, themeMode, themeVariablesByAppearance, themeIds],
   );
   const hosts = useMemo(() => {
     if (hostReadings.length === 0) return [];

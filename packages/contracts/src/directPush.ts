@@ -4,9 +4,26 @@ import { EnvironmentId, IsoDateTime, ThreadId } from "./baseSchemas.ts";
 import { HostPressureLevel } from "./resourceTelemetry.ts";
 
 const Token = Schema.String.check(Schema.isPattern(/^[a-fA-F0-9]+$/), Schema.isMaxLength(1024));
+const HexColor = Schema.String.check(Schema.isPattern(/^#[\da-fA-F]{6}(?:[\da-fA-F]{2})?$/));
 
 export const DirectLiveActivityMode = Schema.Literals(["off", "running", "running_and_waiting"]);
 export type DirectLiveActivityMode = typeof DirectLiveActivityMode.Type;
+
+export const DirectLiveActivityPalette = Schema.Struct({
+  accent: HexColor,
+  info: HexColor,
+  success: HexColor,
+  warning: HexColor,
+  danger: HexColor,
+});
+export type DirectLiveActivityPalette = typeof DirectLiveActivityPalette.Type;
+
+export const DirectLiveActivityTheme = Schema.Struct({
+  mode: Schema.Literals(["light", "dark", "system"]),
+  light: DirectLiveActivityPalette,
+  dark: DirectLiveActivityPalette,
+});
+export type DirectLiveActivityTheme = typeof DirectLiveActivityTheme.Type;
 
 export const DirectPushRegistration = Schema.Struct({
   deviceId: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
@@ -21,6 +38,7 @@ export const DirectPushRegistration = Schema.Struct({
   liveActivitiesEnabled: Schema.Boolean,
   // Optional so saved records and older apps decode without migration.
   liveActivityMode: Schema.optionalKey(DirectLiveActivityMode),
+  liveActivityTheme: Schema.optionalKey(DirectLiveActivityTheme),
   notifyOnCompletion: Schema.optionalKey(Schema.Boolean),
   notifyOnFailure: Schema.optionalKey(Schema.Boolean),
   notifyOnPrChecks: Schema.optionalKey(Schema.Boolean),

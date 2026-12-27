@@ -16,11 +16,15 @@ import {
   resizable,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
+import type { DirectLiveActivityTheme } from "@t3tools/contracts/directPush";
 import { createLiveActivity, type LiveActivityComponent } from "expo-widgets";
 import type { ReactElement } from "react";
 import type { AgentActivityProps } from "../AgentActivity";
 
-export type WorkLiveActivityProps = AgentActivityProps & { readonly appScheme?: string };
+export type WorkLiveActivityProps = AgentActivityProps & {
+  readonly appScheme?: string;
+  readonly theme?: DirectLiveActivityTheme;
+};
 
 export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
   props,
@@ -118,51 +122,35 @@ export const WorkLiveActivity: LiveActivityComponent<WorkLiveActivityProps> = (
             : phase === "stale"
               ? "clock.arrow.circlepath"
               : "circle.dashed";
-  const dark = environment.colorScheme !== "light";
+  const appearance = environment.colorScheme === "light" ? "light" : "dark";
+  const dark = appearance === "dark";
   const muted =
     environment.isLuminanceReduced ||
     environment.widgetRenderingMode === "accented" ||
     environment.widgetRenderingMode === "vibrant";
+  const themePalette = !muted ? props.theme?.[appearance] : undefined;
   const tint =
     muted || phase === "stale"
       ? "secondary"
       : phase === "waiting_for_approval"
-        ? dark
-          ? "#fbbf24"
-          : "#b45309"
+        ? (themePalette?.warning ?? (dark ? "#fbbf24" : "#b45309"))
         : phase === "waiting_for_input"
-          ? dark
-            ? "#c4b5fd"
-            : "#6d28d9"
+          ? (themePalette?.info ?? (dark ? "#c4b5fd" : "#6d28d9"))
           : phase === "failed"
-            ? dark
-              ? "#f87171"
-              : "#dc2626"
+            ? (themePalette?.danger ?? (dark ? "#f87171" : "#dc2626"))
             : phase === "completed"
-              ? dark
-                ? "#34d399"
-                : "#047857"
-              : dark
-                ? "#60a5fa"
-                : "#2563eb";
+              ? (themePalette?.success ?? (dark ? "#34d399" : "#047857"))
+              : (themePalette?.accent ?? (dark ? "#60a5fa" : "#2563eb"));
   const prTint =
     !heroPr || muted
       ? "secondary"
       : heroPr.state === "merged"
-        ? dark
-          ? "#c4b5fd"
-          : "#6d28d9"
+        ? (themePalette?.info ?? (dark ? "#c4b5fd" : "#6d28d9"))
         : heroPr.checks === "failing"
-          ? dark
-            ? "#f87171"
-            : "#dc2626"
+          ? (themePalette?.danger ?? (dark ? "#f87171" : "#dc2626"))
           : heroPr.checks === "passing"
-            ? dark
-              ? "#34d399"
-              : "#047857"
-            : dark
-              ? "#60a5fa"
-              : "#2563eb";
+            ? (themePalette?.success ?? (dark ? "#34d399" : "#047857"))
+            : (themePalette?.accent ?? (dark ? "#60a5fa" : "#2563eb"));
 
   const destinationFor = (path: string | undefined) =>
     !stale && path?.startsWith("/threads/") && !path.includes("?") && !path.includes("#")
