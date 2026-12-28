@@ -231,6 +231,8 @@ import {
   isBufferedProviderNotification,
   isDelegatedResultItem,
   isLaunchCompletion,
+  isPullRequestNotice,
+  isPullRequestNoticeItem,
   isUnreadSteer,
   isUndeliveredMailboxSteer,
 } from "./NotificationMailbox.ts";
@@ -1483,6 +1485,25 @@ function monitorPullRequestStamps(
 ): ReadonlyArray<MonitorPullRequestStamp> {
   if (source?.kind !== "monitor" || source.pullRequest === undefined) return [];
   return [source.pullRequest, ...(source.otherPullRequests ?? [])];
+}
+
+/** Whether earlier news on one of these pull requests still waits, so newer news must not pass it. */
+function hasQueuedPullRequestWake(
+  projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">,
+  source: OrchestrationV2Notification["source"] | undefined,
+): boolean {
+  const stamps = monitorPullRequestStamps(source);
+  if (stamps.length === 0) return false;
+  const queued = new Set(
+    projection.runs.filter((run) => run.status === "queued").map((run) => run.userMessageId),
+  );
+  return projection.messages.some(
+    (message) =>
+      queued.has(message.id) &&
+      monitorPullRequestStamps(message.notification?.source).some((earlier) =>
+        stamps.some((stamp) => threadPullRequestKeysEqual(earlier, stamp)),
+      ),
+  );
 }
 
 function isStalePullRequestWatchStamp(
@@ -3291,9 +3312,32 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         storedQueuedRun !== undefined &&
         isStalePullRequestWatchWake(projection, storedQueuedRun)
       ) {
-        yield* writeSystemEvents(
-          queuedRunCancellationEvents(projection, storedQueuedRun, yield* DateTime.now),
-        );
+        const staleRun = storedQueuedRun;
+        const now = yield* DateTime.now;
+        yield* writeSystemEvents([
+          ...queuedRunCancellationEvents(projection, staleRun, now),
+          // A wake steered and never read brought its prompt item along when it was requeued.
+          ...projection.turnItems.flatMap((item) =>
+            item.runId === staleRun.id && item.status === "pending"
+              ? [
+                  {
+                    type: "turn-item.updated" as const,
+                    threadId,
+                    runId: staleRun.id,
+                    ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
+                    providerInstanceId: staleRun.providerInstanceId,
+                    occurredAt: now,
+                    payload: {
+                      ...item,
+                      status: "cancelled" as const,
+                      completedAt: now,
+                      updatedAt: now,
+                    },
+                  },
+                ]
+              : [],
+          ),
+        ]);
         projection = yield* readCommandProjection(threadId, recentRuns);
         storedQueuedRun = nextQueuedRun(projection);
       }
@@ -4621,9 +4665,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         continue;
       }
       const firstSteer = firstSteers.get(message.id);
-      // Stop drops user steers. An unread launch result joins the held queue instead.
+      // Stop drops user steers and pull request news. An unread launch result joins the held queue.
       if (
-        item.type === "user_message" &&
+        (item.type === "user_message" || isPullRequestNoticeItem(item)) &&
         (yield* projectionStore.hasRunInterruptRequest(threadId, run.id))
       ) {
         const now = yield* DateTime.now;
@@ -4637,6 +4681,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             occurredAt: now,
             payload: { ...item, status: "cancelled" as const, completedAt: now, updatedAt: now },
           },
+        ]);
+        // The user wrote the steer, so only they need telling that it may be lost.
+        if (item.type !== "user_message") continue;
+        yield* writeSystemEvents([
           {
             type: "turn-item.updated",
             threadId,
@@ -4690,7 +4738,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         messageId: message.id,
         steerFollowUpOfRunId: run.id,
         steerFollowUpAfterRunOrdinal: afterRunOrdinal,
-        ...(message.followsThreadSelection === true || isLaunchCompletion(message)
+        ...(message.followsThreadSelection === true ||
+        isLaunchCompletion(message) ||
+        isPullRequestNotice(message)
           ? {}
           : { modelSelection: steer?.modelSelection ?? run.modelSelection }),
         text: message.text,
@@ -6997,6 +7047,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                       ...(existing.endedWatch && {
                         headSha: existing.endedWatch.headSha,
                         failedChecks: existing.endedWatch.failedChecks,
+                        ...(existing.endedWatch.failedResults !== undefined && {
+                          failedResults: existing.endedWatch.failedResults,
+                        }),
                         passed: existing.endedWatch.passed,
                         passedChecks: existing.endedWatch.passedChecks,
                         conflicting: existing.endedWatch.conflicting,
@@ -8405,7 +8458,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         const awaitingReceipt =
           messageInput.providerTurnId !== null &&
           session.reportsSteerAcceptance &&
-          (message.notification === undefined || isLaunchCompletion(message));
+          (message.notification === undefined ||
+            isLaunchCompletion(message) ||
+            isPullRequestNotice(message));
         const turnItem: OrchestrationV2TurnItem = {
           createdBy: input.createdBy,
           creationSource: input.creationSource,
@@ -9909,11 +9964,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
     // Deliver background results under the thread lock. Never interrupt or restart a turn for one.
     const noticeKind = command.notification?.source.kind;
+    const pullRequestNotice = isPullRequestNotice(command);
     const goalNotice =
-      command.creationSource === "server" &&
-      (noticeKind === "command" ||
-        (command.notification?.source.kind === "monitor" &&
-          command.notification.source.pullRequest !== undefined));
+      (command.creationSource === "server" && noticeKind === "command") || pullRequestNotice;
     if (
       !freshContext &&
       // A steer follow-up was declined by the active turn; steering it again loses it.
@@ -9937,12 +9990,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const activeMessage = projection.messages.find(
         (message) => message.id === active?.userMessageId,
       );
+      const goalActive = providerThread?.goal?.status === "active";
+      // Outside a goal, a notice joins only a turn that takes it as is and confirms reading it.
+      const needsReceipt = launchNotice || (pullRequestNotice && !goalActive);
       if (
         active !== undefined &&
         activeTurn !== undefined &&
         providerThread?.providerSessionId != null &&
-        (!goalNotice || providerThread.goal?.status === "active") &&
-        (!launchNotice ||
+        (!goalNotice || goalActive || pullRequestNotice) &&
+        !(needsReceipt && hasQueuedPullRequestWake(projection, command.notification?.source)) &&
+        (!needsReceipt ||
           unattendedSteerAllowed(
             projection,
             active.id,
@@ -9958,8 +10015,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           Option.isSome(session) &&
           session.value.providerSession.capabilities.turns.supportsActiveSteering &&
           session.value.providerSession.capabilities.turns.activeSteeringInterruptsTools !== true &&
-          // Only a steer receipt proves the model read a launch notice; elsewhere it queues.
-          (!launchNotice || session.value.reportsSteerAcceptance) &&
+          // Only a steer receipt proves the model read such a notice; elsewhere it queues.
+          (!needsReceipt || session.value.reportsSteerAcceptance) &&
           !(yield* stopReachedRun(command, command.threadId, active.id))
         ) {
           dispatchMode = { type: "steer_active", targetRunId: active.id };
@@ -10210,7 +10267,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           cause: `Thread ${command.threadId} has a pending merge-back transfer; queued merge-back consumption is not implemented yet.`,
         });
       }
-      if (notification?.source.kind === "monitor" && notification.source.approvalBatch) {
+      if (
+        // A requeued steer keeps its own message, whose prompt item moves with it.
+        command.steerFollowUpOfRunId === undefined &&
+        notification?.source.kind === "monitor" &&
+        notification.source.approvalBatch
+      ) {
         const combined = extendQueuedApproval(projection, notification.source);
         if (
           combined &&

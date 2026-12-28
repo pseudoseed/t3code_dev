@@ -39,7 +39,11 @@ import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.
 import { UsageLimitResetFallback } from "../usage/UsageLimitSources.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
-import { isDelegatedResultItem, isLaunchNoticeItem } from "./NotificationMailbox.ts";
+import {
+  isDelegatedResultItem,
+  isLaunchNoticeItem,
+  isPullRequestNoticeItem,
+} from "./NotificationMailbox.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { makeProviderFailureTurnItem } from "@t3tools/provider-core/server/failure";
@@ -1023,8 +1027,9 @@ export const layer: Layer.Layer<
                 item.runId !== input.event.runId ||
                 item.status === status ||
                 (item.status !== "pending" && item.status !== "completed") ||
-                // A launch notice the provider dropped unread stays pending so it is requeued.
-                (status === "cancelled" && isLaunchNoticeItem(item))
+                // A notice the provider dropped unread stays pending so it is requeued.
+                (status === "cancelled" &&
+                  (isLaunchNoticeItem(item) || isPullRequestNoticeItem(item)))
               ) {
                 return [];
               }

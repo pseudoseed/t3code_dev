@@ -278,6 +278,7 @@ export interface ProviderChangeRequestStat {
 
 export interface ProviderChangeRequestDetail extends ProviderChangeRequest {
   readonly maintainerCanModify?: boolean;
+  readonly conflictSuspected?: boolean;
   readonly headSha?: string | null;
   readonly body: string;
   readonly changedFiles: number;

@@ -111,6 +111,122 @@ describe("Spec: Steering & Completion Races", () => {
     );
   }
 
+  const pullRequestWake = (summary: string, approval?: { readonly headSha: string }) =>
+    Thread.queue(caller, summary, {
+      createdBy: "agent",
+      creationSource: "server",
+      notification: {
+        source: {
+          kind: "monitor",
+          pullRequest: {
+            host: "github.com",
+            repository: "pingdotgg/t3code",
+            number: 7,
+            // The test clock's start, which is when `Thread.watchPr` below begins its watch.
+            watchStartedAt: "1970-01-01T00:00:00.000Z",
+            headSha: approval?.headSha ?? null,
+          },
+          ...(approval && { approvalBatch: { total: 1, lines: [`  - ${summary}`] } }),
+        },
+        outcome: "failed",
+        summary,
+      },
+    });
+
+  it.effect("[fork #180] steers a pull request wake into an ordinary turn", () =>
+    receipts(
+      Story.runningTurn(caller, "coordinate"),
+      Story.when(pullRequestWake("checks failed")),
+      Story.call(Provider.steerTurn, {
+        threadId: caller,
+        text: "checks failed",
+        requeuedIfUnread: true,
+      }),
+      Story.succeed(Provider.steerTurn),
+      Story.emit(Provider.steerUpdated(caller, { status: "completed" })),
+      Story.emit(Provider.turnCompleted(caller)),
+      Story.runs(caller, ["completed"]),
+    ),
+  );
+
+  it.effect("sends a pull request wake the model never read as the next turn", () =>
+    receipts(
+      Story.runningTurn(caller, "coordinate"),
+      Story.when(Thread.watchPr(caller, 7)),
+      Story.when(pullRequestWake("checks failed")),
+      Story.call(Provider.steerTurn, { threadId: caller }),
+      Story.succeed(Provider.steerTurn),
+      Story.emit(Provider.steerUpdated(caller, { status: "cancelled" })),
+      Story.emit(Provider.turnCompleted(caller)),
+      Story.advance("1 second"),
+      Story.turnStarts(caller, "checks failed"),
+      Story.emit(Provider.turnCompleted(caller)),
+      Story.runs(caller, ["completed", "completed"]),
+    ),
+  );
+
+  // Nothing watches this pull request, so a requeued wake is outdated when its turn comes.
+  for (const ending of ["turn end", "Stop"] as const) {
+    it.effect(`closes an unread, outdated pull request wake after ${ending}`, () =>
+      receipts(
+        Story.runningTurn(caller, "coordinate"),
+        Story.when(pullRequestWake("checks failed")),
+        Story.call(Provider.steerTurn, { threadId: caller }),
+        Story.succeed(Provider.steerTurn),
+        Story.emit(Provider.steerUpdated(caller, { status: "cancelled" })),
+        Story.projection(caller, (p) => {
+          assert.equal(p.turnItems.find((item) => item.type === "notification")?.status, "pending");
+        }),
+        ...(ending === "Stop"
+          ? [Story.when(Thread.stop(caller)), Story.turnInterrupts(caller)]
+          : [Story.emit(Provider.turnCompleted(caller))]),
+        Story.advance("1 second"),
+        Story.runs(caller, ending === "Stop" ? ["interrupted"] : ["completed", "cancelled"]),
+        Story.projection(caller, (p) => {
+          assert.deepEqual(
+            p.turnItems.filter((item) => item.status === "pending"),
+            [],
+          );
+        }),
+      ),
+    );
+  }
+
+  it.effect("leaves no unread item when a later approval wake queued behind a steered one", () =>
+    receipts(
+      Story.runningTurn(caller, "coordinate"),
+      Story.when(Thread.watchPr(caller, 7)),
+      Story.when(pullRequestWake("deploy", { headSha: "aaaaaaaaaa" })),
+      Story.call(Provider.steerTurn, { threadId: caller }),
+      Story.succeed(Provider.steerTurn),
+      Story.emit(Provider.userInputRequest(caller, { id: "question" })),
+      Story.when(pullRequestWake("release", { headSha: "aaaaaaaaaa" })),
+      Story.runs(caller, ["running", "queued"]),
+      Story.emit(Provider.steerUpdated(caller, { status: "cancelled" })),
+      Story.emit(Provider.turnCompleted(caller)),
+      Story.advance("1 second"),
+      Story.projection(caller, (p) => {
+        assert.deepEqual(
+          p.turnItems.filter((item) => item.status === "pending"),
+          [],
+        );
+      }),
+    ),
+  );
+
+  it.effect("keeps pull request wakes in order behind one that had to queue", () =>
+    receipts(
+      Story.when(Thread.create(caller)),
+      Story.when(Thread.send(caller, "coordinate")),
+      Story.call(Provider.startTurn, { threadId: caller }),
+      Story.when(pullRequestWake("checks failed")),
+      Story.succeed(Provider.startTurn),
+      Story.emit(Provider.turnRunning(caller)),
+      Story.when(pullRequestWake("checks passed")),
+      Story.runs(caller, ["running", "queued", "queued"]),
+    ),
+  );
+
   it.effect("never interrupts tools to report a launch completion", () => {
     const interrupting = Story.make({
       name: "interrupting-steer",
@@ -124,8 +240,8 @@ describe("Spec: Steering & Completion Races", () => {
     });
     return interrupting(
       Story.runningTurn(caller, "coordinate"),
-      Story.when(launchNotice("completed")),
-      Story.runs(caller, ["running", "queued"]),
+      Story.when(launchNotice("completed"), pullRequestWake("checks failed")),
+      Story.runs(caller, ["running", "queued", "queued"]),
     );
   });
 

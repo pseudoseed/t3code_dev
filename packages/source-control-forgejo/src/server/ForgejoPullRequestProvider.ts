@@ -615,6 +615,9 @@ export const make = Effect.gen(function* () {
       return {
         ...summary,
         ...(autoMergeEnabled === undefined ? {} : { autoMergeEnabled }),
+        ...(summary.state === "open" && !summary.isDraft && pr.mergeable === false
+          ? { conflictSuspected: true }
+          : {}),
         headSha: pr.head.sha,
         mergeCommitSha: pr.merge_commit_sha || null,
         mergedBy: forgejoActor(pr.merged_by),
