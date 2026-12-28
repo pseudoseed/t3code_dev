@@ -1,12 +1,11 @@
 import { isGibsonThemeId } from "@t3tools/shared/gibsonTheme";
-import { BUILT_IN_THEMES, type ThemeAppearance } from "@t3tools/shared/themePalettes";
+import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
 import { Image } from "expo-image";
 import { useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 
 import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
 import { useNativeLayoutMetrics } from "../native/native-layout-metrics";
-import { GibsonBackdropLayers } from "./GibsonBackdropLayers";
 import { resolveThemeSceneFrame } from "./themeBackdropLayout";
 import { themeScene } from "./themeScenes";
 import { usePaneRole } from "./ui/Pane";
@@ -14,7 +13,6 @@ import { usePaneRole } from "./ui/Pane";
 /** What the active theme draws behind the app: a gradient, a scene or nothing. */
 function useThemeBackdrop(): {
   readonly themeId: string;
-  readonly appearance: ThemeAppearance;
   readonly gradient: ViewStyle | undefined;
   readonly scene: number | undefined;
   /** Over the backdrop in the columns beside the chat, so they stand apart from it. */
@@ -25,7 +23,6 @@ function useThemeBackdrop(): {
   const stops = theme?.backdrop?.[themeAppearance];
   return {
     themeId,
-    appearance: themeAppearance,
     // Straight down, so equally tall columns side by side read as one gradient.
     gradient:
       stops === undefined
@@ -60,19 +57,13 @@ export function ThemeBackdrop(props: {
   /** Horizontal insets reserved by adjacent split columns when this backdrop spans beneath them. */
   readonly horizontalInsets?: { readonly left: number; readonly right: number };
 }) {
-  const { themeId, appearance, gradient, scene, panelTint } = useThemeBackdrop();
+  const { themeId, gradient, scene, panelTint } = useThemeBackdrop();
   const role = usePaneRole();
   const panel = role === "sidebar" || role === "inspector";
   return (
     <View pointerEvents="none" className={props.className} style={gradient}>
       {scene === undefined ? null : (
-        <ThemeScene
-          source={scene}
-          themeId={themeId}
-          appearance={appearance}
-          animate={!panel}
-          horizontalInsets={props.horizontalInsets}
-        />
+        <ThemeScene source={scene} themeId={themeId} horizontalInsets={props.horizontalInsets} />
       )}
       {panel && panelTint !== undefined ? (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: panelTint }]} />
@@ -88,8 +79,6 @@ export function ThemeBackdrop(props: {
 function ThemeScene(props: {
   readonly source: number;
   readonly themeId: string;
-  readonly appearance: ThemeAppearance;
-  readonly animate: boolean;
   readonly horizontalInsets?: { readonly left: number; readonly right: number };
 }) {
   // After an iPad rotation, React Native's dimensions still hold the previous orientation's.
@@ -131,7 +120,8 @@ function ThemeScene(props: {
         frame.current?.measureInWindow((x, y) => setOrigin({ x, y }));
       }}
     >
-      <View
+      <Image
+        source={props.source}
         style={{
           position: "absolute",
           width: sceneFrame.width,
@@ -141,17 +131,7 @@ function ThemeScene(props: {
           ...(sceneFrame.right !== undefined ? { right: sceneFrame.right } : {}),
           ...(sceneFrame.bottom !== undefined ? { bottom: sceneFrame.bottom } : {}),
         }}
-      >
-        <Image source={props.source} style={StyleSheet.absoluteFill} />
-        {props.animate && gibson ? (
-          <GibsonBackdropLayers
-            themeId={props.themeId}
-            appearance={props.appearance}
-            width={sceneFrame.width}
-            height={sceneFrame.height}
-          />
-        ) : null}
-      </View>
+      />
     </View>
   );
 }

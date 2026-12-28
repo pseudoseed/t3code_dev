@@ -4,6 +4,7 @@ import { View, type ColorValue } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { usePaneRole } from "../components/ui/Pane";
 import { ThemeBackdrop } from "../components/ThemeBackdrop";
+import { ThemeBackdropHostContext } from "../components/ThemeBackdropHost";
 import { NativeColumnLayoutMetricsContext } from "./native-layout-metrics";
 import type { NativeLayoutMetrics } from "../lib/reserved-regions";
 import { NativeLayoutObserver } from "./NativeLayoutObserver";
@@ -36,6 +37,7 @@ export function NativeColumnContent(props: {
     !props.primary && !inspector && props.insetHorizontally !== false && metrics
       ? { left: metrics.safeArea.left, right: metrics.safeArea.right }
       : undefined;
+  const providesBackdrop = props.backgroundColor === undefined;
   return (
     <View
       className={props.primary || inspector ? "flex-1 bg-drawer" : "flex-1 bg-screen"}
@@ -43,25 +45,27 @@ export function NativeColumnContent(props: {
         props.backgroundColor === undefined ? undefined : { backgroundColor: props.backgroundColor }
       }
     >
-      {props.backgroundColor === undefined ? (
+      {providesBackdrop ? (
         <ThemeBackdrop className="absolute inset-0" horizontalInsets={backdropInsets} />
       ) : null}
-      <SafeAreaProvider style={{ flex: 1 }}>
-        <SafeAreaView
-          edges={props.insetHorizontally === false ? [] : ["left", "right"]}
-          style={{ flex: 1 }}
-        >
-          {/* Observe the inset body. UIKit can reserve other columns in its safe area. */}
-          <View style={{ flex: 1 }}>
-            <NativeLayoutObserver onChange={onMetrics} />
-            <NativeColumnLayoutMetricsContext value={metrics}>
-              <HeaderHeightContext value={metrics?.safeArea.top ?? undefined}>
-                {props.children}
-              </HeaderHeightContext>
-            </NativeColumnLayoutMetricsContext>
-          </View>
-        </SafeAreaView>
-      </SafeAreaProvider>
+      <ThemeBackdropHostContext value={providesBackdrop}>
+        <SafeAreaProvider style={{ flex: 1 }}>
+          <SafeAreaView
+            edges={props.insetHorizontally === false ? [] : ["left", "right"]}
+            style={{ flex: 1 }}
+          >
+            {/* Observe the inset body. UIKit can reserve other columns in its safe area. */}
+            <View style={{ flex: 1 }}>
+              <NativeLayoutObserver onChange={onMetrics} />
+              <NativeColumnLayoutMetricsContext value={metrics}>
+                <HeaderHeightContext value={metrics?.safeArea.top ?? undefined}>
+                  {props.children}
+                </HeaderHeightContext>
+              </NativeColumnLayoutMetricsContext>
+            </View>
+          </SafeAreaView>
+        </SafeAreaProvider>
+      </ThemeBackdropHostContext>
     </View>
   );
 }

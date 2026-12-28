@@ -164,6 +164,7 @@ import { useDeviceType, useNativeColumnLayoutMetrics } from "../../native/native
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { cn } from "../../lib/cn";
 import { ThemeBackdrop } from "../../components/ThemeBackdrop";
+import { useHasHostThemeBackdrop } from "../../components/ThemeBackdropHost";
 import { usePaneRole } from "../../components/ui/Pane";
 import { collectProviderUsageLimits } from "@t3tools/shared/usageLimits";
 import type { ComposerEditorHandle } from "../../components/ComposerEditor";
@@ -585,6 +586,7 @@ function ThreadDetailBody(
   },
 ) {
   const inspectorPane = usePaneRole() === "inspector";
+  const hasHostBackdrop = useHasHostThemeBackdrop();
   const gt = useGT();
   const messages = useMessages();
   const formattingLocale = useFormattingLocale();
@@ -1940,13 +1942,15 @@ function ThreadDetailBody(
           onTouchEnd={handleFeedTouchEnd}
           onTouchCancel={handleFeedTouchCancel}
         >
-          <ThemeBackdrop
-            className={
-              Platform.OS === "android"
-                ? "absolute inset-0 bg-thread-canvas"
-                : cn("absolute inset-0", inspectorPane ? "bg-drawer" : "bg-screen")
-            }
-          />
+          {hasHostBackdrop ? null : (
+            <ThemeBackdrop
+              className={
+                Platform.OS === "android"
+                  ? "absolute inset-0 bg-thread-canvas"
+                  : cn("absolute inset-0", inspectorPane ? "bg-drawer" : "bg-screen")
+              }
+            />
+          )}
           <RenderErrorBoundary
             key={selectedThreadKey}
             resetKeys={[props.threadCwd]}
