@@ -3077,6 +3077,7 @@ html:is(
         animation:
           gibson-catch 12.8s steps(1, end) infinite,
           gibson-hop 12.8s ease-in-out infinite;
+        animation-play-state: var(--gibson-composer-play-state, running);
       }
 
       [data-chat-composer-form]::after {
@@ -3087,8 +3088,13 @@ html:is(
         background-position: var(--gibson-disk) bottom;
         opacity: 0;
         animation: gibson-disk 12.8s linear infinite;
+        animation-play-state: var(--gibson-composer-play-state, running);
       }
     }
+  }
+
+  [inert] {
+    --gibson-composer-play-state: paused;
   }
 }
 

@@ -5,15 +5,18 @@ import {
   GIBSON_TOWER_LIGHT_TIMINGS,
   resolveGibsonBackdropPlan,
 } from "@t3tools/shared/gibsonTheme";
-import { useSyncExternalStore, type CSSProperties } from "react";
+import { use, useSyncExternalStore, type CSSProperties } from "react";
 
 import { useTheme } from "../../hooks/useTheme";
+import { isWindowInView, subscribeWindowInView } from "../../lib/documentActivity";
+import { useOwnerWindow } from "../../lib/ownerWindow";
 import {
   getThemePreviewAppearance,
   resolveThemeHalf,
   subscribeToThemePreview,
 } from "../../themePalette";
 import { gibsonTowerLightUrls } from "../../themeScenes";
+import { HiddenThreadContext } from "./backgroundThread";
 
 function readPreviewActive(): boolean {
   return getThemePreviewAppearance() !== null;
@@ -21,6 +24,13 @@ function readPreviewActive(): boolean {
 
 export function GibsonBackdrop() {
   const { theme, themeHalves, resolvedTheme } = useTheme();
+  const hiddenThread = use(HiddenThreadContext);
+  const ownerWindow = useOwnerWindow();
+  const windowInView = useSyncExternalStore(
+    (listener) => subscribeWindowInView(listener, ownerWindow),
+    () => isWindowInView(ownerWindow),
+    () => true,
+  );
   const previewActive = useSyncExternalStore(
     subscribeToThemePreview,
     readPreviewActive,
@@ -32,7 +42,7 @@ export function GibsonBackdrop() {
   const plan = resolveGibsonBackdropPlan({
     themeId: activeThemeId,
     isPanel: false,
-    appActive: true,
+    appActive: !hiddenThread && windowInView,
     reducedMotion: false,
   });
   if (!plan) return null;
