@@ -245,12 +245,12 @@ export function evaluatePullRequestWatch(
   // What passed before a hold is not news on the first read, or when an older version saw it.
   let passedEarlier = watch.headSha === null && held.length > 0;
   const failedBefore = failedChecks;
-  const resultsBefore = failedResults ?? {};
+  const resultsBefore = new Map(Object.entries(failedResults ?? {}));
   // A read can miss the pending state between two failures; only the result tells them apart.
   const failedAgain = (check: PullRequestCheck) =>
     check.resultId !== undefined &&
-    resultsBefore[check.name] !== undefined &&
-    resultsBefore[check.name] !== check.resultId;
+    resultsBefore.has(check.name) &&
+    resultsBefore.get(check.name) !== check.resultId;
   const newlyFailed = failed.filter(
     (check) => !failedBefore.includes(check.name) || failedAgain(check),
   );
@@ -268,9 +268,10 @@ export function evaluatePullRequestWatch(
       changes.push({ kind: "checks-failed", failed: newlyFailed });
     }
     failedChecks = failed.map((check) => check.name);
-    const results = failed.flatMap((check) =>
-      check.resultId === undefined ? [] : [[check.name, check.resultId] as const],
-    );
+    const results = failed.flatMap((check) => {
+      const resultId = check.resultId ?? resultsBefore.get(check.name);
+      return resultId === undefined ? [] : [[check.name, resultId] as const];
+    });
     failedResults = results.length > 0 ? Object.fromEntries(results) : undefined;
 
     // Even the first read can find blocked CI. Runs on one head can appear in separate reads.

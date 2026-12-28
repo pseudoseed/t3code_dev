@@ -111,7 +111,7 @@ describe("Spec: Steering & Completion Races", () => {
     );
   }
 
-  const pullRequestWake = (summary: string) =>
+  const pullRequestWake = (summary: string, approval?: { readonly headSha: string }) =>
     Thread.queue(caller, summary, {
       createdBy: "agent",
       creationSource: "server",
@@ -124,8 +124,9 @@ describe("Spec: Steering & Completion Races", () => {
             number: 7,
             // The test clock's start, which is when `Thread.watchPr` below begins its watch.
             watchStartedAt: "1970-01-01T00:00:00.000Z",
-            headSha: null,
+            headSha: approval?.headSha ?? null,
           },
+          ...(approval && { approvalBatch: { total: 1, lines: [`  - ${summary}`] } }),
         },
         outcome: "failed",
         summary,
@@ -190,6 +191,28 @@ describe("Spec: Steering & Completion Races", () => {
       ),
     );
   }
+
+  it.effect("leaves no unread item when a later approval wake queued behind a steered one", () =>
+    receipts(
+      Story.runningTurn(caller, "coordinate"),
+      Story.when(Thread.watchPr(caller, 7)),
+      Story.when(pullRequestWake("deploy", { headSha: "aaaaaaaaaa" })),
+      Story.call(Provider.steerTurn, { threadId: caller }),
+      Story.succeed(Provider.steerTurn),
+      Story.emit(Provider.userInputRequest(caller, { id: "question" })),
+      Story.when(pullRequestWake("release", { headSha: "aaaaaaaaaa" })),
+      Story.runs(caller, ["running", "queued"]),
+      Story.emit(Provider.steerUpdated(caller, { status: "cancelled" })),
+      Story.emit(Provider.turnCompleted(caller)),
+      Story.advance("1 second"),
+      Story.projection(caller, (p) => {
+        assert.deepEqual(
+          p.turnItems.filter((item) => item.status === "pending"),
+          [],
+        );
+      }),
+    ),
+  );
 
   it.effect("keeps pull request wakes in order behind one that had to queue", () =>
     receipts(

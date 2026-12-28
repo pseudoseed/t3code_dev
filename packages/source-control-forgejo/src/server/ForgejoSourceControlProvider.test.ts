@@ -367,6 +367,7 @@ it.effect.each([
       assert.strictEqual(list.items.length, 1);
       assert.strictEqual(detail.headSha, "head");
       assert.strictEqual(detail.conflictSuspected, title === "Conflicted" ? true : undefined);
+      assert.strictEqual(detail.checks[0]?.resultId, "4");
       assert.deepStrictEqual(detail.labels, [
         { name: "bug", color: "ee0701", description: "Something is broken" },
         { name: "triage", color: "c5def5", description: null },
@@ -396,7 +397,16 @@ it.effect.each([
                 response = pr.user;
                 break;
               case "repos/maria/project/statuses/head":
-                response = [];
+                response = [
+                  {
+                    id: 4,
+                    context: "ci",
+                    status: "failure",
+                    description: null,
+                    target_url: null,
+                    updated_at: "2026-09-16T00:00:00Z",
+                  },
+                ];
                 break;
               case "repos/maria/project/branches/main":
                 response = { name: "main", protected: false };

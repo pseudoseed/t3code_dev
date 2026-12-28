@@ -10267,7 +10267,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           cause: `Thread ${command.threadId} has a pending merge-back transfer; queued merge-back consumption is not implemented yet.`,
         });
       }
-      if (notification?.source.kind === "monitor" && notification.source.approvalBatch) {
+      if (
+        // A requeued steer keeps its own message, whose prompt item moves with it.
+        command.steerFollowUpOfRunId === undefined &&
+        notification?.source.kind === "monitor" &&
+        notification.source.approvalBatch
+      ) {
         const combined = extendQueuedApproval(projection, notification.source);
         if (
           combined &&

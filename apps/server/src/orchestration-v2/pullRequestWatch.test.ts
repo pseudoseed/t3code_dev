@@ -835,7 +835,19 @@ describe("evaluatePullRequestWatch", () => {
       again.changes.map((change) => change.kind),
       ["checks-failed"],
     );
-    assert.deepEqual(evaluatePullRequestWatch(again.next, failing("4"), noRemarks).changes, []);
+    // A read without the ID keeps the last one, so the next failure still shows.
+    const unidentified = evaluatePullRequestWatch(
+      again.next,
+      detail({ checks: [check("test", "failure")] }),
+      noRemarks,
+    );
+    assert.deepEqual(unidentified.changes, []);
+    assert.deepEqual(
+      evaluatePullRequestWatch(unidentified.next, failing("6"), noRemarks).changes.map(
+        (change) => change.kind,
+      ),
+      ["checks-failed"],
+    );
   });
 
   it("reports passed once more for a check that shows up already passed where none is required", () => {
