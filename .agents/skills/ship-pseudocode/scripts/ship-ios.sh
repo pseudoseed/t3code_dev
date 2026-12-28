@@ -60,11 +60,14 @@ AUTH=(
 # The team is passed on the command line, not left to the generated project.
 # Expo writes appleTeamId onto the app target only, so the share extension and
 # the widgets target archive without one and fail to sign.
+# PROJECT_ROOT uses pwd -P so /tmp worktrees do not break expo-widgets Metro resolution.
 echo "Archiving"
 xcodebuild -workspace "ios/$APP.xcworkspace" -scheme "$APP" \
   -configuration Release -destination "generic/platform=iOS" \
   -archivePath "build/$APP.xcarchive" \
-  DEVELOPMENT_TEAM="$T3CODE_IOS_TEAM_ID" "${AUTH[@]}" archive
+  DEVELOPMENT_TEAM="$T3CODE_IOS_TEAM_ID" \
+  PROJECT_ROOT="$(pwd -P)" \
+  "${AUTH[@]}" archive
 
 ARCHIVED=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' \
   "build/$APP.xcarchive/Info.plist")
