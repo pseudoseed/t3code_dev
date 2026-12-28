@@ -1,12 +1,16 @@
+import { useIsFocused } from "@react-navigation/native";
 import {
-  GIBSON_COMPOSER_CYCLE_MS,
+  createGibsonBurstScheduler,
+  GIBSON_COMPOSER_BURST_END,
+  GIBSON_COMPOSER_BURST_MS,
   GIBSON_DISK_KEYFRAMES,
   GIBSON_HOP_KEYFRAMES,
   GIBSON_PATCH_FRAMES,
   resolveGibsonComposerStrip,
+  type GibsonBurstScheduler,
 } from "@t3tools/shared/gibsonTheme";
 import { Image } from "expo-image";
-import { useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import Animated, {
   cancelAnimation,
@@ -14,12 +18,12 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withRepeat,
   withTiming,
 } from "react-native-reanimated";
 
 import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
 import { useAppActive } from "../lib/appState";
+import { NativeWorkspaceTabActivityContext } from "../native/v5-workspace-context";
 import { GIBSON_COMPOSER_SPRITES } from "./themeScenes";
 
 const STRIP_HEIGHT = 44;
@@ -45,42 +49,78 @@ function patchColWorklet(progress: number): number {
   return col;
 }
 
-export function GibsonComposerStrip(props: { readonly visible: boolean }) {
+export function GibsonComposerStrip(props: {
+  readonly visible: boolean;
+  readonly burstTrigger?: number;
+}) {
   const { themeId, themeAppearance } = useAppearancePreferences();
   const appActive = useAppActive();
+  const screenFocused = useIsFocused();
+  const tabActivity = use(NativeWorkspaceTabActivityContext);
+  const tabActive = tabActivity === null ? true : tabActivity.active && !tabActivity.headerOnly;
   const reducedMotion = useReducedMotion();
   const [measuredWidth, setMeasuredWidth] = useState(360);
   const composerWidth = useSharedValue(360);
   const clock = useSharedValue(0);
+  const schedulerRef = useRef<GibsonBurstScheduler | null>(null);
+  const lastTriggerRef = useRef(props.burstTrigger ?? 0);
 
   const strip = resolveGibsonComposerStrip({
     themeId,
     visible: props.visible,
     composerWidth: measuredWidth,
     appActive,
+    screenActive: screenFocused && tabActive,
     reducedMotion,
   });
   const active = strip.rendered;
   const shouldAnimate = strip.animate;
   const showBanner = strip.showBanner;
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Synchronize native Reanimated loop with app foreground and Reduce Motion state.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Run finite disk-catch bursts with idle pauses so iOS pauses CADisplayLink between bursts.
   useEffect(() => {
     if (!shouldAnimate) {
+      schedulerRef.current = null;
       cancelAnimation(clock);
       clock.set(0);
       return;
     }
-    clock.set(0);
-    clock.set(
-      withRepeat(
-        withTiming(1, { duration: GIBSON_COMPOSER_CYCLE_MS, easing: Easing.linear }),
-        -1,
-        false,
-      ),
-    );
-    return () => cancelAnimation(clock);
+
+    const scheduler = createGibsonBurstScheduler({
+      onStartBurst: () => {
+        clock.set(0);
+        clock.set(
+          withTiming(GIBSON_COMPOSER_BURST_END, {
+            duration: GIBSON_COMPOSER_BURST_MS,
+            easing: Easing.linear,
+          }),
+        );
+      },
+      onStop: () => {
+        cancelAnimation(clock);
+        clock.set(0);
+      },
+      schedule: (fn, delayMs) => {
+        const timer = setTimeout(fn, delayMs);
+        return () => clearTimeout(timer);
+      },
+    });
+    schedulerRef.current = scheduler;
+    scheduler.start();
+
+    return () => {
+      schedulerRef.current = null;
+      scheduler.stop();
+    };
   }, [clock, shouldAnimate]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Trigger a disk-catch burst immediately on send while Patch is resting.
+  useEffect(() => {
+    const next = props.burstTrigger ?? 0;
+    if (next === lastTriggerRef.current) return;
+    lastTriggerRef.current = next;
+    if (shouldAnimate) schedulerRef.current?.triggerIfIdle();
+  }, [props.burstTrigger, shouldAnimate]);
 
   const patchSpriteStyle = useAnimatedStyle(() => {
     const col = shouldAnimate ? patchColWorklet(clock.get()) : 0;

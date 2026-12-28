@@ -15,8 +15,66 @@ export const GIBSON_SCENE_SIZE = {
   height: 1536,
 } as const;
 
-export const GIBSON_COMPOSER_CYCLE_MS = 12_800;
+const GIBSON_COMPOSER_CYCLE_MS = 12_800;
+export const GIBSON_COMPOSER_BURST_END = 0.41;
+export const GIBSON_COMPOSER_BURST_MS = Math.round(
+  GIBSON_COMPOSER_CYCLE_MS * GIBSON_COMPOSER_BURST_END,
+);
+export const GIBSON_COMPOSER_IDLE_MS = 22_000;
 const GIBSON_COMPOSER_MIN_BANNER_WIDTH = 280;
+
+export interface GibsonBurstScheduler {
+  readonly start: () => void;
+  readonly triggerIfIdle: () => void;
+  readonly stop: () => void;
+}
+
+export function createGibsonBurstScheduler(options: {
+  readonly onStartBurst: () => void;
+  readonly onStop: () => void;
+  readonly schedule: (fn: () => void, delayMs: number) => () => void;
+  readonly burstMs?: number;
+  readonly idleMs?: number;
+}): GibsonBurstScheduler {
+  const burstMs = options.burstMs ?? GIBSON_COMPOSER_BURST_MS;
+  const idleMs = options.idleMs ?? GIBSON_COMPOSER_IDLE_MS;
+  let cancelPending: (() => void) | null = null;
+  let running = false;
+  let burstActive = false;
+
+  const clearPending = () => {
+    cancelPending?.();
+    cancelPending = null;
+  };
+
+  const runBurst = () => {
+    clearPending();
+    burstActive = true;
+    options.onStartBurst();
+    cancelPending = options.schedule(() => {
+      cancelPending = null;
+      burstActive = false;
+      if (!running) return;
+      cancelPending = options.schedule(runBurst, idleMs);
+    }, burstMs);
+  };
+
+  return {
+    start() {
+      running = true;
+      runBurst();
+    },
+    triggerIfIdle() {
+      if (running && !burstActive) runBurst();
+    },
+    stop() {
+      running = false;
+      burstActive = false;
+      clearPending();
+      options.onStop();
+    },
+  };
+}
 
 export interface GibsonComposerStripState {
   readonly rendered: boolean;
@@ -30,12 +88,14 @@ export function resolveGibsonComposerStrip(options: {
   readonly composerWidth: number;
   readonly appActive: boolean;
   readonly reducedMotion: boolean;
+  readonly screenActive?: boolean;
 }): GibsonComposerStripState {
   const rendered = options.visible && isGibsonThemeId(options.themeId);
   return {
     rendered,
     showBanner: rendered && options.composerWidth >= GIBSON_COMPOSER_MIN_BANNER_WIDTH,
-    animate: rendered && options.appActive && !options.reducedMotion,
+    animate:
+      rendered && options.appActive && (options.screenActive ?? true) && !options.reducedMotion,
   };
 }
 
@@ -516,8 +576,12 @@ export const GIBSON_PCB_PULSES: Readonly<
   },
 };
 
+function wrapProgress(progress: number): number {
+  return progress >= 0 && progress < 1 ? progress : ((progress % 1) + 1) % 1;
+}
+
 export function sampleGibsonPatchCol(progress: number): number {
-  const clamped = ((progress % 1) + 1) % 1;
+  const clamped = wrapProgress(progress);
   let col = 0;
   for (let i = 0; i < GIBSON_PATCH_FRAMES.length; i += 1) {
     const frame = GIBSON_PATCH_FRAMES[i]!;
@@ -533,7 +597,7 @@ export function sampleGibsonHop(progress: number): {
   readonly scaleY: number;
   readonly rotateDeg: number;
 } {
-  const t = ((progress % 1) + 1) % 1;
+  const t = wrapProgress(progress);
   for (let i = 1; i < GIBSON_HOP_KEYFRAMES.length; i += 1) {
     const prev = GIBSON_HOP_KEYFRAMES[i - 1]!;
     const next = GIBSON_HOP_KEYFRAMES[i]!;
@@ -561,7 +625,7 @@ export function sampleGibsonDisk(
   readonly scale: number;
   readonly opacity: number;
 } {
-  const t = ((progress % 1) + 1) % 1;
+  const t = wrapProgress(progress);
   for (let i = 1; i < GIBSON_DISK_KEYFRAMES.length; i += 1) {
     const prev = GIBSON_DISK_KEYFRAMES[i - 1]!;
     const next = GIBSON_DISK_KEYFRAMES[i]!;

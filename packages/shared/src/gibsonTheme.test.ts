@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  createGibsonBurstScheduler,
+  GIBSON_COMPOSER_BURST_END,
+  GIBSON_COMPOSER_BURST_MS,
+  GIBSON_COMPOSER_IDLE_MS,
   GIBSON_DISK_KEYFRAMES,
   GIBSON_HOP_KEYFRAMES,
   GIBSON_PATCH_FRAMES,
@@ -63,6 +67,17 @@ describe("gibsonTheme", () => {
         visible: true,
         composerWidth: 360,
         appActive: false,
+        reducedMotion: false,
+      }),
+    ).toEqual({ rendered: true, showBanner: true, animate: false });
+
+    expect(
+      resolveGibsonComposerStrip({
+        themeId: "pc-gibson-95-v4",
+        visible: true,
+        composerWidth: 360,
+        appActive: true,
+        screenActive: false,
         reducedMotion: false,
       }),
     ).toEqual({ rendered: true, showBanner: true, animate: false });
@@ -179,10 +194,73 @@ describe("gibsonTheme", () => {
     expect(caught.opacity).toBe(0);
   });
 
-  it("keeps Patch hop keyframes valid across the cycle", () => {
+  it("keeps Patch hop keyframes valid across the cycle and rests cleanly at burst end", () => {
     expect(sampleGibsonHop(0)).toEqual({ translateY: 0, scaleX: 1, scaleY: 1, rotateDeg: 0 });
     expect(sampleGibsonHop(0.368).translateY).toBeLessThan(0);
+    expect(sampleGibsonHop(GIBSON_COMPOSER_BURST_END)).toEqual({
+      translateY: 0,
+      scaleX: 1,
+      scaleY: 1,
+      rotateDeg: 0,
+    });
+    expect(sampleGibsonPatchCol(GIBSON_COMPOSER_BURST_END)).toBe(0);
+    expect(sampleGibsonDisk(GIBSON_COMPOSER_BURST_END, 400).opacity).toBe(0);
     expect(sampleGibsonHop(1)).toEqual({ translateY: 0, scaleX: 1, scaleY: 1, rotateDeg: 0 });
+  });
+
+  it("schedules finite bursts with idle rests, triggers immediately on send when idle, and stops cleanly", () => {
+    const pending: { current: { readonly fn: () => void; readonly delayMs: number } | null } = {
+      current: null,
+    };
+    let starts = 0;
+    let stops = 0;
+    const scheduler = createGibsonBurstScheduler({
+      onStartBurst: () => {
+        starts += 1;
+      },
+      onStop: () => {
+        stops += 1;
+      },
+      schedule: (fn, delayMs) => {
+        const entry = { fn, delayMs };
+        pending.current = entry;
+        return () => {
+          if (pending.current === entry) pending.current = null;
+        };
+      },
+    });
+
+    scheduler.start();
+    expect(starts).toBe(1);
+    expect(pending.current?.delayMs).toBe(GIBSON_COMPOSER_BURST_MS);
+
+    // Mid-burst send triggers do not interrupt the in-flight disk.
+    scheduler.triggerIfIdle();
+    expect(starts).toBe(1);
+
+    // Completing the burst transitions into the idle rest (no second burst yet).
+    pending.current!.fn();
+    expect(starts).toBe(1);
+    expect(pending.current?.delayMs).toBe(GIBSON_COMPOSER_IDLE_MS);
+
+    // Completing the idle wait fires the next periodic burst.
+    pending.current!.fn();
+    expect(starts).toBe(2);
+    expect(pending.current?.delayMs).toBe(GIBSON_COMPOSER_BURST_MS);
+
+    // Once that burst finishes and rests, a send trigger starts immediately and resets the cooldown.
+    pending.current!.fn();
+    expect(pending.current?.delayMs).toBe(GIBSON_COMPOSER_IDLE_MS);
+    scheduler.triggerIfIdle();
+    expect(starts).toBe(3);
+    expect(pending.current?.delayMs).toBe(GIBSON_COMPOSER_BURST_MS);
+
+    // Stopping cancels pending timers and blocks further triggers.
+    scheduler.stop();
+    expect(stops).toBe(1);
+    expect(pending.current).toBeNull();
+    scheduler.triggerIfIdle();
+    expect(starts).toBe(3);
   });
 
   it("projects V4 and PCB traces onto the floor of the 2304x1536 scene", () => {

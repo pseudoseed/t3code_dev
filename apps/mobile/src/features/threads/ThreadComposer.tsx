@@ -115,6 +115,7 @@ import { fileRoutePathSegments } from "../files/filePath";
 import { ComposerActionButton, ComposerInlineControl } from "../../components/ComposerToolbar";
 import { formatTokens } from "@t3tools/shared/usageFormat";
 import { ComposerModelControl } from "../../components/ComposerModelControl";
+import { isGibsonThemeId } from "@t3tools/shared/gibsonTheme";
 import { GibsonComposerStrip } from "../../components/GibsonComposerStrip";
 import {
   composerStripAttachments,
@@ -310,7 +311,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const messages = useMessages();
   const project = useProject(scopeProjectRef(props.environmentId, props.selectedThread.projectId));
   const projects = useProjects();
-  const { themeVariables: materialTheme } = useAppearancePreferences();
+  const { themeId, themeVariables: materialTheme } = useAppearancePreferences();
   const composerPanel = materialTheme["--color-composer-panel"];
   const navigation = useNavigation();
   const foregroundColor = useUniwindTheme()["--color-foreground"];
@@ -320,6 +321,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const { rowRef, rowHeight } = props;
   const acceptedSuggestionRef = useRef<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
+  const [sendBurstCount, setSendBurstCount] = useState(0);
   const settingsRoutePresentedRef = useRef(false);
   const settingsSheetPresentation = useThreadSettingsSheetPresentation({
     editorRef: inputRef,
@@ -847,6 +849,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     }
     if (sent.value === null) return;
     noteMessageSent(draftAtSend.text);
+    if (isGibsonThemeId(themeId)) setSendBurstCount((count) => count + 1);
     if (isSkillReloadCommand(draftAtSend.text) && props.projectCwd) {
       void refreshProviders({
         environmentId: props.environmentId,
@@ -1097,6 +1100,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
         ) : null}
 
         <GibsonComposerStrip
+          burstTrigger={sendBurstCount}
           visible={
             !showsCommandMenu &&
             !showDictationLevel &&
