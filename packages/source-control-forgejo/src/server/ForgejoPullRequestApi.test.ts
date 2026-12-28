@@ -310,7 +310,7 @@ layer("reads the conversation", (it) => {
         activity.reviewThreads.map((thread) => thread.comments.length),
         [2, 1],
       );
-      // The id addresses a line, which is what a reply is placed back on.
+      // The id addresses a line, which is what a reply is looked up by.
       assert.strictEqual(activity.reviewThreads[0]?.id, "12:src/app.ts");
       assert.deepStrictEqual(
         activity.commits.map((commit) => commit.messageHeadline),
@@ -391,20 +391,111 @@ layer("acts on a change request", (it) => {
     }),
   );
 
-  it.effect("replies on the line the conversation belongs to", () =>
+  const reviewed = (
+    comments: ReadonlyArray<{ readonly review: number; readonly [field: string]: unknown }>,
+  ) => ({
+    ...Object.fromEntries(
+      comments.map(({ review }) => [
+        `/repos/acme/web/pulls/7/reviews/${review}/comments`,
+        comments
+          .filter((comment) => comment.review === review)
+          .map((comment) => ({ path: "src/app.ts", ...comment })),
+      ]),
+    ),
+    "/repos/acme/web/pulls/7/reviews?page=1&limit=50": comments.map(({ review }) => ({
+      id: review,
+      state: "COMMENT",
+    })),
+    "/repos/acme/web/pulls/7/reviews": [],
+  });
+
+  it.effect.each([
+    {
+      name: "the review that opened it, not an earlier split reply",
+      threadId: "147:src/app.ts",
+      comments: [
+        { review: 21, id: 31, position: 147 },
+        { review: 22, id: 32, position: 147 },
+      ],
+      review: 21,
+      place: { new_position: 147 },
+    },
+    {
+      name: "the review still open when an older one on that line is resolved",
+      threadId: "12:src/app.ts",
+      comments: [
+        {
+          review: 21,
+          id: 31,
+          position: 12,
+          extra_lines_count: 3,
+          resolver: { login: "hubot" },
+        },
+        { review: 21, id: 32, position: 12 },
+        { review: 22, id: 33, position: 12 },
+      ],
+      review: 22,
+      place: { new_position: 12 },
+    },
+    {
+      name: "a range of removed lines",
+      threadId: "9:src/app.ts",
+      comments: [{ review: 21, id: 31, position: 0, original_position: 9, extra_lines_count: 3 }],
+      review: 21,
+      place: { old_position: 9, extra_lines_count: 3 },
+    },
+  ])("replies inside $name", ({ threadId, comments, review, place }) =>
     Effect.gen(function* () {
-      routes({ "/repos/acme/web/pulls/7/reviews": {} });
+      routes(reviewed(comments));
       const api = yield* ForgejoPullRequestApi.ForgejoPullRequestApi;
-      yield* api.replyToThread({
-        ...target,
-        number: 7,
-        threadId: "12:src/app.ts",
-        body: "done",
+      yield* api.replyToThread({ ...target, number: 7, threadId, body: "done" });
+      const call = mockedRequest.mock.calls.at(-1)?.[0];
+      assert.strictEqual(call?.method, "POST");
+      assert.strictEqual(call?.path, `/repos/acme/web/pulls/7/reviews/${review}/comments`);
+      assert.deepStrictEqual(sentBody(), { path: "src/app.ts", body: "done", ...place });
+    }),
+  );
+
+  it.effect("replies with a review of its own where the host cannot add to one", () =>
+    Effect.gen(function* () {
+      routes(reviewed([{ review: 21, id: 31, position: 12 }]));
+      const answer = mockedRequest.getMockImplementation();
+      mockedRequest.mockImplementation((input) =>
+        answer === undefined || (input.method === "POST" && input.path.endsWith("/comments"))
+          ? Effect.fail(
+              new ForgejoTransportError({
+                operation: input.operation,
+                detail: "Method Not Allowed",
+                status: 405,
+              }),
+            )
+          : answer(input),
+      );
+      mockedRequest.mockClear();
+      const api = yield* ForgejoPullRequestApi.ForgejoPullRequestApi;
+      yield* api.replyToThread({ ...target, number: 7, threadId: "12:src/app.ts", body: "done" });
+      assert.deepStrictEqual(
+        mockedRequest.mock.calls.flatMap(([input]) => (input.method === "POST" ? input.path : [])),
+        ["/repos/acme/web/pulls/7/reviews/21/comments", "/repos/acme/web/pulls/7/reviews"],
+      );
+      assert.deepStrictEqual(sentBody(), {
+        event: "COMMENT",
+        body: "",
+        comments: [{ path: "src/app.ts", body: "done", new_position: 12 }],
       });
-      const body = sentBody();
-      assert.deepStrictEqual(body.comments, [
-        { path: "src/app.ts", body: "done", new_position: 12 },
-      ]);
+    }),
+  );
+
+  it.effect("posts nothing when the conversation is gone", () =>
+    Effect.gen(function* () {
+      routes(reviewed([{ review: 21, id: 31, position: 40 }]));
+      mockedRequest.mockClear();
+      const api = yield* ForgejoPullRequestApi.ForgejoPullRequestApi;
+      const error = yield* Effect.flip(
+        api.replyToThread({ ...target, number: 7, threadId: "12:src/app.ts", body: "done" }),
+      );
+      assert.include(error.detail, "no longer on the pull request");
+      assert.ok(mockedRequest.mock.calls.every(([input]) => input.method === "GET"));
     }),
   );
 

@@ -40,6 +40,7 @@ import {
   forgejoChangeRequest,
   forgejoActor,
   forgejoComment,
+  forgejoConversationRoots,
   forgejoReview,
   forgejoReviewComment,
   forgejoReviewThread,
@@ -669,11 +670,21 @@ export const make = Effect.gen(function* () {
             readArray(
               { ...input, path: `${pullPath(input)}/reviews/${review.id}/comments` },
               ForgejoReviewComment,
+            ).pipe(
+              Effect.map((rows) =>
+                rows.map((comment) => ({ ...comment, pull_request_review_id: review.id })),
+              ),
             ),
           { concurrency: 4 },
         );
-        const allInline = reviewComments.flat();
+        // A reply sits in the review it answers, so review order is not the order of writing.
+        const allInline = reviewComments.flat().toSorted((a, b) => a.id - b.id);
         const inline = allInline.slice(0, 500);
+        const openThreadIds = new Set(
+          forgejoConversationRoots(allInline)
+            .filter((comment) => comment.resolver === null)
+            .map(ForgejoPullRequestApi.reviewCommentThreadId),
+        );
         const entries = [
           ...comments.items.map((comment) => ({
             comment: forgejoComment(comment),
@@ -724,6 +735,7 @@ export const make = Effect.gen(function* () {
                 threads.set(id, {
                   ...thread,
                   id,
+                  isResolved: !openThreadIds.has(id),
                   comments: [...(existing?.comments ?? []), entry],
                 });
                 return threads;
