@@ -861,6 +861,8 @@ export function forgejoChecks(
           ? (URL.parse(status.target_url, pullRequestUrl)?.href ?? null)
           : null,
         status: forgejoCheckStatus(status.status),
+        // Forgejo numbers a commit's statuses from 1, so this is unique only within one commit.
+        ...(status.id === undefined ? {} : { resultId: String(status.id) }),
       },
     })),
   );

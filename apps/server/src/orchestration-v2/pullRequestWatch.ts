@@ -26,6 +26,8 @@ import * as Schema from "effect/Schema";
 export const PULL_REQUEST_WATCH_WAKE_LIMIT = 10;
 /** How long a head may go without any check before the agent is told none reported. */
 export const PULL_REQUEST_WATCH_NO_CHECKS_MS = 15 * 60_000;
+/** Two reads can land inside one conflict check on the host, so a suspicion must outlast it. */
+const PULL_REQUEST_WATCH_CONFLICT_CONFIRM_MS = 60_000;
 const LISTED_ITEMS = 10;
 const SNIPPET_LENGTH = 200;
 
@@ -210,6 +212,8 @@ export function evaluatePullRequestWatch(
     | "author"
     | "rebaseRequired"
     | "mergeQueueRemoval"
+    | "conflictSuspected"
+    | "observedAt"
   >,
   remarks: ReadonlyArray<PullRequestComment> | null,
   now: number,
@@ -222,6 +226,7 @@ export function evaluatePullRequestWatch(
 
   // Hosts can return no checks on read failure; preserve prior state.
   let failedChecks = headMoved ? [] : watch.failedChecks;
+  let failedResults = headMoved ? undefined : watch.failedResults;
   let passed = headMoved ? false : watch.passed;
   let passedChecks = headMoved ? [] : watch.passedChecks;
   let owedChecks = headMoved ? [] : (watch.owedChecks ?? []);
@@ -240,7 +245,15 @@ export function evaluatePullRequestWatch(
   // What passed before a hold is not news on the first read, or when an older version saw it.
   let passedEarlier = watch.headSha === null && held.length > 0;
   const failedBefore = failedChecks;
-  const newlyFailed = failed.filter((check) => !failedBefore.includes(check.name));
+  const resultsBefore = failedResults ?? {};
+  // A read can miss the pending state between two failures; only the result tells them apart.
+  const failedAgain = (check: PullRequestCheck) =>
+    check.resultId !== undefined &&
+    resultsBefore[check.name] !== undefined &&
+    resultsBefore[check.name] !== check.resultId;
+  const newlyFailed = failed.filter(
+    (check) => !failedBefore.includes(check.name) || failedAgain(check),
+  );
   let toldFailed = false;
   if (checks.length > 0) {
     // A run awaiting approval waits on a person, like a review, so only running checks count.
@@ -255,6 +268,10 @@ export function evaluatePullRequestWatch(
       changes.push({ kind: "checks-failed", failed: newlyFailed });
     }
     failedChecks = failed.map((check) => check.name);
+    const results = failed.flatMap((check) =>
+      check.resultId === undefined ? [] : [[check.name, check.resultId] as const],
+    );
+    failedResults = results.length > 0 ? Object.fromEntries(results) : undefined;
 
     // Even the first read can find blocked CI. Runs on one head can appear in separate reads.
     const awaitingNow = new Set<string>();
@@ -454,7 +471,19 @@ export function evaluatePullRequestWatch(
 
   // Like a failed check, a conflict or rebase a push did not resolve is news for the new head.
   const toldConflict = !headMoved && watch.conflicting;
-  if (watch.awaitingBaseline !== "all" && detail.mergeability === "conflicting" && !toldConflict) {
+  const readAt = detail.observedAt ?? now;
+  const conflictSuspectedAt =
+    detail.conflictSuspected === true && !toldConflict
+      ? ((headMoved ? undefined : watch.conflictSuspectedAt) ??
+        DateTime.formatIso(DateTime.makeUnsafe(readAt)))
+      : undefined;
+  const conflictConfirmed =
+    conflictSuspectedAt !== undefined &&
+    readAt - Date.parse(conflictSuspectedAt) >= PULL_REQUEST_WATCH_CONFLICT_CONFIRM_MS;
+  if (
+    conflictConfirmed ||
+    (watch.awaitingBaseline !== "all" && detail.mergeability === "conflicting" && !toldConflict)
+  ) {
     changes.push({ kind: "conflicting" });
   }
   const toldRebase = !headMoved && watch.rebaseRequired === true;
@@ -464,7 +493,9 @@ export function evaluatePullRequestWatch(
   const rebaseRequired = detail.rebaseRequired ?? (headMoved ? undefined : watch.rebaseRequired);
   // "unknown" is a host still computing after a push; only a clean answer clears a conflict.
   const conflicting =
-    detail.mergeability === "unknown" ? toldConflict : detail.mergeability === "conflicting";
+    detail.mergeability === "unknown"
+      ? toldConflict || conflictConfirmed
+      : detail.mergeability === "conflicting";
 
   // The queue's checks run on a commit of its own, so its head can stay green after the queue
   // drops it. After the first read, IDs avoid comparing the server clock with the host clock.
@@ -492,6 +523,7 @@ export function evaluatePullRequestWatch(
       startedAt: watch.startedAt,
       headSha,
       failedChecks,
+      ...(failedResults !== undefined && { failedResults }),
       passed,
       passedChecks,
       owedChecks,
@@ -501,6 +533,7 @@ export function evaluatePullRequestWatch(
       ...(reviewCommentDigests !== undefined && { reviewCommentDigests }),
       ...(reportedPreMergeFailures !== undefined && { reportedPreMergeFailures }),
       conflicting,
+      ...(conflictSuspectedAt !== undefined && !conflictConfirmed && { conflictSuspectedAt }),
       rebaseRequired,
       mergeQueueRemovalId,
       wakes,

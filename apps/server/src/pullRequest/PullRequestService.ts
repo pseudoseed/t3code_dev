@@ -2539,6 +2539,9 @@ const make = Effect.gen(function* () {
             ...(changeRequest.rebaseRequired === undefined
               ? {}
               : { rebaseRequired: changeRequest.rebaseRequired }),
+            ...(changeRequest.conflictSuspected === undefined
+              ? {}
+              : { conflictSuspected: changeRequest.conflictSuspected }),
             additions: changeRequest.additions,
             deletions: changeRequest.deletions,
             changedFiles: changeRequest.changedFiles,

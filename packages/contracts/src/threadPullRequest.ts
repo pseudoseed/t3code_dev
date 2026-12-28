@@ -90,6 +90,8 @@ export const ThreadPullRequestWatch = Schema.Struct({
   requestedAt: Schema.optional(IsoDateTime),
   headSha: Schema.NullOr(TrimmedNonEmptyString),
   failedChecks: Schema.Array(TrimmedNonEmptyString),
+  /** The result last reported for each failed check, by name, where the host identifies results. */
+  failedResults: Schema.optional(Schema.Record(Schema.String, Schema.String)),
   passed: Schema.Boolean,
   passedChecks: Schema.Array(TrimmedNonEmptyString).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),
@@ -114,6 +116,8 @@ export const ThreadPullRequestWatch = Schema.Struct({
     Schema.Struct({ remarkId: TrimmedNonEmptyString, digest: TrimmedNonEmptyString }),
   ),
   conflicting: Schema.Boolean,
+  /** When this head was first read with an unconfirmed conflict. */
+  conflictSuspectedAt: Schema.optional(IsoDateTime),
   rebaseRequired: Schema.optional(Schema.Boolean),
   /** Last removal seen; null after an empty read, absent before the first read. */
   mergeQueueRemovalId: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),

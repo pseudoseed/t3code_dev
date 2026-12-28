@@ -819,6 +819,25 @@ describe("evaluatePullRequestWatch", () => {
   });
 
   // A check that started and finished between reads left the agent waiting on a watch that never woke.
+  it("reports a second failure of one check when no read saw it rerun", () => {
+    const failing = (resultId: string) =>
+      detail({ checks: [{ ...check("test", "failure"), resultId }] });
+    // A watch saved before results were identified learns this one without news.
+    const learned = evaluatePullRequestWatch(
+      watch({ headSha: "aaaaaaaaaa", failedChecks: ["test"] }),
+      failing("2"),
+      noRemarks,
+    );
+    assert.deepEqual(learned.changes, []);
+    assert.deepEqual(evaluatePullRequestWatch(learned.next, failing("2"), noRemarks).changes, []);
+    const again = evaluatePullRequestWatch(learned.next, failing("4"), noRemarks);
+    assert.deepEqual(
+      again.changes.map((change) => change.kind),
+      ["checks-failed"],
+    );
+    assert.deepEqual(evaluatePullRequestWatch(again.next, failing("4"), noRemarks).changes, []);
+  });
+
   it("reports passed once more for a check that shows up already passed where none is required", () => {
     const first = evaluatePullRequestWatch(
       watch(),
@@ -1161,6 +1180,40 @@ The guide gains a section called Failed checks.
       ).changes,
       [{ kind: "conflicting" }],
     );
+  });
+
+  it("reports a suspected conflict once, only after it outlasts the host's own check", () => {
+    const at = Date.parse(STARTED);
+    const read = (from: ThreadPullRequestWatch, seconds: number, overrides: Partial<Detail> = {}) =>
+      evaluate(
+        from,
+        detail({
+          mergeability: "unknown",
+          conflictSuspected: true,
+          observedAt: at + seconds * 1_000,
+          ...overrides,
+        }),
+        noRemarks,
+        at + seconds * 1_000,
+      );
+    const first = read(watch({ awaitingBaseline: "all" }), 0);
+    assert.deepEqual(first.changes, []);
+    const early = read(first.next, 30);
+    assert.deepEqual(early.changes, []);
+    const confirmed = read(early.next, 60);
+    assert.deepEqual(confirmed.changes, [{ kind: "conflicting" }]);
+    assert.deepEqual(read(confirmed.next, 180).changes, []);
+
+    // A push, a draft or a finished check starts the wait again.
+    for (const cleared of [
+      { headSha: "bbbbbbbbbb" },
+      { conflictSuspected: undefined },
+      { conflictSuspected: undefined, mergeability: "mergeable" as const },
+    ]) {
+      const reset = read(first.next, 120, cleared);
+      assert.deepEqual(reset.changes, []);
+      assert.deepEqual(read(reset.next, 150, { headSha: reset.next.headSha! }).changes, []);
+    }
   });
 
   it("reports each merge queue removal once while the head checks stay green", () => {

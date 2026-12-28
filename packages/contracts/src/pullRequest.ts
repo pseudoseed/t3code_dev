@@ -122,6 +122,8 @@ export const PullRequestCheck = Schema.Struct({
    * approval when that read fails, so nothing waits on it or counts it as passing.
    */
   placeholder: Schema.optional(Schema.Boolean),
+  /** Tells one result from the next under the same name on one commit. Absent where the host has none. */
+  resultId: Schema.optional(TrimmedNonEmptyString),
 });
 export type PullRequestCheck = typeof PullRequestCheck.Type;
 
@@ -726,6 +728,8 @@ export const PullRequestDetail = Schema.Struct({
   isDraft: Schema.Boolean,
   mergeability: PullRequestMergeability,
   rebaseRequired: Schema.optional(Schema.Boolean),
+  /** The host refuses a merge for a conflict or an unfinished conflict check, and cannot say which. */
+  conflictSuspected: Schema.optional(Schema.Boolean),
   additions: NonNegativeInt,
   deletions: NonNegativeInt,
   changedFiles: NonNegativeInt,

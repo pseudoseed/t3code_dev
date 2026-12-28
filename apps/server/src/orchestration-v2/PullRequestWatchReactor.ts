@@ -142,6 +142,8 @@ interface LastRead {
   readonly at: number;
   readonly fingerprint: string;
   readonly inFlight: boolean;
+  /** A rerun of a failed check changes nothing a host without fingerprints would show. */
+  readonly recheckFailed: boolean;
   readonly pendingChecks?: string;
   readonly remarksComplete: boolean;
   readonly watches: ReadonlySet<string>;
@@ -216,7 +218,9 @@ const snapshotFingerprint = ({ link }: WatchTarget) => {
 
 const checksFingerprint = (checks: PullRequestDetail["checks"]) =>
   checks
-    .map(({ name, status, required }) => JSON.stringify([name, status, required]))
+    .map(({ name, status, required, resultId }) =>
+      JSON.stringify([name, status, required, resultId]),
+    )
     .sort()
     .join("\n");
 
@@ -243,7 +247,7 @@ function planRead(
       !last.remarksComplete ||
       last.fingerprint !== group.fingerprint ||
       now - last.at >= QUIET_REREAD_MS;
-    return { detail: read || checksDue, activity: read };
+    return { detail: read || checksDue || last.recheckFailed, activity: read };
   }
   const activity =
     last.remarks !== fingerprint.remarks ||
@@ -270,6 +274,7 @@ function watchesEqual(left: ThreadPullRequestWatch, right: ThreadPullRequestWatc
     left.startedAt === right.startedAt &&
     left.headSha === right.headSha &&
     left.failedChecks.join("\n") === right.failedChecks.join("\n") &&
+    JSON.stringify(left.failedResults) === JSON.stringify(right.failedResults) &&
     left.passed === right.passed &&
     left.passedChecks.join("\n") === right.passedChecks.join("\n") &&
     (left.owedChecks ?? []).join("\n") === (right.owedChecks ?? []).join("\n") &&
@@ -280,6 +285,7 @@ function watchesEqual(left: ThreadPullRequestWatch, right: ThreadPullRequestWatc
     left.reportedPreMergeFailures?.remarkId === right.reportedPreMergeFailures?.remarkId &&
     left.reportedPreMergeFailures?.digest === right.reportedPreMergeFailures?.digest &&
     left.conflicting === right.conflicting &&
+    left.conflictSuspectedAt === right.conflictSuspectedAt &&
     left.rebaseRequired === right.rebaseRequired &&
     left.mergeQueueRemovalId === right.mergeQueueRemovalId &&
     left.wakes === right.wakes &&
@@ -883,6 +889,9 @@ export const makeWithSource = Effect.fn("PullRequestWatchReactor.makeWithSource"
         detail.mergeability === "unknown" ||
         running ||
         detail.checks.some((check) => check.status === "action-required" && !check.placeholder),
+      recheckFailed:
+        pullRequests.pollsChecks(detail.provider) &&
+        detail.checks.some((check) => check.status === "failure" || check.status === "cancelled"),
       ...(running &&
         pullRequests.pollsChecks(detail.provider) && {
           pendingChecks: checksFingerprint(detail.checks),

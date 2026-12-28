@@ -78,9 +78,28 @@ export function isLaunchNoticeItem(item: OrchestrationV2TurnItem) {
   );
 }
 
+/** News on a watched pull request. Unlike a launch result, Stop drops one the agent never read. */
+export function isPullRequestNotice(
+  message: Pick<OrchestrationV2ConversationMessage, "creationSource" | "notification">,
+) {
+  return (
+    message.creationSource === "server" &&
+    message.notification?.source.kind === "monitor" &&
+    message.notification.source.pullRequest !== undefined
+  );
+}
+
+export function isPullRequestNoticeItem(item: OrchestrationV2TurnItem) {
+  return (
+    item.type === "notification" &&
+    item.source.kind === "monitor" &&
+    item.source.pullRequest !== undefined
+  );
+}
+
 export function isUnreadSteer(item: OrchestrationV2TurnItem) {
   if (item.type === "notification") {
-    return isLaunchNoticeItem(item) && item.status === "pending";
+    return (isLaunchNoticeItem(item) || isPullRequestNoticeItem(item)) && item.status === "pending";
   }
   return (
     item.type === "user_message" &&

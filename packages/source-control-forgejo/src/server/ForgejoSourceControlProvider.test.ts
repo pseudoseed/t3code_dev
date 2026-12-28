@@ -312,6 +312,7 @@ it.effect("follows the Forgejo repository's delete-branch-after-merge setting", 
 
 it.effect.each([
   ["Ready", false, true, false, "mergeable"],
+  ["Conflicted", false, false, false, "unknown"],
   ["Draft", true, false, true, "unknown"],
 ] as const)(
   "reads Forgejo mergeability for %s (draft=%s, mergeable=%s) across list, summary and detail",
@@ -365,6 +366,7 @@ it.effect.each([
       const detail = yield* provider.getChangeRequest(input);
       assert.strictEqual(list.items.length, 1);
       assert.strictEqual(detail.headSha, "head");
+      assert.strictEqual(detail.conflictSuspected, title === "Conflicted" ? true : undefined);
       assert.deepStrictEqual(detail.labels, [
         { name: "bug", color: "ee0701", description: "Something is broken" },
         { name: "triage", color: "c5def5", description: null },

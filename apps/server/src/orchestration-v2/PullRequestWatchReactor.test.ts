@@ -1449,6 +1449,62 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
     return { threadId, key, watch, snapshotSyncedAt };
   });
 
+  it.effect("saves a failed check's result and a suspected conflict that are not yet news", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const { threadId, key } = yield* createWatchedThread("quiet-fields");
+      let host: Partial<PullRequestDetail> = {};
+      const reactor = yield* PullRequestWatchReactor.makeFromSource.pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            NodeServices.layer,
+            NodeCrypto.layer,
+            layerWatchSource({
+              pollsChecks: () => true,
+              detail: () =>
+                Effect.sync(() => ({
+                  ...watchedPullRequestDetail({
+                    projectId: ProjectId.make(`${threadId}-project`),
+                    number: key.number,
+                    at: "2026-10-02T12:00:00.000Z",
+                  }),
+                  ...host,
+                })),
+            }),
+          ),
+        ),
+      );
+      const failed = (resultId?: string): Partial<PullRequestDetail> => ({
+        checks: [
+          {
+            name: "lint",
+            status: "failure",
+            description: null,
+            url: null,
+            ...(resultId !== undefined && { resultId }),
+          },
+        ],
+      });
+      const sweep = Effect.fnUntraced(function* (next: Partial<PullRequestDetail>) {
+        host = next;
+        yield* TestClock.adjust("2 minutes");
+        yield* reactor.sweep;
+        const { messages } = yield* orchestrator.getThreadRecords(threadId, ["messages"]);
+        return messages.flatMap((message) => message.notification?.summary ?? []);
+      });
+      const suspected = { mergeability: "unknown" as const, conflictSuspected: true };
+      // The first read is a watch from before results had IDs.
+      assert.deepEqual(yield* sweep(failed()), []);
+      assert.deepEqual(yield* sweep(failed("2")), []);
+      assert.deepEqual(yield* sweep(failed("4")), ["#7: checks failed"]);
+      assert.deepEqual(yield* sweep({ ...failed("4"), ...suspected }), ["#7: checks failed"]);
+      assert.sameMembers(yield* sweep({ ...failed("4"), ...suspected }), [
+        "#7: checks failed",
+        "#7: merge conflict",
+      ]);
+    }),
+  );
+
   it.effect("combines new approvals behind a busy turn only for the same watched head", () =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
