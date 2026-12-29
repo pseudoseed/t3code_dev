@@ -33,6 +33,16 @@ export interface OtelEnvironment {
   readonly logs: OtelSignal;
 }
 
+/**
+ * Removes the variables that configure the server's own telemetry export, which can hold its
+ * credentials. Everything the server starts afterwards inherits an environment without them.
+ */
+export const removeServerTelemetryEnv = (env: NodeJS.ProcessEnv): void => {
+  for (const key of Object.keys(env)) {
+    if (/^(?:OTEL|T3CODE_OTLP|T3CODE_OTEL)_/i.test(key)) delete env[key];
+  }
+};
+
 const blankAsUnset = (value: string | undefined): string | undefined => {
   const trimmed = value?.trim();
   return trimmed === undefined || trimmed === "" ? undefined : trimmed;
