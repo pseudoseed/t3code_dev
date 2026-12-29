@@ -84,18 +84,23 @@ export interface ForgejoChangeRequestTarget extends ForgejoTarget {
 export function encodeThreadId(input: {
   readonly path: string;
   readonly position: number | null;
+  readonly side?: "left" | "right";
 }): string {
-  return `${input.position ?? 0}:${input.path}`;
+  const position = input.position ?? 0;
+  return `${input.side === "left" ? -position : position}:${input.path}`;
 }
 
-export function decodeThreadId(
-  threadId: string,
-): { readonly path: string; readonly position: number | null } | null {
+export function decodeThreadId(threadId: string): {
+  readonly path: string;
+  readonly position: number | null;
+  readonly side?: "left";
+} | null {
   const separator = threadId.indexOf(":");
   if (separator <= 0) return null;
   const position = Number(threadId.slice(0, separator));
   const path = threadId.slice(separator + 1);
-  if (path.length === 0 || !Number.isSafeInteger(position) || position < 0) return null;
+  if (path.length === 0 || !Number.isSafeInteger(position)) return null;
+  if (position < 0) return { path, position: -position, side: "left" };
   return { path, position: position > 0 ? position : null };
 }
 
@@ -1033,7 +1038,11 @@ const make = Effect.gen(function* () {
             {
               path: thread.path,
               body: input.body,
-              ...(thread.position === null ? {} : { new_position: thread.position }),
+              ...(thread.position === null
+                ? {}
+                : thread.side === "left"
+                  ? { old_position: thread.position }
+                  : { new_position: thread.position }),
             },
           ],
         },

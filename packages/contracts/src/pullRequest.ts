@@ -114,6 +114,8 @@ export type PullRequestCheckStatus = typeof PullRequestCheckStatus.Type;
 export const PullRequestCheck = Schema.Struct({
   name: TrimmedNonEmptyString,
   status: PullRequestCheckStatus,
+  /** Stable across reads of the same failed attempt, distinct on retry. */
+  attemptId: Schema.optional(TrimmedNonEmptyString),
   description: Schema.NullOr(Schema.String),
   url: Schema.NullOr(Schema.String),
   required: Schema.optional(Schema.Boolean),
@@ -122,8 +124,6 @@ export const PullRequestCheck = Schema.Struct({
    * approval when that read fails, so nothing waits on it or counts it as passing.
    */
   placeholder: Schema.optional(Schema.Boolean),
-  /** Tells one result from the next under the same name on one commit. Absent where the host has none. */
-  resultId: Schema.optional(TrimmedNonEmptyString),
 });
 export type PullRequestCheck = typeof PullRequestCheck.Type;
 

@@ -8,6 +8,7 @@ import {
   type PullRequestViewerPermissions,
 } from "@t3tools/contracts/pullRequest";
 import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -39,6 +40,7 @@ import {
   forgejoAutoMergeScheduled,
   forgejoChangeRequest,
   forgejoActor,
+  forgejoTeamActor,
   forgejoComment,
   forgejoReview,
   forgejoReviewComment,
@@ -122,6 +124,15 @@ const headBranchDeletable = (pr: typeof ForgejoPullRequest.Type) =>
   pr.head.repo?.permissions?.push === true && pr.head.ref !== pr.head.repo.default_branch;
 
 const decodePullRequest = decodeJsonResult(ForgejoPullRequest);
+
+const forgejoThreadId = (comment: typeof ForgejoReviewComment.Type) =>
+  ForgejoPullRequestApi.encodeThreadId({
+    path: comment.path,
+    // Only the commented side has a line; the other is 0.
+    position:
+      comment.position + comment.original_position + (comment.extra_lines_count ?? 0) || null,
+    side: comment.position === 0 ? "left" : "right",
+  });
 
 function forgejoActionSummaryFromPullRequest(
   pr: typeof ForgejoPullRequest.Type,
@@ -623,10 +634,10 @@ export const make = Effect.gen(function* () {
         mergedBy: forgejoActor(pr.merged_by),
         body: pr.body ?? "",
         changedFiles: pr.changed_files ?? 0,
-        reviewers: (pr.requested_reviewers ?? []).flatMap((user) => {
-          const actor = forgejoActor(user);
-          return actor ? [actor] : [];
-        }),
+        reviewers: [
+          ...(pr.requested_reviewers ?? []).map(forgejoActor),
+          ...(pr.requested_reviewers_teams ?? []).map(forgejoTeamActor),
+        ].filter((actor) => actor !== null),
         checks,
         baseComparison: !pr.merge_base
           ? "unknown"
@@ -714,25 +725,28 @@ export const make = Effect.gen(function* () {
           commentCount: timeline.length,
           commentsTruncated:
             comments.truncated || reviews.truncated || allInline.length > inline.length,
-          reviewThreads: [
-            ...inline
-              .reduce((threads, comment) => {
-                const thread = forgejoReviewThread(comment);
-                const id = ForgejoPullRequestApi.encodeThreadId({
-                  path: thread.path,
-                  position: thread.line,
-                });
-                const entry = byId.get(String(comment.id)) ?? forgejoReviewComment(comment);
-                const existing = threads.get(id);
-                threads.set(id, {
-                  ...thread,
-                  id,
-                  comments: [...(existing?.comments ?? []), entry],
-                });
-                return threads;
-              }, new Map<string, ReturnType<typeof forgejoReviewThread>>())
-              .values(),
-          ],
+          // A review's first comment resolves its conversation. Replies are reviews of their own, so
+          // conversations ending on the same line and side are one thread.
+          reviewThreads: Object.values(
+            Arr.groupBy(
+              reviewComments.flatMap((review) =>
+                Object.values(
+                  Arr.groupBy(
+                    review.filter((comment) => byId.has(String(comment.id))),
+                    forgejoThreadId,
+                  ),
+                ),
+              ),
+              ([first]) => forgejoThreadId(first),
+            ),
+          ).map((conversations) => ({
+            ...forgejoReviewThread(conversations[0][0]),
+            id: forgejoThreadId(conversations[0][0]),
+            isResolved: conversations.every(([first]) => first.resolver !== null),
+            comments: conversations
+              .flat()
+              .map((comment) => byId.get(String(comment.id)) ?? forgejoReviewComment(comment)),
+          })),
           commits: commits.items.map(forgejoCommit),
           reactions: forgejoReactions(reactions.items, viewer),
         };

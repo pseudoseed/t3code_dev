@@ -405,6 +405,15 @@ layer("acts on a change request", (it) => {
       assert.deepStrictEqual(body.comments, [
         { path: "src/app.ts", body: "done", new_position: 12 },
       ]);
+      yield* api.replyToThread({
+        ...target,
+        number: 7,
+        threadId: "-12:src/app.ts",
+        body: "done",
+      });
+      assert.deepStrictEqual(sentBody().comments, [
+        { path: "src/app.ts", body: "done", old_position: 12 },
+      ]);
     }),
   );
 
@@ -545,5 +554,10 @@ it("round-trips a conversation id", () => {
     path: "src/a.ts",
     position: null,
   });
+  const removedLine = { path: "src/a.ts", position: 12, side: "left" } as const;
+  assert.deepStrictEqual(
+    ForgejoPullRequestApi.decodeThreadId(ForgejoPullRequestApi.encodeThreadId(removedLine)),
+    removedLine,
+  );
   assert.strictEqual(ForgejoPullRequestApi.decodeThreadId("nope"), null);
 });
