@@ -30,7 +30,7 @@ else
       if (file === "package.json") continue;
       const dir = file.replace(/\/package\.json$/, "");
       const viteConfig = `${dir}/vite.config.ts`;
-      const viteTask = fs.existsSync(viteConfig) && /\btest:\s*\{\s*command:/.test(fs.readFileSync(viteConfig, "utf8"));
+      const viteTask = fs.existsSync(viteConfig) && /\btasks:\s*\{\s*test:/.test(fs.readFileSync(viteConfig, "utf8"));
       if (require(`./${file}`).scripts?.test || viteTask) console.log(dir);
     }'))
 fi
