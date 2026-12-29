@@ -1,11 +1,18 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
-import { EventId, MessageId, ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import {
+  EventId,
+  MessageId,
+  ProjectId,
+  ProviderThreadId,
+  RunId,
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
 import type {
   OrchestrationV2AppThread,
   OrchestrationV2Run,
 } from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -91,6 +98,35 @@ const setRun = Effect.fnUntraced(function* (
   });
 });
 
+const setBackgroundSubagent = Effect.fnUntraced(function* (threadId: ThreadId, working: boolean) {
+  const store = yield* ProjectionStore.ProjectionStoreV2;
+  const providerThreadId = ProviderThreadId.make(`provider:${threadId}`);
+  yield* store.apply({
+    type: "provider-thread.updated",
+    id: EventId.make(`event:${providerThreadId}:${working}`),
+    threadId,
+    occurredAt: now,
+    payload: {
+      id: providerThreadId,
+      driver: ProviderDriverKind.make("claudeAgent"),
+      providerInstanceId: provider,
+      providerSessionId: null,
+      appThreadId: threadId,
+      ownerNodeId: null,
+      nativeThreadRef: null,
+      nativeConversationHeadRef: null,
+      status: "idle",
+      firstRunOrdinal: 1,
+      lastRunOrdinal: 1,
+      handoffIds: [],
+      forkedFrom: null,
+      pendingBackgroundTasks: working ? [{ taskId: "task", kind: "subagent" }] : [],
+      createdAt: now,
+      updatedAt: now,
+    },
+  });
+});
+
 const sampledCounts = Effect.gen(function* () {
   yield* WorkingAgentMetrics.sample;
   return Object.fromEntries(
@@ -102,7 +138,7 @@ const sampledCounts = Effect.gen(function* () {
   );
 });
 
-it.effect("counts a working agent and its delegated child, then zero once both finish", () =>
+it.effect("counts working agents, delegated children and background subagents, then zero", () =>
   Effect.gen(function* () {
     const root = { parentThreadId: null, relationshipToParent: null };
     yield* createThread(parentId, { ...root, rootThreadId: parentId });
@@ -121,6 +157,10 @@ it.effect("counts a working agent and its delegated child, then zero once both f
     assert.deepEqual(yield* sampledCounts, { t3_working_agents: 0, t3_working_subagents: 1 });
 
     yield* setRun(childId, "completed");
+    yield* setBackgroundSubagent(parentId, true);
+    assert.deepEqual(yield* sampledCounts, { t3_working_agents: 0, t3_working_subagents: 1 });
+
+    yield* setBackgroundSubagent(parentId, false);
     assert.deepEqual(yield* sampledCounts, { t3_working_agents: 0, t3_working_subagents: 0 });
   }).pipe(
     Effect.provideService(Metric.MetricRegistry, new Map()),

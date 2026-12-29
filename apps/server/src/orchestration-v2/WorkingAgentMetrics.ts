@@ -1,4 +1,5 @@
 import { countWorkingAgentsAndSubagents } from "@t3tools/shared/agentAwareness";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
@@ -21,13 +22,16 @@ const workingSubagents = Metric.gauge("t3_working_subagents", {
 
 export const sample = Effect.gen(function* () {
   const projections = yield* ProjectionStoreV2;
-  const { threads } = yield* (
-    projections
-      .getShellSnapshot({ activityCandidatesOnly: true, location: "active" })
-      // Two samples a minute would otherwise fill the local trace file with this read's spans.
-      .pipe(Effect.withTracerEnabled(false))
+  // No run completed after now, so this reads only threads that may still be working.
+  const completedAfter = DateTime.formatIso(yield* DateTime.now);
+  // Untraced: two samples a minute would otherwise fill the local trace file.
+  const { threads } = yield* projections
+    .getAgentAwarenessSnapshot(undefined, { completedAfter })
+    .pipe(Effect.withTracerEnabled(false));
+  // The read already leaves out deleted threads.
+  const counts = countWorkingAgentsAndSubagents(
+    threads.map((thread) => ({ ...thread, deletedAt: null })),
   );
-  const counts = countWorkingAgentsAndSubagents(threads);
   yield* Metric.update(workingAgents, counts.runningAgentCount);
   yield* Metric.update(workingSubagents, counts.runningSubagentCount);
 });
@@ -40,7 +44,10 @@ export const layer = Layer.effectDiscard(
     // Parked until startup has recovered the runs a stopped server left marked as running.
     yield* forkParked(
       sample.pipe(
-        Effect.catch((cause) => Effect.logWarning("working agent metrics not sampled", { cause })),
+        // Defects included: one would otherwise end the loop and freeze the gauges.
+        Effect.catchCause((cause) =>
+          Effect.logWarning("working agent metrics not sampled", { cause }),
+        ),
         Effect.repeat(Schedule.spaced(SAMPLE_INTERVAL)),
       ),
     );
