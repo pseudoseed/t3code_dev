@@ -28,7 +28,7 @@ const OUTCOMES: ReadonlySet<OrchestrationV2Run["status"]> = new Set([
 ]);
 
 // Provider and server timestamps can disagree. Keep the outcome, not an impossible latency.
-const elapsed = (start: DateTime.Utc | null, end: DateTime.Utc | null) =>
+export const elapsed = (start: DateTime.Utc | null, end: DateTime.Utc | null) =>
   start === null || end === null || DateTime.toEpochMillis(end) < DateTime.toEpochMillis(start)
     ? undefined
     : DateTime.distance(start, end);
