@@ -19,12 +19,13 @@ const ELECTRON_IDENTITY_TOLERANCE_MS = 2_000;
 const SCRIPT_RUNTIME = /^(?:node|bun|deno)(?:\.exe)?$/;
 const PROVIDER_GROUPS = [
   [/codex/, "codex"],
-  [/claude/, "claude"],
+  // Claude Code's native install names its executable after its version.
+  [/claude|^\d+\.\d+\.\d+$/, "claude"],
   [/cursor/, "cursor"],
   [/opencode/, "opencode"],
   [/grok/, "grok"],
   [/copilot/, "copilot"],
-  [/antigravity|gemini/, "antigravity"],
+  [/antigravity|gemini|^agy(?:\.exe)?$/, "antigravity"],
 ] as const;
 
 function matchProviderGroup(label: string) {
