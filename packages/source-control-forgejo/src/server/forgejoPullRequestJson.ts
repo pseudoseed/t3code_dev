@@ -612,6 +612,17 @@ const Branch = Schema.Struct({
   sha: Schema.String,
   repo: Schema.NullOr(ForgejoRepository),
 });
+const ForgejoTeam = Schema.Struct({
+  name: Schema.optional(Schema.String),
+  organization: Schema.optional(
+    Schema.NullOr(
+      Schema.Struct({
+        username: Schema.optional(Schema.String),
+        avatar_url: Schema.optional(Schema.String),
+      }),
+    ),
+  ),
+});
 export const ForgejoPullRequest = Schema.Struct({
   number: Schema.Int,
   title: Schema.String,
@@ -640,6 +651,9 @@ export const ForgejoPullRequest = Schema.Struct({
   labels: Schema.NullOr(Schema.Array(ForgejoLabel)),
   // Forgejo emits null entries in requested_reviewers when a reviewer account cannot be resolved.
   requested_reviewers: Schema.optional(Schema.NullOr(Schema.Array(Schema.NullOr(ForgejoUser)))),
+  requested_reviewers_teams: Schema.optional(
+    Schema.NullOr(Schema.Array(Schema.NullOr(ForgejoTeam))),
+  ),
 });
 export const ForgejoTimelineEvent = Schema.Struct({ type: Schema.String });
 
@@ -680,6 +694,8 @@ export const ForgejoReviewComment = Schema.Struct({
   path: Schema.String,
   position: Schema.Int,
   original_position: Schema.Int,
+  /** Lines after the first one in a range. Gitea has no ranges. */
+  extra_lines_count: Schema.optional(Schema.Int),
   commit_id: Schema.String,
   original_commit_id: Schema.String,
   resolver: Schema.NullOr(ForgejoUser),
@@ -718,6 +734,16 @@ export function forgejoActor(
   return user?.login
     ? { login: user.login, name: user.full_name || null, avatarUrl: user.avatar_url || null }
     : null;
+}
+
+export function forgejoTeamActor(team: typeof ForgejoTeam.Type | null): PullRequestActor | null {
+  if (!team?.name) return null;
+  const org = team.organization?.username;
+  return {
+    login: org ? `${org}/${team.name}` : team.name,
+    name: team.name,
+    avatarUrl: team.organization?.avatar_url || null,
+  };
 }
 
 export function forgejoChangeRequest(pr: typeof ForgejoPullRequest.Type) {
@@ -862,7 +888,7 @@ export function forgejoChecks(
           : null,
         status: forgejoCheckStatus(status.status),
         // Forgejo numbers a commit's statuses from 1, so this is unique only within one commit.
-        ...(status.id === undefined ? {} : { resultId: String(status.id) }),
+        ...(status.id === undefined ? {} : { attemptId: String(status.id) }),
       },
     })),
   );

@@ -49,7 +49,9 @@ The host's Cloud Connect address failed DNS, TLS, connection, or timed out.
 
 ## This device can't reach Cloud Connect
 
-The issue is on the client device's network:
+If the app says **Cloud Connect did not answer in time**, Cloud Connect itself may be slow. Wait a few minutes while PseudoCode retries.
+
+If it keeps failing, or the app says **This device can't reach Cloud Connect**, check the client device's network:
 
 1. Check for captive portals or dead Wi-Fi.
 2. Temporarily disable VPNs, firewalls, ad blockers, or DNS filters (on iPhone, test turning off Wi-Fi **Connectivity Assist**).

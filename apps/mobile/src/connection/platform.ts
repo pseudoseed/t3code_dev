@@ -24,6 +24,7 @@ import * as Runtime from "../lib/runtime";
 import * as MobileStorage from "../persistence/mobile-storage";
 import { appAtomRegistry } from "../state/atom-registry";
 import { mobileApplicationActiveWakeup } from "./app-state-wakeups";
+import { appState } from "./background-activity";
 import { recordConnectionDiagnostic } from "./diagnostics";
 import * as EnvironmentOwnedDataCleanup from "./environment-owned-data-cleanup";
 import { createMobileNetworkState } from "./network-state";
@@ -91,6 +92,7 @@ const layerWakeups = Layer.effect(
       (subscription) => Effect.sync(() => subscription.remove()),
     );
     return Wakeups.ConnectionWakeups.of({
+      appState,
       changes: Stream.merge(
         Stream.merge(Stream.fromPubSub(wakeups), mobileNetworkState.networkPathChanges),
         managedRelayAccountChanges(appAtomRegistry).pipe(
