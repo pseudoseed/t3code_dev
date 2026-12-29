@@ -276,6 +276,8 @@ describe("CursorAgentSdkProcessRunner", () => {
           const unregisteredPids: Array<number> = [];
           const stoppedUnits: Array<string> = [];
           const protocolEvents: Array<string> = [];
+          const workerEnvironments: Array<NodeJS.ProcessEnv | undefined> = [];
+          const hostEnvironment = yield* HostProcess.Environment;
 
           const runner = yield* CursorAgentSdkProcessRunner.makeCursorAgentSdkProcessRunner({
             resolveLaunch: Effect.succeed({
@@ -292,8 +294,10 @@ describe("CursorAgentSdkProcessRunner", () => {
               }),
           }).pipe(
             Effect.provideService(AgentScope, {
-              wrap: ({ command, args, name }) =>
-                Effect.succeed({ command, args, unit: `unit-${name}` }),
+              wrap: ({ command, args, name, env }) => {
+                workerEnvironments.push(env);
+                return Effect.succeed({ command, args, unit: `unit-${name}` });
+              },
               oomKilled: () => Effect.succeed(false),
               stop: (unit) =>
                 Effect.sync(() => {
@@ -303,6 +307,10 @@ describe("CursorAgentSdkProcessRunner", () => {
               kill: () => Effect.succeed(false),
               controlGroups: Effect.undefined,
               clear: () => Effect.void,
+            }),
+            Effect.provideService(HostProcess.Environment, {
+              ...hostEnvironment,
+              OTEL_EXPORTER_OTLP_HEADERS: "authorization=Bearer server",
             }),
           );
 
@@ -319,6 +327,8 @@ describe("CursorAgentSdkProcessRunner", () => {
           yield* otherSession.ended!;
           assert.isTrue(session.isAlive?.());
           assert.lengthOf(registeredPids, 1);
+          assert.lengthOf(workerEnvironments, 1);
+          assert.isUndefined(workerEnvironments[0]?.OTEL_EXPORTER_OTLP_HEADERS);
           assert.deepEqual(unregisteredPids, []);
 
           const receivedDeltas: Array<string> = [];

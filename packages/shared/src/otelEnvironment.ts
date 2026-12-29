@@ -33,6 +33,20 @@ export interface OtelEnvironment {
   readonly logs: OtelSignal;
 }
 
+/** Names that configure the server's own telemetry export and can carry its credentials. */
+export const isServerTelemetryEnvKey = (key: string): boolean =>
+  /^(?:OTEL_|T3CODE_(?:OTLP|OTEL)_)/i.test(key);
+
+/**
+ * Keeps the server's telemetry settings from the agents it starts. Removed names stay as undefined
+ * because a spawn with extendEnv copies in every name the env lacks.
+ */
+export const stripServerTelemetryEnv = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => {
+  const keys = Object.keys(env).filter(isServerTelemetryEnvKey);
+  if (keys.length === 0) return env;
+  return { ...env, ...Object.fromEntries(keys.map((key) => [key, undefined])) };
+};
+
 const blankAsUnset = (value: string | undefined): string | undefined => {
   const trimmed = value?.trim();
   return trimmed === undefined || trimmed === "" ? undefined : trimmed;
