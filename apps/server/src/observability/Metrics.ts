@@ -100,6 +100,15 @@ export const runQueueWait = Metric.timer("t3_run_queue_wait", {
   description: "Time a run waited between being requested and starting.",
 });
 
+export const toolCallsTotal = Metric.counter("t3_tool_calls_total", {
+  description: "Tool calls agents finished, by type and outcome.",
+  incremental: true,
+});
+
+export const toolCallDuration = Metric.timer("t3_tool_call_duration", {
+  description: "Time an agent's tool call took, including any wait for approval.",
+});
+
 export const gitCommandsTotal = Metric.counter("t3_git_commands_total", {
   description: "Total git commands executed by the server runtime.",
   incremental: true,
