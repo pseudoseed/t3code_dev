@@ -2345,7 +2345,6 @@ it.layer(
           T3CODE_PORT: "3773",
           T3CODE_THREAD_ID: "server-thread",
           VITE_DEV_SERVER_URL: "http://localhost:5173",
-          OTEL_EXPORTER_OTLP_HEADERS: "authorization=Bearer server",
           TEST_TERMINAL_KEEP: "keep-me",
           TMUX: "/tmp/tmux-1000/default,1234,0",
           TMUX_PANE: "%3",
@@ -2357,11 +2356,7 @@ it.layer(
       yield* manager.open(
         openInput({
           terminalId: "explicit",
-          env: {
-            TMUX_PANE: "%9",
-            T3CODE_THREAD_ID: "client-thread",
-            OTEL_EXPORTER_OTLP_HEADERS: "x-team=mine",
-          },
+          env: { TMUX_PANE: "%9", T3CODE_THREAD_ID: "client-thread" },
         }),
       );
       const spawnInput = ptyAdapter.spawnInputs[0];
@@ -2373,8 +2368,6 @@ it.layer(
       expect(spawnInput.env.T3CODE_THREAD_ID).toBe("thread-1");
       expect(ptyAdapter.spawnInputs[1]?.env.T3CODE_THREAD_ID).toBe("thread-1");
       expect(spawnInput.env.VITE_DEV_SERVER_URL).toBeUndefined();
-      expect(spawnInput.env.OTEL_EXPORTER_OTLP_HEADERS).toBeUndefined();
-      expect(ptyAdapter.spawnInputs[1]?.env.OTEL_EXPORTER_OTLP_HEADERS).toBe("x-team=mine");
       expect(spawnInput.env.TEST_TERMINAL_KEEP).toBe("keep-me");
       expect(spawnInput.env.TMUX).toBeUndefined();
       expect(spawnInput.env.TMUX_PANE).toBeUndefined();

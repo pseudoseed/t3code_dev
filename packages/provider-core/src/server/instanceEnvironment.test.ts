@@ -88,34 +88,6 @@ describe("mergeProviderInstanceEnvironment", () => {
       }),
   );
 
-  it.effect(
-    "keeps the server's telemetry settings from agents unless the instance sets its own",
-    () =>
-      Effect.gen(function* () {
-        const inherited = {
-          OTEL_EXPORTER_OTLP_HEADERS: "authorization=Bearer server",
-          OTEL_EXPORTER_OTLP_ENDPOINT: "https://otlp.example.com",
-          T3CODE_OTLP_HEADERS: "authorization=Bearer server",
-          T3CODE_OTEL_SDK_DISABLED: "false",
-          T3CODE_HOME: "/home/ada/.t3",
-          PATH: "/bin",
-        };
-        const kept = { T3CODE_HOME: "/home/ada/.t3", PATH: "/bin" };
-
-        const merged = yield* mergeProviderInstanceEnvironment(undefined, inherited);
-        expect(merged).toEqual(kept);
-        // A spawn with extendEnv copies in every name the env lacks, so each must stay as undefined.
-        expect(Object.keys(merged)).toEqual(Object.keys(inherited));
-
-        expect(
-          yield* mergeProviderInstanceEnvironment(
-            [{ name: "OTEL_EXPORTER_OTLP_HEADERS", value: "x-team=mine", sensitive: true }],
-            inherited,
-          ),
-        ).toEqual({ ...kept, OTEL_EXPORTER_OTLP_HEADERS: "x-team=mine" });
-      }),
-  );
-
   const appDir = "/tmp/.mount_T3-CodXXXX";
   const systemLibraryPath = "/home/ada/lib:/home/ada/.local/lib";
   it.effect.each([

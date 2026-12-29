@@ -2,7 +2,6 @@ import type { AgentMessage, InteractionUpdate, RunResult, SteerAckOutcome } from
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import { trackAgentProcess, AgentScope } from "@t3tools/shared/AgentScope";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { stripServerTelemetryEnv } from "@t3tools/shared/otelEnvironment";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -172,7 +171,7 @@ export const makeCursorAgentSdkProcessRunner = Effect.fn("makeCursorAgentSdkProc
           Effect.mapError((cause) => toRunnerError("worker.launch", cause)),
         );
         const env: NodeJS.ProcessEnv = {
-          ...stripServerTelemetryEnv(hostEnvironment),
+          ...hostEnvironment,
           ...launch.env,
           ELECTRON_RUN_AS_NODE: "1",
         };

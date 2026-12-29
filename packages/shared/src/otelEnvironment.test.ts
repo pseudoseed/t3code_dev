@@ -227,3 +227,18 @@ describe("OtelEnvironment", () => {
     });
   });
 });
+
+describe("removeServerTelemetryEnv", () => {
+  it("deletes telemetry settings, credentials included, and keeps everything else", () => {
+    const env: NodeJS.ProcessEnv = {
+      OTEL_EXPORTER_OTLP_HEADERS: "authorization=Bearer server",
+      Otel_Resource_Attributes: "team=core",
+      T3CODE_OTLP_HEADERS: "authorization=Bearer server",
+      T3CODE_OTEL_SDK_DISABLED: "false",
+      T3CODE_HOME: "/home/ada/.t3",
+      PATH: "/bin",
+    };
+    OtelEnvironment.removeServerTelemetryEnv(env);
+    assert.deepStrictEqual(env, { T3CODE_HOME: "/home/ada/.t3", PATH: "/bin" });
+  });
+});
