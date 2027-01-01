@@ -977,16 +977,14 @@ export class VoiceInputController {
       await pendingInput;
       if (!this.isCurrent(operation.token)) return;
     }
-    const result = resolveTranscriptCommit(
-      capturedDraft,
-      this.dependencies.readDraft(),
-      transcript,
-      locale,
-    );
+    const currentDraft = this.dependencies.readDraft();
+    const result = resolveTranscriptCommit(capturedDraft, currentDraft, transcript, locale);
     if (result.kind === "stale") {
       if (retry) this.retryRecording = retry;
       this.setError(
-        msg("The draft changed while voice input was running. The transcript was not added."),
+        !currentDraft && retry
+          ? msg("The draft is gone, so the words were not added. The recording is kept.")
+          : msg("The draft changed while voice input was running. The transcript was not added."),
         "retry",
         "draft-changed",
       );
