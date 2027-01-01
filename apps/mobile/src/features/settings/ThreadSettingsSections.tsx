@@ -11,7 +11,7 @@ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScroll
 import { useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { ComponentProps } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { settingSwitch } from "@t3tools/client-runtime/scoped-switch";
@@ -40,8 +40,11 @@ export function SettingsLabsRouteScreen() {
   const insets = useSafeAreaInsets();
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const preferences = useAtomValue(mobilePreferencesAtom);
-  const boringSidebarEnabled =
-    AsyncResult.isSuccess(preferences) && preferences.value.boringSidebarEnabled === true;
+  const { environments } = useEnvironments();
+  const connected = environments.some(
+    (environment) =>
+      environment.connection.phase === "connected" && environment.serverConfig != null,
+  );
 
   // Preference load errors resolve to empty preferences, so this only waits out the first read.
   if (!AsyncResult.isSuccess(preferences))
@@ -66,29 +69,33 @@ export function SettingsLabsRouteScreen() {
             onDismiss={() => void savePreferences({ labsWarningAccepted: true })}
           />
         )}
-        <View className="gap-3">
-          <SettingsSection title={gt`Sidebar`}>
-            <SettingsSwitchRow
-              icon="folder"
-              label={gt`Boring sidebar (group by project)`}
-              value={boringSidebarEnabled}
-              onValueChange={(value) => {
-                void savePreferences({ boringSidebarEnabled: value });
-              }}
-            />
-            <SettingsSwitchRow
-              icon="paintbrush"
-              label={gt`Group color background`}
-              value={preferences.value.sidebarThreadGroupTint === true}
-              onValueChange={(value) => void savePreferences({ sidebarThreadGroupTint: value })}
-            />
-          </SettingsSection>
+        <MachineBetaSection
+          title={gt`Thread groups`}
+          icon="square.grid.2x2"
+          capability="threadGroups"
+          setting="threadGroupsEnabled"
+          description={gt`Group related threads together by long-pressing any thread.`}
+        />
+        <MachineBetaSection
+          title={gt`Delete old tool calls`}
+          icon="trash"
+          capability="deleteOldToolCalls"
+          setting="deleteOldToolCalls"
+          description={gt`Permanently delete outdated tool calls from old threads.`}
+        />
+        <MachineBetaSection
+          title={gt`Background compaction`}
+          icon="arrow.down.right.and.arrow.up.left"
+          setting="backgroundCompactionEnabled"
+          description={m(backgroundCompactionDescription)}
+        />
+        {connected ? null : (
           <Text className="px-2 text-sm text-foreground-muted">
-            {gt`Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.`}
+            {gt`Connect an environment to try its betas.`}
           </Text>
-        </View>
+        )}
         <View className="gap-3">
-          <SettingsSection title={gt`Chat`}>
+          <SettingsSection title={gt`REALLY EARLY BE WARNED`}>
             <SettingsSwitchRow
               icon="text.bubble"
               label={gt`Fold background updates`}
@@ -97,40 +104,9 @@ export function SettingsLabsRouteScreen() {
             />
           </SettingsSection>
           <Text className="px-2 text-sm text-foreground-muted">
-            {gt`Fold short subagent and pull request updates once a newer reply replaces them. Expand the work duration to see them again.`}
+            {gt`Collapse short subagent and PR updates once a newer reply arrives.`}
           </Text>
         </View>
-        <MachineBetaSection
-          title={gt`Thread groups`}
-          icon="square.grid.2x2"
-          capability="threadGroups"
-          setting="threadGroupsEnabled"
-          description={
-            Platform.OS === "ios"
-              ? gt`Long-press a thread. Choose More → Add to group, or More → Group if already grouped. Forks and agent-started threads join automatically. Subagents stay separate.`
-              : gt`Long-press a thread. Under More (then Organize if shown), choose Add to group or Move to group. Forks and agent-started threads join automatically. Subagents stay separate.`
-          }
-        />
-        <MachineBetaSection
-          title={gt`Fast worktree checkout`}
-          icon="bolt.circle"
-          capability="fastWorktreeCheckout"
-          setting="fastWorktreeCheckout"
-          description={gt`On Windows and Linux, prepares a new thread’s worktree while you type. If you don’t send, it’s deleted after five minutes. On a Mac, clones new worktrees from a cached checkout, which is deleted when you turn this off.`}
-        />
-        <MachineBetaSection
-          title={gt`Delete old tool calls`}
-          icon="trash"
-          capability="deleteOldToolCalls"
-          setting="deleteOldToolCalls"
-          description={gt`Permanently delete tool calls and reasoning after a subagent is idle for 2 days or another thread for 30 days, and long tool input and output from before a compaction after 2 days. Messages and answers stay. Runs only when the database is over 1 GiB.`}
-        />
-        <MachineBetaSection
-          title={gt`Background compaction`}
-          icon="arrow.down.right.and.arrow.up.left"
-          setting="backgroundCompactionEnabled"
-          description={m(backgroundCompactionDescription)}
-        />
       </ScrollView>
     </SettingsScreen>
   );
@@ -322,7 +298,7 @@ export function AutoSettleSettingsRows(props: {
   );
 }
 
-export function WorkingSectionSettings() {
+export function SidebarSettings() {
   const gt = useGT();
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const preferences = useAtomValue(mobilePreferencesAtom);
@@ -404,7 +380,6 @@ export function NewThreadSettingsSection() {
 }
 
 type MachineBetaSetting =
-  | "fastWorktreeCheckout"
   | "deleteOldToolCalls"
   | "threadGroupsEnabled"
   | "backgroundCompactionEnabled";
@@ -419,7 +394,7 @@ function MachineBetaSection({
 }: {
   readonly title: string;
   readonly icon: ComponentProps<typeof SettingsSwitchRow>["icon"];
-  readonly capability?: "fastWorktreeCheckout" | "deleteOldToolCalls" | "threadGroups";
+  readonly capability?: "deleteOldToolCalls" | "threadGroups";
   readonly setting: MachineBetaSetting;
   readonly description: string;
 }) {

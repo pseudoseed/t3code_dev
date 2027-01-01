@@ -242,6 +242,8 @@ class T3TerminalView(context: Context) : LinearLayout(context) {
   init {
     orientation = VERTICAL
     terminalCanvas.fontSizeSp = fontSize
+    // Hardware keys need input focus even while the soft keyboard stays closed.
+    terminalCanvas.onRequestFocus = { if (!readOnly) inputView.requestFocus() }
     terminalCanvas.onRequestKeyboard = {
       claimGrid()
       requestKeyboardFocus()

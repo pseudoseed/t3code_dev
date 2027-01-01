@@ -82,7 +82,7 @@ import {
 } from "../../state/threads.ts";
 import { launchingChatsAtom, withLaunchingThreads } from "../../state/threadOutbox.ts";
 import { Icon } from "../../ui/Icon.tsx";
-import { Pressable } from "../../ui/Pressable.tsx";
+import { Pressable, useTouchStart } from "../../ui/Pressable.tsx";
 import { ProjectFavicon } from "../../ui/ProjectFavicon.tsx";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
@@ -136,6 +136,7 @@ const ACTION_ICONS: Readonly<Record<string, string>> = {
   moveWorkspace: "folder",
   toggleSidebar: "sidebar.left",
   toggleInspector: "sidebar.right",
+  arrangeThreads: "line.3.horizontal",
 };
 
 const ROW_MIN_HEIGHT = 50;
@@ -360,6 +361,7 @@ function OpenCommandPaletteContent() {
     query.startsWith(">") ? "" : query,
     environmentLabels ? { environmentLabels } : {},
   );
+  const touchRecognizers = useTouchStart(search.holdOrder);
 
   const guestSharePermitted = useAtomValue(
     serverEnvironment.createGuestShare.permissionAtom(activeThreadRef?.environmentId ?? null),
@@ -479,6 +481,13 @@ function OpenCommandPaletteContent() {
       },
     ];
 
+    actions.push({
+      key: "arrangeThreads",
+      kind: "action",
+      title: m(msg("Arrange threads")),
+      searchTerms: ["reorder", "organize", "pin", "group", "sort"],
+      run: () => runCommand("arrangeThreads"),
+    });
     if (canToggleActiveInspector()) {
       actions.push({
         key: "toggleInspector",
@@ -919,13 +928,15 @@ function OpenCommandPaletteContent() {
             layout={{ flex: 1, height: Platform.OS === "android" ? 48 : 34 }}
           />
         </View>
-        <List
-          dataSource={dataSource}
-          renderers={renderers}
-          estimatedItemSize={ROW_MIN_HEIGHT}
-          contentPadding={{ top: 0, bottom: 8, left: 0, right: 0 }}
-          layout={{ flex: 1 }}
-        />
+        <View gestureRecognizers={touchRecognizers} layout={{ flex: 1 }}>
+          <List
+            dataSource={dataSource}
+            renderers={renderers}
+            estimatedItemSize={ROW_MIN_HEIGHT}
+            contentPadding={{ top: 0, bottom: 8, left: 0, right: 0 }}
+            layout={{ flex: 1 }}
+          />
+        </View>
       </View>
     </PaletteHandlersContext.Provider>
   );

@@ -25,7 +25,7 @@ export function DirectPushSettings() {
   const statuses = useAtomValue(directPushStatusAtom);
   const deliveries = useAtomValue(directPushDeliveryAtom);
   const { environments } = useEnvironments();
-  const [busy, setBusy] = useState(false);
+  const [pendingEnabled, setPendingEnabled] = useState<boolean | null>(null);
   if (!supportsDirectPush()) return null;
   const loaded = AsyncResult.isSuccess(preferences);
   const enabled = loaded && preferences.value.directPushEnabled === true;
@@ -46,11 +46,11 @@ export function DirectPushSettings() {
       <SettingsSwitchRow
         icon="bell.badge"
         label={gt`Use my servers`}
-        value={enabled}
-        disabled={!loaded || busy}
+        value={pendingEnabled ?? enabled}
+        disabled={!loaded || pendingEnabled !== null}
         subtitle={gt`Receive completion summaries, PR updates, and attention alerts directly from your servers.`}
         onValueChange={(value) => {
-          setBusy(true);
+          setPendingEnabled(value);
           void (async () => {
             if (value) {
               const permission = await runtime.runPromise(requestAgentNotificationPermission);
@@ -76,7 +76,7 @@ export function DirectPushSettings() {
                 gt`Check notification access in iOS Settings.`,
               ),
             )
-            .finally(() => setBusy(false));
+            .finally(() => setPendingEnabled(null));
         }}
       />
       {enabled ? (

@@ -103,6 +103,7 @@ export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean
                 : state.errorAction
             }
             errorCode={state.errorCode}
+            hasRetainedRetry={state.hasRetainedRetry}
             onRetry={() => void session.start(target)}
             onDismiss={() => session.cancel()}
           />

@@ -11,7 +11,7 @@ when you point them at a receiver yourself, as below.
 
 When **Publish agent activity** is enabled on a host, it sends project and thread titles, model
 names, activity status, and environment and thread identifiers to the Cloud Connect relay for
-[mobile notifications and live activities](./mobile-notifications.md). This is separate from
+[mobile notifications and live activities](./remote-access.md#mobile-notifications). This is separate from
 product usage data.
 
 ## Export diagnostics to your own OpenTelemetry receiver
