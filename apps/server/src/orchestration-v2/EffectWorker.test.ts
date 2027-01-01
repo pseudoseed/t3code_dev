@@ -1047,6 +1047,21 @@ it.effect("an endpoint without usage windows holds delegates for a cooldown, not
     yield* Effect.gen(function* () {
       const launches = yield* DelegateLaunches.DelegateLaunches;
       const started: string[] = [];
+      const acquire = (id: ProviderInstanceId) =>
+        launches.acquire(
+          id,
+          threadId,
+          RunAttemptId.make(id),
+          { capacity: 1, release: Effect.void },
+          "other",
+        );
+      const start = (id: ProviderInstanceId) =>
+        acquire(id).pipe(
+          Effect.flatMap((admission) => admission.valid),
+          Effect.scoped,
+          Effect.flatMap((valid) => Effect.sync(() => valid && started.push(id))),
+          Effect.forkScoped,
+        );
       for (const [{ instanceId }, reset] of [
         [endpoint, { days: 3 }],
         [cooling, { minutes: 1 }],
@@ -1066,20 +1081,14 @@ it.effect("an endpoint without usage windows holds delegates for a cooldown, not
             resetAt: DateTime.formatIso(DateTime.add(now, reset)),
           },
         });
-        yield* launches
-          .acquire(
-            instanceId,
-            threadId,
-            RunAttemptId.make(instanceId),
-            { capacity: 1, release: Effect.void },
-            "other",
-          )
-          .pipe(
-            Effect.flatMap((admission) => admission.valid),
-            Effect.scoped,
-            Effect.flatMap((valid) => Effect.sync(() => valid && started.push(instanceId))),
-            Effect.forkScoped,
-          );
+        if (instanceId === direct.instanceId) {
+          assert.deepInclude(yield* Effect.flip(acquire(instanceId)), {
+            _tag: "DelegateQuotaExceeded",
+            resetAt: DateTime.formatIso(DateTime.add(now, reset)),
+          });
+          continue;
+        }
+        yield* start(instanceId);
       }
       yield* TestClock.adjust(1_999);
       assert.deepEqual(started, []);
@@ -1090,6 +1099,8 @@ it.effect("an endpoint without usage windows holds delegates for a cooldown, not
       yield* TestClock.adjust(1);
       assert.deepEqual(started, ["endpoint", "cooling"]);
       yield* TestClock.adjust(3 * 86_400_000 - 60_000 - 1);
+      yield* start(direct.instanceId);
+      yield* TestClock.adjust(0);
       assert.deepEqual(started, ["endpoint", "cooling"]);
       yield* TestClock.adjust(1);
       assert.deepEqual(started, ["endpoint", "cooling", "direct"]);

@@ -244,7 +244,8 @@ function reconcileQuota(
   // next turn from another account. Wait out a cooldown, but retry the rest as undated.
   if (
     model === undefined &&
-    hold.reset - hold.at > 5 * 60_000 &&
+    hold.source === undefined &&
+    hold.reset - hold.at > MAX_QUOTA_WAIT_MS &&
     reports.length &&
     reports.every(({ auth, usageLimits }) => auth.endpoint && usageLimits?.windows.length === 0)
   )
