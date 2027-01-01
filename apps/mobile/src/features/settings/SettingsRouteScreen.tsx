@@ -34,7 +34,7 @@ import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilt
 import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
 import { filterSettingsSections, type SettingsSearchRow } from "./settings-search";
 import { usePaneRole } from "../../components/ui/Pane";
-import { useGT, useMessages } from "gt-react-native";
+import { msg, useGT, useMessages } from "gt-react-native";
 import { openAccount } from "../layout/account-presentation";
 
 export function SettingsRouteScreen() {
@@ -92,7 +92,11 @@ export function SettingsListScreen(props: {
               ? {
                   value: settingsQuery ?? "",
                   onChangeText: (query) =>
-                    workspace.dispatch({ type: "query", tab: "settings", query }),
+                    workspace.dispatch({
+                      type: "query",
+                      tab: "settings",
+                      query,
+                    }),
                   placeholder: gt`Search settings`,
                 }
               : undefined
@@ -307,12 +311,16 @@ function useSettingsIndexSections(): SettingsListSection[] {
           gt`Source control & issues`,
         ),
         serverPage("SettingsWorktrees", "square.on.square", gt`Worktrees`),
+        page("SettingsDiffs", "file.diff", gt`Diffs`),
       ],
     },
     {
       rows: [
         serverPage("SettingsEnvironmentMaintenance", "arrow.clockwise", gt`Maintenance`),
-        page("SettingsLabs", "flask", gt`Labs`),
+        {
+          ...page("SettingsLabs", "flask", gt`Labs`),
+          terms: [msg("Fold background updates")],
+        },
         page("SettingsAbout", "info.circle", gt`About ${{ product: "PseudoCode" }}`),
         page("SettingsArchive", "archivebox", gt`Archive`),
       ],

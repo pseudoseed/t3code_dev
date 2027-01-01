@@ -1888,7 +1888,6 @@ function ThreadRouteContent(
         onDismissFeedback={composer.dismissFeedback}
         selectedThreadContextWindow={composer.selectedThreadContextWindow}
         pendingCreationMessage={selectedThreadCreation?.message ?? null}
-        pendingHandoff={composer.pendingHandoff}
         activityRun={composer.selectedThreadActivityRun}
         activeWorkStartedAt={
           creationState?.kind === "preparing" ||

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 
 import {
+  getDesktopUpdateReleaseUrl,
   getDesktopUpdateButtonTooltip,
   getDesktopUpdateActionError,
   installDesktopUpdate,
@@ -28,6 +29,12 @@ const baseState: DesktopUpdateState = {
 };
 
 describe("desktop update button state", () => {
+  it("links the installed version to its PseudoCode release", () => {
+    expect(getDesktopUpdateReleaseUrl("0.1.38", "pseudoseed/t3code_dev")).toBe(
+      "https://github.com/pseudoseed/t3code_dev/releases/tag/pseudocode-v0.1.38",
+    );
+  });
+
   it("explains a restart refused because the downloaded version changed", () => {
     const result = {
       accepted: false,

@@ -85,7 +85,6 @@ vi.mock(import("../../state/entities"), async (original) => {
         currentThreadId: ref.threadId,
         projection: state.projection as never,
         shells: shells as never,
-        childShellsComplete: false,
       });
     }) as never,
     useProjects: (() => state.projects) as never,

@@ -60,6 +60,7 @@
     "hiddenThreadTags": { "value": [], "locked": true },
     "hideTaggedThreads": { "value": false, "locked": true },
     "httpsAddress": { "value": "", "locked": true },
+    "holdPhoneAlertsAtComputer": { "value": false, "locked": true },
     "idleCompaction": { "value": "off", "locked": true },
     "keepAwakeWhileAgentsWork": { "value": true, "locked": true },
     "mcpServers": { "value": {}, "locked": true },

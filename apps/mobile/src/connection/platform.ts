@@ -5,7 +5,10 @@ import {
   Connectivity,
   Wakeups,
 } from "@t3tools/client-runtime/connection";
-import { managedRelayAccountChanges, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+import {
+  managedRelayCredentialWakeups,
+  managedRelaySessionAtom,
+} from "@t3tools/client-runtime/relay";
 import * as Clock from "effect/Clock";
 import { translatableDetail } from "@t3tools/client-runtime/errors";
 import { msg } from "gt-react-native";
@@ -13,7 +16,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as PubSub from "effect/PubSub";
+import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import Constants from "expo-constants";
 import * as Network from "expo-network";
@@ -63,45 +66,40 @@ const layerConnectivity = Layer.effect(
   ),
 ).pipe(Layer.provide(mobileNetworkState.layerConnectivity));
 
-const layerWakeups = Layer.effect(
-  Wakeups.ConnectionWakeups,
-  Effect.gen(function* () {
-    const wakeups = yield* PubSub.unbounded<
-      "application-active-probe" | "application-active-long"
-    >();
-    yield* Effect.acquireRelease(
-      Effect.gen(function* () {
-        const nowMs = yield* Clock.currentTimeMillis;
-        let backgroundedAtMs = AppState.currentState === "background" ? nowMs : null;
-        return AppState.addEventListener("change", (state) => {
-          recordConnectionDiagnostic("app-state", state);
-          if (state === "background") {
-            backgroundedAtMs = Date.now();
-            return;
-          }
-          if (state === "active") {
-            const wakeup = mobileApplicationActiveWakeup(backgroundedAtMs, Date.now());
-            if (wakeup !== null) {
-              recordConnectionDiagnostic("wakeup", wakeup);
-              PubSub.publishUnsafe(wakeups, wakeup);
-            }
-            backgroundedAtMs = null;
-          }
-        });
-      }),
-      (subscription) => Effect.sync(() => subscription.remove()),
-    );
-    return Wakeups.ConnectionWakeups.of({
-      appState,
-      changes: Stream.merge(
-        Stream.merge(Stream.fromPubSub(wakeups), mobileNetworkState.networkPathChanges),
-        managedRelayAccountChanges(appAtomRegistry).pipe(
-          Stream.map(() => "credentials-changed" as const),
-        ),
+const layerWakeups = Wakeups.layer({
+  appState,
+  changes: Stream.mergeAll(
+    [
+      Stream.callback<"application-active-probe" | "application-active-long">((queue) =>
+        Effect.acquireRelease(
+          Effect.gen(function* () {
+            const nowMs = yield* Clock.currentTimeMillis;
+            let backgroundedAtMs = AppState.currentState === "background" ? nowMs : null;
+            return AppState.addEventListener("change", (state) => {
+              recordConnectionDiagnostic("app-state", state);
+              if (state === "background") {
+                backgroundedAtMs = Date.now();
+                return;
+              }
+              if (state === "active") {
+                const wakeup = mobileApplicationActiveWakeup(backgroundedAtMs, Date.now());
+                if (wakeup !== null) {
+                  recordConnectionDiagnostic("wakeup", wakeup);
+                  Queue.offerUnsafe(queue, wakeup);
+                }
+                backgroundedAtMs = null;
+              }
+            });
+          }),
+          (subscription) => Effect.sync(() => subscription.remove()),
+        ).pipe(Effect.asVoid),
       ),
-    });
-  }),
-);
+      managedRelayCredentialWakeups(appAtomRegistry),
+      mobileNetworkState.networkPathChanges,
+    ],
+    { concurrency: "unbounded" },
+  ),
+});
 
 const layerCapabilities = Layer.effectContext(
   Effect.gen(function* () {
@@ -111,6 +109,9 @@ const layerCapabilities = Layer.effectContext(
       ClientCapabilities.CloudSession.of({
         identity: Effect.sync(() =>
           Option.fromNullishOr(appAtomRegistry.get(managedRelaySessionAtom)),
+        ),
+        signIn: Effect.suspend(
+          () => appAtomRegistry.get(managedRelaySessionAtom)?.signIn ?? Effect.succeedNone,
         ),
         clerkToken: Effect.gen(function* () {
           const session = appAtomRegistry.get(managedRelaySessionAtom);

@@ -1,10 +1,6 @@
 # Install PseudoCode
 
-PseudoCode runs coding agents on your computer (or server) and lets you control them from the desktop app, web app, or mobile app. Install PseudoCode on the machine where your agents will run first.
-
-## Requirements
-
-You need at least one installed, authenticated coding agent (provider) before starting a thread. You can launch PseudoCode first and set up providers from the [Welcome page](./welcome-page.md) or **Settings → Providers**.
+[Download the desktop app](https://github.com/pseudoseed/t3code_dev/releases/latest) or install the CLI below on the computer with your code. For local use, choose **Skip for now** at Cloud Connect sign-in. On the Welcome page choose **Set up** for one [provider](#providers), install it if needed and sign in. Choose **Start**, open a folder and select [New thread](./thread-sidebar.md#start-a-thread).
 
 ## Command line
 
@@ -69,7 +65,7 @@ The PseudoCode iOS app ships through TestFlight; there is no App Store listing a
 
 ## Providers
 
-Open **Settings → Providers**, select the environment, and enable the providers you use. Installation and sign-in always happen on the **environment's machine**. The mobile app lists each account once for all your environments: tap one, then an environment, to turn it on, sign in, or change its settings and environment variables. **Add provider** adds another account or provider to the environments you choose. If Codex, Claude or Antigravity is missing on an environment, you can install it there as you sign in. The same page updates a provider that is behind, or shows the command to run when T3 Code can't update that installation.
+In **Settings → Providers**, select the machine running your agents. Choose **Add provider** for another account. If the service can't find a working CLI, set **Command** to its absolute path on that machine.
 
 | Provider           | Install and authenticate                                                                                                                | Guide                                     |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
@@ -85,36 +81,12 @@ Open **Settings → Providers**, select the environment, and enable the provider
 | **GitHub Copilot** | Install the [Copilot CLI](./providers-copilot.md) (`npm install -g @github/copilot`), then sign in from the Welcome page or Settings.   | [GitHub Copilot](./providers-copilot.md)  |
 | **ACP Registry**   | Add other agents in **Settings → Providers → Add provider → More agents**.                                                              | [ACP](./providers-acp.md)                 |
 
-- **Command**: If a CLI isn't on the server's `PATH` (common with version managers), set **Command** in the provider's settings.
-- **Updates**: Select an outdated provider and click **Update** (supports Homebrew, mise `latest`, npm/pnpm/Yarn/Bun/Volta/Vite+, or the CLI's own updater; update Nix, Chocolatey, or pinned mise installs manually).
-- **Multiple instances**: Add extra provider instances for separate accounts, API keys, or custom endpoints (mark secret env vars as sensitive).
-
 ### Provider check timeouts
 
-If a working CLI times out during PseudoCode's readiness check, increase its probe deadline (in milliseconds) in the server's environment (or systemd override / `service.env`) and restart:
+If a working CLI times out, set `T3CODE_CODEX_PROBE_TIMEOUT_MS=60000` on the server or in [`service.env`](./background-service.md#configure-the-service-environment) and restart. Replace `CODEX` with `CLAUDE`, `CURSOR` (Grok Build), `ANTIGRAVITY`, `KIRO`, `FX`, `PI`, `MUSE`, `OPENCODE`, `COPILOT` or `ACP_REGISTRY`.
 
-```bash
-T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
-```
+## Import projects and conversations
 
-| Provider       | Environment variable                   |
-| -------------- | -------------------------------------- |
-| Codex          | `T3CODE_CODEX_PROBE_TIMEOUT_MS`        |
-| Claude         | `T3CODE_CLAUDE_PROBE_TIMEOUT_MS`       |
-| Grok Build     | `T3CODE_CURSOR_PROBE_TIMEOUT_MS`       |
-| Antigravity    | `T3CODE_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
-| Kiro           | `T3CODE_KIRO_PROBE_TIMEOUT_MS`         |
-| fx             | `T3CODE_FX_PROBE_TIMEOUT_MS`           |
-| Pi             | `T3CODE_PI_PROBE_TIMEOUT_MS`           |
-| Muse Code      | `T3CODE_MUSE_PROBE_TIMEOUT_MS`         |
-| OpenCode       | `T3CODE_OPENCODE_PROBE_TIMEOUT_MS`     |
-| GitHub Copilot | `T3CODE_COPILOT_PROBE_TIMEOUT_MS`      |
-| ACP Registry   | `T3CODE_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
+Open **Settings → Projects → Import projects and their threads** on the right environment, or **Settings → About → Welcome page → Open**. Choose **Review all** for Claude Code, Codex and Pi sessions active in the last 30 days. Enable Pi under **Add more agents** first. For your home, Downloads or temp directory, add the folder as a project first.
 
-## Next steps
-
-- [User guide index](./README.md): overview of how PseudoCode works.
-- [Working with threads](./thread-sidebar.md): start tasks and organize parallel work.
-- [Permission modes](./permission-modes.md): control when agents ask before acting.
-- [Remote access](./remote-access.md): connect from another device.
-- [Updating PseudoCode](./updating.md): keep apps, servers, and providers up to date.
+Repeat for more than 100 conversations or 4 GiB per project. Import skips duplicates and inactive sessions older than 30 days. It also skips sessions over 4 GiB, 100,000 records or 32 MiB of retained history. Imported threads keep the first prompt and recent messages (200 total), omitting attachments and tool activity. For an old T3 database, see [V1 recovery](./updating.md#recover-v1-threads).

@@ -747,7 +747,7 @@ it.effect(
             );
           }),
         ),
-        readPressure: Effect.sync(() => currentPressure),
+        readPressure: Effect.sync(() => ({ ...currentPressure, unmeasured: [] })),
       });
       const envLayer = Layer.mock(ServerEnvironment)({
         getEnvironmentId: Effect.succeed(environmentId),

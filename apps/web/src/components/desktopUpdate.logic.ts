@@ -4,7 +4,11 @@ import type {
   DesktopUpdateActionResult,
   DesktopUpdateState,
 } from "@t3tools/contracts/ipc";
-import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
+import {
+  cliReleaseTag,
+  desktopUpdateChannelOf,
+  CLI_RELEASES_PAGE_URL,
+} from "@t3tools/shared/cliRelease";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "../i18n/messages";
@@ -42,7 +46,10 @@ export function getDesktopUpdateReleaseUrl(
 ): string | null {
   const normalizedVersion = version?.trim();
   if (!normalizedVersion) return null;
-  return `${desktopReleaseRepositoryUrl(repository)}/tag/v${encodeURIComponent(normalizedVersion)}`;
+  const releases = desktopReleaseRepositoryUrl(repository);
+  const tag =
+    releases === CLI_RELEASES_PAGE_URL ? cliReleaseTag(normalizedVersion) : "v" + normalizedVersion;
+  return `${releases}/tag/${encodeURIComponent(tag)}`;
 }
 
 export function getDesktopUpdateReleaseHistoryUrl(
