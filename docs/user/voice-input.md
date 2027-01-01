@@ -12,6 +12,8 @@ Open **Settings → Voice → Transcribe with** (**Transcribe on** on mobile).
 
 **Clean up transcripts** sends the transcript and surrounding draft to a [text generation model](./text-generation.md), even after local dictation. Leave it off to avoid that extra request.
 
+On iPhone and iPad, see [local models and voice filtering](./composer.md#dictation-models-on-iphone-and-ipad).
+
 ## Send a recording
 
 Enable **Raw audio** for compatible models. Recordings can upload as soon as attached, skip transcription and remain in sent messages. Other models still dictate. Codex needs a CLI connection for audio. [Antigravity](./providers-antigravity.md#skills-and-attachments) allows 20 MiB per audio file. Audio-capable ACP agents receive up to 10 MiB of WAV per message.

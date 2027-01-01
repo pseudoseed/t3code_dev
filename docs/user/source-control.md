@@ -17,6 +17,8 @@ Install Git and sign in on the machine running your agents. Enable the host in *
 
 ### Several GitHub accounts
 
+PseudoCode uses a saved GitHub token first, then `GH_TOKEN` (`GH_ENTERPRISE_TOKEN` with `GH_HOST` on Enterprise), then the GitHub CLI. A saved token or environment variable takes precedence over the CLI account you select.
+
 Update all clients first. On web or desktop select a `gh` account per owner in **Source control & issues → GitHub** or per repository in project **Source control**. Saved tokens and `GH_TOKEN` override these choices. Otherwise T3 tries repository, owner, host, then active `gh` login.
 
 Restart agent sessions after switching and verify the account before writing. Explicit provider credentials, external OpenCode, Copilot and Enterprise Server can use different logins. See [Copilot](./providers-copilot.md).
@@ -30,26 +32,6 @@ For account-wide access, clear **Access token** first and use your Atlassian ema
 ### Bitbucket Data Center
 
 For version 8+, save the server's web URL including any subpath and a repository-write token from **Manage account → HTTP access tokens**. Use `PROJECT/repository` or `~user/repository`. Creating repositories needs project admin access.
-
-### Forgejo and Gitea
-
-Install [Forgejo CLI (`fj`)](https://codeberg.org/forgejo-contrib/forgejo-cli) or
-[Gitea CLI (`tea`)](https://gitea.com/gitea/tea) 0.16 or later on your PseudoCode server.
-Sign in with `fj --host https://your-server auth add-token` or `tea login add`.
-Repeat for each server you use, including Codeberg.
-
-PseudoCode prefers a matching `fj` login and falls back to `tea` when `fj` is unavailable
-or has no login for that server. Once an account is selected, failed actions stay on that
-account. Settings shows the detected CLI. Forgejo and Gitea share one integration entry.
-Servers hosted under a URL subpath, such as `https://example.com/forgejo`, use `tea` because
-fj does not preserve the subpath when checking its account.
-
-When cloning or publishing, use a full repository URL to select a specific server.
-You can use `owner/repo` when only one fj server is configured, or with your default `tea`
-login when fj is unavailable or unconfigured. With multiple fj servers, use the full URL.
-If you have multiple `tea` accounts on one server, select one with
-`tea login default <login-name>`. Git push and clone also need Git credentials or an SSH key
-for that server.
 
 ### GitLab
 
@@ -180,6 +162,8 @@ Use **Git actions** to commit, push and open a PR. In **Pull requests**, draft c
 ## Linked pull requests and watching
 
 Manage PRs in **Linked items**. Ask the parent agent to watch a PR or toggle the eye in thread details. Required checks passing, failures, approval requests, reviews, comments, conflicts and merge or closure can wake the agent. Toggle off to stop watching without stopping the thread.
+
+Claude and Codex can receive an update during a turn. Other agents receive it when the turn ends. Forgejo reports a conflict and an unfinished check the same way, so confirming a conflict can take a few minutes. Draft conflicts stay quiet.
 
 Watching also ends on merge, close, Stop, settlement, archive, ten consecutive comment-only wakes or eight consecutive read failures. Unsupported hosts can save links without tracking status.
 
