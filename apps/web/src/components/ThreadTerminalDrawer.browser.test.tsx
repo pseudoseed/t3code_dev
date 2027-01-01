@@ -465,6 +465,8 @@ it("repaints a terminal only when a root style change alters its colors", async 
   await vi.waitFor(() =>
     expect(fixture.themes.at(-1)).toEqual(fixture.surfaceOptions.at(-1)!.theme),
   );
+  await act(() => root.style.setProperty("--terminal-ansi-1", "#010203"));
+  await vi.waitFor(() => expect(fixture.themes.at(-1)?.palette?.[1]).toEqual({ r: 1, g: 2, b: 3 }));
 });
 
 it("applies a theme change made while a terminal loads, then a light/dark switch", async () => {
@@ -472,21 +474,23 @@ it("applies a theme change made while a terminal loads, then a light/dark switch
   using _appearance = restoreRootAppearance();
   const root = document.documentElement;
   root.style.colorScheme = "light";
-  // With every color set, only the ANSI palette follows the scheme.
   for (const color of ["background", "foreground", "cursor", "selection-background"]) {
     root.style.setProperty(`--terminal-${color}`, "#ffffff");
   }
   await using _screen = await render(<Drawer threadRef={threadRef} onCloseTerminal={() => {}} />);
   const initial = fixture.surfaceOptions.at(-1)!.theme;
 
-  root.style.setProperty("--terminal-background", "#000000");
+  root.style.setProperty("--terminal-background", "#fafafa");
   await act(async () => {
     fixture.pendingSurfaces.shift()?.();
   });
-  const loaded = { ...initial, background: { r: 0, g: 0, b: 0 } };
+  const loaded = { ...initial, background: { r: 250, g: 250, b: 250 } };
   await vi.waitFor(() => expect(fixture.themes.at(-1)).toEqual(loaded));
 
-  await act(() => void (root.style.colorScheme = "dark"));
+  await act(() => {
+    root.style.colorScheme = "dark";
+    root.style.setProperty("--terminal-background", "#000000");
+  });
   await vi.waitFor(() => expect(fixture.themes.at(-1)?.palette).not.toEqual(loaded.palette));
 });
 

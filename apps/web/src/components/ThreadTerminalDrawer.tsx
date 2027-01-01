@@ -309,6 +309,15 @@ function terminalFontOptions(family: string, size: number): { family?: string; s
   return trimmed.length > 0 ? { family: trimmed, size } : { size };
 }
 
+const terminalPaletteProperties = [
+  "--app-theme-accent",
+  "--primary",
+  "--muted-foreground",
+  "--terminal-prompt-background",
+  "--terminal-prompt-accent",
+  ...Array.from({ length: 16 }, (_, index) => `--terminal-ansi-${index}`),
+];
+
 /** The CSS values a terminal theme is made from, cheap to compare before converting them. */
 function readTerminalThemeInputs(mountElement?: HTMLElement | null) {
   const drawerSurface =
@@ -338,6 +347,9 @@ function readTerminalThemeInputs(mountElement?: HTMLElement | null) {
   );
   return {
     isDark,
+    palette: terminalPaletteProperties
+      .map((name) => rootThemeStyles.getPropertyValue(name))
+      .join("|"),
     background: readThemeColor(
       themeStyles,
       "--terminal-background",

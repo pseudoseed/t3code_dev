@@ -1,5 +1,18 @@
 import type { ThreadTokenUsageSnapshot } from "@t3tools/contracts/providerRuntime";
 
+export const threadCostFields = [
+  "pendingCostTokens",
+  "costRevision",
+  "costSessionId",
+  "costUsd",
+  "costSource",
+  "sessionCostUsd",
+  "sessionInputTokens",
+  "sessionCachedInputTokens",
+  "sessionCacheCreationTokens",
+  "sessionOutputTokens",
+] as const satisfies ReadonlyArray<keyof ThreadTokenUsageSnapshot>;
+
 // Provider status snapshots can have been captured before the latest usage event.
 // Keep the persisted accounting baseline so replay or a reconnect cannot bill twice.
 export function preserveThreadCost(
@@ -15,15 +28,6 @@ export function preserveThreadCost(
     return next;
   return {
     ...(next ?? previous),
-    pendingCostTokens: previous.pendingCostTokens,
-    costRevision: previous.costRevision,
-    costSessionId: previous.costSessionId,
-    costUsd: previous.costUsd,
-    costSource: previous.costSource,
-    sessionCostUsd: previous.sessionCostUsd,
-    sessionInputTokens: previous.sessionInputTokens,
-    sessionCachedInputTokens: previous.sessionCachedInputTokens,
-    sessionCacheCreationTokens: previous.sessionCacheCreationTokens,
-    sessionOutputTokens: previous.sessionOutputTokens,
+    ...Object.fromEntries(threadCostFields.map((field) => [field, previous[field]])),
   };
 }

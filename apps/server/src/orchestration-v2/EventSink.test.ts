@@ -2511,7 +2511,9 @@ describe("EventSinkV2 commit ordering and interruption consistency", () => {
           branch: "feat/keep-branch",
           tags: ["important"],
         });
-        const providerThread = makeProviderThread(threadId, ptId, later);
+        const providerThread = makeProviderThread(threadId, ptId, later, {
+          contextUsage: { usedTokens: 5, costRevision: 2, costUsd: 6, sessionInputTokens: 18 },
+        });
 
         yield* sink.write({
           events: [threadCreatedEvent("event:batch-commit:init", thread)],
@@ -2565,7 +2567,9 @@ describe("EventSinkV2 commit ordering and interruption consistency", () => {
           events: [
             providerThreadUpdatedEvent(
               "event:batch-commit:pt2",
-              makeProviderThread(threadId, ptId, DateTime.add(later, { seconds: 1 })),
+              makeProviderThread(threadId, ptId, DateTime.add(later, { seconds: 1 }), {
+                contextUsage: { usedTokens: 9, costRevision: 1, costUsd: 3, sessionCostUsd: 2 },
+              }),
             ),
             runEvent(
               "event:batch-commit:run",
@@ -2588,6 +2592,13 @@ describe("EventSinkV2 commit ordering and interruption consistency", () => {
           [true],
         );
 
+        const records = yield* projections.getThreadRecords(threadId, ["providerThreads"]);
+        assert.deepEqual(records.providerThreads[0]?.contextUsage, {
+          usedTokens: 9,
+          costRevision: 2,
+          costUsd: 6,
+          sessionInputTokens: 18,
+        });
         const storedThread = yield* projections.getThread(threadId);
         assert.equal(storedThread.activeProviderThreadId, ptId);
         assert.equal(

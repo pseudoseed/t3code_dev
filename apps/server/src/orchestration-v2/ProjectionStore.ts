@@ -1,4 +1,4 @@
-import { preserveThreadCost } from "@t3tools/shared/threadCost";
+import { preserveThreadCost, threadCostFields } from "@t3tools/shared/threadCost";
 import type { ProjectThreadAwarenessV2Input } from "@t3tools/shared/agentAwareness";
 import {
   type PlanId,
@@ -3665,6 +3665,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
     // make it stale, so the conflict guard still checks the stored row.
     let lastItemId: TurnItemId | undefined;
     let lastItemStatus: OrchestrationV2TurnItem["status"] | undefined;
+    // Merge stale cost snapshots in the upsert so the batch stays atomic, even for repeated updates.
+    const costPaths = sql.literal(threadCostFields.map((key) => `'$.${key}'`).join(", "));
+    const storedCostFields = sql.literal(
+      threadCostFields.map((key) => `'${key}', payload_json -> '$.contextUsage.${key}'`).join(", "),
+    );
     const apply: (
       event: OrchestrationV2DomainEvent,
       pending?: Array<Statement.Statement<unknown>>,
@@ -4181,29 +4186,29 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               break;
             }
             case "provider-thread.updated": {
-              const previousRows = yield* readProjectionRow(
-                writes,
-                sql<PayloadRow>`
-                SELECT payload_json FROM orchestration_v2_projection_provider_threads
-                WHERE provider_thread_id = ${event.payload.id} LIMIT 1
-              `,
-              );
-              const previous =
-                previousRows[0] === undefined
-                  ? undefined
-                  : yield* decodeProviderThreadPayload(previousRows[0].payload_json);
-              const providerThread = attributePendingBackgroundTasks(
-                event.payload,
-                previous,
-                event,
-              );
-              const payloadJson = yield* encodeProviderThreadPayload({
-                ...providerThread,
-                contextUsage: preserveThreadCost(
-                  previous?.contextUsage,
-                  providerThread.contextUsage,
+              const existingRows = pendingBackgroundTasksNeedStamps(
+                event.payload.pendingBackgroundTasks ?? [],
+              )
+                ? yield* readProjectionRow(
+                    writes,
+                    sql<PayloadRow>`
+                    SELECT payload_json
+                    FROM orchestration_v2_projection_provider_threads
+                    WHERE provider_thread_id = ${event.payload.id}
+                    LIMIT 1
+                  `,
+                  )
+                : [];
+              const existing = existingRows[0];
+              const payloadJson = yield* encodeProviderThreadPayload(
+                attributePendingBackgroundTasks(
+                  event.payload,
+                  existing === undefined
+                    ? undefined
+                    : yield* decodeProviderThreadPayload(existing.payload_json),
+                  event,
                 ),
-              });
+              );
               const payload = parseEncodedPayload(payloadJson);
               writes.push(sql`
               INSERT INTO orchestration_v2_projection_provider_threads (
@@ -4246,7 +4251,22 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 first_run_ordinal = excluded.first_run_ordinal,
                 last_run_ordinal = excluded.last_run_ordinal,
                 updated_at = excluded.updated_at,
-                payload_json = excluded.payload_json
+                payload_json = CASE
+                  WHEN (payload_json ->> '$.contextUsage.costRevision' IS NOT NULL
+                     OR payload_json ->> '$.contextUsage.costUsd' IS NOT NULL)
+                   AND COALESCE(excluded.payload_json ->> '$.contextUsage.costRevision', -1)
+                    <= COALESCE(payload_json ->> '$.contextUsage.costRevision', 0)
+                  THEN json_set(excluded.payload_json, '$.contextUsage', json(
+                    CASE WHEN excluded.payload_json ->> '$.contextUsage' IS NULL
+                      THEN payload_json -> '$.contextUsage'
+                      ELSE json_patch(
+                        json_remove(excluded.payload_json -> '$.contextUsage', ${costPaths}),
+                        json_object(${storedCostFields})
+                      )
+                    END
+                  ))
+                  ELSE excluded.payload_json
+                END
             `);
               if (
                 event.cleanup !== true &&
